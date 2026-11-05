@@ -23,8 +23,9 @@ create policy "<prefixe>_<nom> owner read"
   to authenticated
   using ((select auth.uid()) = user_id);
 
--- Droits explicites : authenticated en lecture, rien pour anon.
-revoke all on public.<prefixe>_<nom> from anon;
+-- Droits explicites : Supabase accorde TOUT par défaut à authenticated, y
+-- compris TRUNCATE, que la RLS ne filtre pas. On repart de zéro.
+revoke all on public.<prefixe>_<nom> from anon, authenticated;
 grant select on public.<prefixe>_<nom> to authenticated;
 
 create index on public.<prefixe>_<nom> (user_id, created_at desc);
@@ -35,3 +36,6 @@ create index on public.<prefixe>_<nom> (user_id, created_at desc);
 --     using ((select auth.uid()) = user_id)
 --     with check ((select auth.uid()) = user_id);
 --   grant insert, update, delete on public.<prefixe>_<nom> to authenticated;
+-- + colonne updated_at et trigger :
+--   create trigger <nom>_updated_at before update on public.<prefixe>_<nom>
+--     for each row execute procedure extensions.moddatetime (updated_at);

@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL: string;
   readonly VITE_SUPABASE_PUBLISHABLE_KEY: string;
+  /** URL publique du worker day (https://day.<compte>.workers.dev). Optionnelle. */
+  readonly VITE_DAY_WORKER_URL?: string;
 }
 
 interface ImportMeta {

@@ -1,14 +1,9 @@
-import type { ComponentType, LazyExoticComponent } from 'react';
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
 /**
  * Registre des modules du hub. Ajouter un module = une entrée ici
  * (CLAUDE.md §10, étape 4). Chaque module est chargé à la demande
  * (React.lazy) : un module lourd ne ralentit pas l'ouverture de l'app.
- *
- * Exemple :
- *   import { lazy } from 'react';
- *   { id: 'mail', label: 'Mail', icon: '✉️', path: 'mail',
- *     Component: lazy(() => import('../modules/mail')) },
  *
  * Le module exporte par défaut un composant. Il peut définir ses propres
  * sous-routes avec <Routes> : il est monté sur `${path}/*`.
@@ -21,4 +16,6 @@ export interface HubModule {
   Component: LazyExoticComponent<ComponentType>;
 }
 
-export const modules: HubModule[] = [];
+export const modules: HubModule[] = [
+  { id: 'day', label: 'Journée', icon: '◷', path: 'jour', Component: lazy(() => import('../modules/day')) },
+];

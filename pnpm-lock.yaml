@@ -87,6 +87,31 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  workers/day:
+    dependencies:
+      '@perso/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@perso/workers-shared':
+        specifier: workspace:*
+        version: link:../_shared
+      '@supabase/supabase-js':
+        specifier: ^2.119.0
+        version: 2.119.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261104.1
+        version: 5.20261104.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      wrangler:
+        specifier: ^4.158.0
+        version: 4.158.0(@cloudflare/workers-types@5.20261104.1)
+
 packages:
 
   '@apideck/better-ajv-errors@0.3.7':

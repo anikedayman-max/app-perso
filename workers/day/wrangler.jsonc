@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "day",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  // Crons en UTC (2 sur les 5 du compte, CLAUDE.md §8) :
+  // - 05:00 UTC = 6h (hiver) / 7h (été) à Paris : sync agenda + plan du jour
+  // - toutes les 15 min de 06:00 à 21:45 UTC : sync agenda seule
+  "triggers": { "crons": ["0 5 * * *", "*/15 6-21 * * *"] },
+
+  // Valeurs NON secrètes. Les secrets passent par `wrangler secret put` :
+  // SUPABASE_SECRET_KEY, ANTHROPIC_API_KEY, GOOGLE_CLIENT_ID,
+  // GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN
+  "vars": {
+    "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
+    "OWNER_USER_ID": "cb5820ce-bea8-4baf-8667-c5c0265ff81d",
+    "TIMEZONE": "Europe/Paris",
+    "GOOGLE_CALENDAR_IDS": "primary",
+    "DAY_START": "08:00",
+    "DAY_END": "19:00",
+    "ALLOWED_ORIGINS": "https://app-perso-bii.pages.dev,http://localhost:5173,http://localhost:4173"
+  }
+}

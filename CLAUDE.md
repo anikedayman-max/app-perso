@@ -46,6 +46,12 @@ interactives. L'architecture est pensée pour ça.
 jamais de secret. Si un module a besoin d'une donnée externe, c'est un worker
 qui va la chercher et la dépose en base.
 
+**Action à la demande** (ex. "Régénérer le plan") : le front appelle *notre*
+worker en `POST`, avec le JWT de session Supabase en `Authorization`. Le worker
+le vérifie (`auth.getUser`) et exige `OWNER_USER_ID` ; CORS limité à
+`ALLOWED_ORIGINS`. Le worker écrit en base, le front relit la base. Modèle :
+`workers/day/src/index.ts`.
+
 ---
 
 ## 3. Stack imposée
@@ -166,6 +172,7 @@ sync maison plus élaboré.
 - **Cloudflare Workers (Free)** :
   - **5 Cron Triggers par compte**, tous workers confondus. Un worker par
     source = 5 jobs planifiés max. Au-delà : regrouper, ou plan payant (5 $/mois).
+    **Utilisés : 2/5** (`day` : plan 05:00 UTC + sync agenda */15).
   - **10 ms de CPU par invocation**. L'attente réseau (fetch Gmail, Claude,
     Supabase) ne compte pas ; le parsing et la transformation, si. Ne pas
     parser de gros volumes dans le worker : filtrer côté API source
