@@ -20,14 +20,10 @@ export function useSession(): Session | null | undefined {
   return session;
 }
 
-export async function sendLoginCode(email: string) {
-  // shouldCreateUser: false -> un e-mail inconnu ne crée pas de compte.
-  // À doubler par "enable_signup = false" côté projet (supabase/config.toml).
-  return supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-}
-
-export async function verifyLoginCode(email: string, token: string) {
-  return supabase.auth.verifyOtp({ email, token, type: 'email' });
+// Les inscriptions sont fermées côté projet (enable_signup = false) : le
+// compte unique est créé dans le dashboard, aucune fonction signUp ici.
+export async function signInWithPassword(email: string, password: string) {
+  return supabase.auth.signInWithPassword({ email, password });
 }
 
 export async function signOut() {

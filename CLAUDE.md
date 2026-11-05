@@ -61,7 +61,7 @@ qui va la chercher et la dépose en base.
 | Hébergement front | Cloudflare Pages | Gratuit, build sur push |
 | Jobs | Cloudflare Workers + Cron Triggers | Gratuit, secrets chiffrés. Limites : §8 |
 | Base | Supabase Postgres | Vrai Postgres, RLS, auth incluse |
-| Auth | Supabase Auth, **code OTP par e-mail** (pas de clic sur lien) | Voir §9 : le lien magique ne connecte pas la PWA installée sur iOS |
+| Auth | Supabase Auth, **e-mail + mot de passe** rempli par le trousseau iCloud | Voir §9 : ni lien magique (ne connecte pas la PWA iOS) ni code par mail (template non modifiable sans SMTP perso) |
 | LLM | API Anthropic, `claude-haiku-5-5` par défaut (var `CLAUDE_MODEL`) | Les résumés quotidiens n'ont pas besoin d'un gros modèle |
 
 Ne pas introduire Next.js, Firebase, Vercel, Prisma, Redux ou un ORM sans
@@ -190,7 +190,10 @@ sync maison plus élaboré.
 - **alarme de réveil fiable** -- ce besoin passe par l'app Raccourcis d'Apple,
   pas par ce dépôt
 - **connexion par lien magique** : la PWA installée a un stockage séparé de
-  Safari, le lien ouvre Safari et c'est Safari qui se connecte. D'où le code OTP.
+  Safari, le lien ouvre Safari et c'est Safari qui se connecte.
+- **code OTP par mail** : techniquement OK dans la PWA, mais le service mail
+  par défaut de Supabase n'envoie qu'un lien (template verrouillé sans SMTP
+  perso). D'où le mot de passe + trousseau. Revenir à l'OTP = brancher un SMTP.
 
 Ce qui fonctionne : icône dédiée, plein écran, notifications push et badges
 (iOS 16.4+, après ajout à l'écran d'accueil, y compris dans l'UE), offline via
@@ -241,6 +244,6 @@ pnpm exec wrangler tail             # logs live d'un worker
 
 supabase migration new x  # créer une migration
 supabase db push          # appliquer les migrations
-supabase config push      # pousser config.toml (auth, template e-mail)
+supabase config push      # pousser config.toml (réglages auth)
 pnpm db:types             # régénérer packages/shared/src/database.types.ts
 ```

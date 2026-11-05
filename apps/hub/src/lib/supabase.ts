@@ -13,7 +13,7 @@ export const supabase = createClient(url, publishableKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
-    // Connexion par code OTP saisi dans l'app, pas par lien : rien à lire
+    // Connexion par mot de passe dans l'app, jamais par lien : rien à lire
     // dans l'URL (voir shell/Login.tsx pour le pourquoi).
     detectSessionInUrl: false,
   },
