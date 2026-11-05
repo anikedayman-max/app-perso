@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  @apply bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100;
+  /* Pas d'effet élastique global : en standalone iOS il fait "décoller" l'app */
+  overscroll-behavior-y: none;
+}
+
+/* iOS zoome sur tout champ < 16px au focus : on l'interdit globalement */
+input,
+select,
+textarea {
+  font-size: 16px;
+}

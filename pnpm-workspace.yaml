@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+  - workers/*
+
+# pnpm 10 bloque les scripts postinstall par défaut : on n'autorise que
+# les binaires natifs nécessaires au build (Vite/Tailwind/wrangler).
+onlyBuiltDependencies:
+  - esbuild
+  - workerd
+  - sharp
+  - '@tailwindcss/oxide'

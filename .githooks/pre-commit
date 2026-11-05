@@ -1,0 +1,4 @@
+#!/bin/sh
+# Bloque le commit si un secret traîne côté front (CLAUDE.md §6).
+# Activation : pnpm hooks:install
+exec node scripts/check-secrets.mjs apps/hub

@@ -1,0 +1,21 @@
+{
+  "name": "apps-perso",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter hub dev",
+    "build": "pnpm --filter hub build",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "check:secrets": "node scripts/check-secrets.mjs apps/hub",
+    "db:types": "supabase gen types typescript --linked > packages/shared/src/database.types.ts",
+    "hooks:install": "git config core.hooksPath .githooks"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "wrangler": "^4.158.0"
+  }
+}

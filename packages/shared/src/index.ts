@@ -1,0 +1,3 @@
+// Types et schémas partagés front <-> workers. Consommé en source TS
+// directement (pas de build) : Vite et wrangler/esbuild le compilent.
+export * from './base';
