@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Hub -- Confidentialité</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font: 16px/1.6 system-ui, -apple-system, sans-serif; max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; background: Canvas; color: CanvasText; }
+      h1 { font-size: 1.4rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Règles de confidentialité -- Hub</h1>
+    <p>Hub est une application personnelle à usage unique : elle n'a qu'un seul utilisateur, son auteur. Aucune inscription n'est ouverte.</p>
+    <p><strong>Données Google.</strong> L'application lit, en lecture seule (scope <code>calendar.readonly</code>), les événements de l'agenda Google de son propriétaire pour les 7 jours à venir : titre, lieu, horaires. Ils sont copiés dans une base Supabase privée (protégée par Row Level Security) et servent uniquement à afficher la journée et à proposer un planning.</p>
+    <p><strong>Traitement.</strong> Les titres des tâches et des rendez-vous du jour sont envoyés à l'API Anthropic (Claude) pour générer ce planning. Rien n'est vendu, partagé ni utilisé à des fins publicitaires.</p>
+    <p><strong>Suppression.</strong> L'accès peut être révoqué à tout moment depuis <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> ; les événements copiés sont alors supprimés à la prochaine synchronisation ou à la demande.</p>  </body>
+</html>

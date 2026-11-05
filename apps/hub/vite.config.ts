@@ -40,6 +40,8 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // Coquille de l'app servie hors ligne.
           navigateFallback: '/index.html',
+          // Pages statiques hors SPA (exigée par l'écran de consentement Google)
+          navigateFallbackDenylist: [/^\/confidentialite/],
           cleanupOutdatedCaches: true,
           // Données : dernière réponse PostgREST gardée en cache. En ligne,
           // le réseau gagne ; hors ligne (ou réseau > 4 s), on sert le cache.
