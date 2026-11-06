@@ -14,6 +14,7 @@ const PATTERNS = [
   { name: 'Clé secrète Supabase', re: /sb_secret_[A-Za-z0-9_-]{10,}/g },
   { name: 'Clé API Anthropic', re: /sk-ant-[A-Za-z0-9_-]{10,}/g },
   { name: 'Refresh token Google', re: /\b1\/\/0[A-Za-z0-9_-]{30,}/g },
+  { name: "Jeton de l'agent courses", re: /agt_[a-f0-9]{32,}/g },
   { name: 'Clé privée PEM', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
   { name: 'Variable secrète exposée via VITE_', re: /VITE_[A-Z_]*(SECRET|SERVICE_ROLE|ANTHROPIC|PRIVATE)[A-Z_]*/g },
 ];

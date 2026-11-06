@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { addDays, zonedToday, type Meal, type MealDay } from '@perso/shared';
-import { PLAN_ENDPOINT, currentWeek, useGeneratePlan, useMealPlan, useProfile } from './api';
+import { LOCAL_MODEL, addDays, zonedToday, type GroceryMealPlan, type Meal, type MealDay } from '@perso/shared';
+import { currentWeek, useGeneratePlan, useMealPlan, useProfile, useSwapMeal } from './api';
 import { EmptyState, ErrorBanner, ProgressBar, card, ghostBtn, primaryBtn } from './ui';
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -71,19 +71,20 @@ export function MealsPage() {
           icon="🍽️"
           title="Pas encore de menu"
           action={
-            PLAN_ENDPOINT && (
-              <button onClick={() => generate.mutate()} className={`${primaryBtn} w-full`}>
-                ✨ Générer cette semaine
-              </button>
-            )
+            <button onClick={() => generate.mutate(undefined)} disabled={generate.isPending} className={`${primaryBtn} w-full`}>
+              ✨ Générer cette semaine
+            </button>
           }
         >
-          Claude compose 7 jours de repas selon ton objectif et tes séances, puis remplit la liste de courses.
+          7 jours de repas selon ton objectif et tes séances, et la liste de courses remplie dans la foulée. Le menu sur mesure de Claude arrive chaque dimanche soir.
         </EmptyState>
       ) : (
         <>
           {/* Synthèse de la semaine */}
           <section className="rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-sm">
+            <p className="mb-2 inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium">
+              {plan.data.model === LOCAL_MODEL ? '📚 Base de recettes' : '✨ Menu composé par Claude'}
+            </p>
             <p className="text-sm leading-relaxed text-white/90">{plan.data.summary}</p>
             {avg && (
               <div className="mt-4 grid grid-cols-2 gap-3">
@@ -117,16 +118,14 @@ export function MealsPage() {
             <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 align-middle" />jour d’entraînement
           </p>
 
-          {day && <DayDetail day={day} isToday={day.day === today} />}
+          {day && <DayDetail plan={plan.data} week={week} dayIdx={days.indexOf(day)} day={day} isToday={day.day === today} />}
 
-          {PLAN_ENDPOINT && (
-            <div className="pt-2 text-center">
-              <button onClick={() => generate.mutate()} className={ghostBtn}>
-                ↻ Régénérer la semaine
-              </button>
-              <p className="text-[11px] text-neutral-400">Remplace les menus et les articles générés non cochés. Tes ajouts manuels restent.</p>
-            </div>
-          )}
+          <div className="pt-2 text-center">
+            <button onClick={() => generate.mutate(undefined)} disabled={generate.isPending} className={ghostBtn}>
+              ↻ Régénérer depuis la base de recettes
+            </button>
+            <p className="text-[11px] text-neutral-400">Remplace les menus et les articles générés non cochés. Tes ajouts manuels restent.</p>
+          </div>
         </>
       )}
     </div>
@@ -151,7 +150,8 @@ function Macro({ label, value, target, unit = '' }: { label: string; value: numb
   );
 }
 
-function DayDetail({ day, isToday }: { day: MealDay; isToday: boolean }) {
+function DayDetail({ plan, week, dayIdx, day, isToday }: { plan: GroceryMealPlan; week: string; dayIdx: number; day: MealDay; isToday: boolean }) {
+  const swap = useSwapMeal(week);
   const kcal = sum(day.meals, 'kcal');
   const p = sum(day.meals, 'protein_g');
   const c = sum(day.meals, 'carbs_g');
@@ -170,8 +170,14 @@ function DayDetail({ day, isToday }: { day: MealDay; isToday: boolean }) {
         <Pill label="gluc." value={c} unit="g" />
         <Pill label="lip." value={f} unit="g" />
       </div>
+      <ErrorBanner error={swap.error} />
       {day.meals.map((m, i) => (
-        <MealCard key={i} meal={m} />
+        <MealCard
+          key={`${i}-${m.recipe_id ?? m.title}`}
+          meal={m}
+          onSwap={m.recipe_id ? () => swap.mutate({ plan, day: dayIdx, meal: i }) : undefined}
+          swapping={swap.isPending && swap.variables?.meal === i}
+        />
       ))}
     </section>
   );
@@ -186,10 +192,10 @@ function Pill({ label, value, unit = '', accent }: { label: string; value: numbe
   );
 }
 
-function MealCard({ meal }: { meal: Meal }) {
+function MealCard({ meal, onSwap, swapping }: { meal: Meal; onSwap?: () => void; swapping?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
-    <button onClick={() => setOpen((o) => !o)} className={`${card} block w-full p-4 text-left active:scale-[0.99]`}>
+    <div role="button" tabIndex={0} onClick={() => setOpen((o) => !o)} className={`${card} block w-full cursor-pointer p-4 text-left active:scale-[0.99] ${swapping ? 'animate-pulse' : ''}`}>
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-neutral-100 text-2xl dark:bg-neutral-800">{slotIcon(meal.slot)}</span>
         <div className="min-w-0 flex-1">
@@ -201,9 +207,21 @@ function MealCard({ meal }: { meal: Meal }) {
             {meal.prep_min != null && <span className="rounded-full bg-neutral-100 px-2 py-0.5 tabular-nums dark:bg-neutral-800">⏱ {meal.prep_min} min</span>}
           </div>
         </div>
-        {meal.recipe && <span className={`text-neutral-400 transition ${open ? 'rotate-90' : ''}`}>›</span>}
+        {onSwap && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onSwap();
+            }}
+            disabled={swapping}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-base active:scale-90 disabled:opacity-40 dark:bg-neutral-800"
+            aria-label="Remplacer ce repas"
+          >
+            ↻
+          </button>
+        )}
       </div>
       {open && meal.recipe && <p className="mt-3 border-t border-neutral-100 pt-3 text-sm leading-relaxed text-neutral-600 dark:border-neutral-800 dark:text-neutral-300">{meal.recipe}</p>}
-    </button>
+    </div>
   );
 }

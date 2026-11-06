@@ -52,6 +52,14 @@ le vérifie (`auth.getUser`) et exige `OWNER_USER_ID` ; CORS limité à
 `ALLOWED_ORIGINS`. Le worker écrit en base, le front relit la base. Modèle :
 `workers/day/src/index.ts`.
 
+**Agent planifié** (alternative gratuite à l'API Anthropic) : une tâche
+planifiée Claude, sur l'abonnement, appelle *notre* worker en serveur à
+serveur (`/agent/*`) avec un jeton dédié `agt_…`. Le worker ne connaît que son
+SHA-256 (`AGENT_TOKEN_SHA256`, valeur publique dans `wrangler.jsonc`), valide
+la charge utile avec Zod et reste le seul à écrire en base. Périmètre du jeton :
+lire le profil du module, déposer un résultat. Jamais d'accès Supabase direct
+pour l'agent. Modèle : `workers/grocery/src/agent.ts`.
+
 ---
 
 ## 3. Stack imposée
@@ -68,7 +76,7 @@ le vérifie (`auth.getUser`) et exige `OWNER_USER_ID` ; CORS limité à
 | Jobs | Cloudflare Workers + Cron Triggers | Gratuit, secrets chiffrés. Limites : §8 |
 | Base | Supabase Postgres | Vrai Postgres, RLS, auth incluse |
 | Auth | Supabase Auth, **e-mail + mot de passe** rempli par le trousseau iCloud | Voir §9 : ni lien magique (ne connecte pas la PWA iOS) ni code par mail (template non modifiable sans SMTP perso) |
-| LLM | API Anthropic, `claude-haiku-5-5` par défaut (var `CLAUDE_MODEL`) | Les résumés quotidiens n'ont pas besoin d'un gros modèle |
+| LLM | API Anthropic, `claude-haiku-5-5` par défaut (var `CLAUDE_MODEL`) ; ou agent planifié sur l'abonnement (§2) ; ou pas de LLM du tout quand des règles suffisent (ex. `grocery-planner.ts`) | Les résumés quotidiens n'ont pas besoin d'un gros modèle ; l'API est le seul poste payant |
 
 Ne pas introduire Next.js, Firebase, Vercel, Prisma, Redux ou un ORM sans
 discussion préalable. Le choix est volontairement minimal.
@@ -179,8 +187,10 @@ sync maison plus élaboré.
     (paramètres de requête, champs partiels), découper sinon.
   - Pas de retry ni d'alerte natifs sur les crons : `runJob` logue, à
     surveiller via `wrangler tail`.
-- **API Anthropic** : seul poste réellement payant. Haiku pour les résumés
-  récurrents ; `summarize()` tronque l'entrée (60k caractères par défaut).
+- **API Anthropic** : seul poste réellement payant, et **facturé à part de
+  l'abonnement claude.ai** (Pro n'inclut aucun crédit API). Haiku pour les
+  résumés récurrents ; `summarize()` tronque l'entrée (60k caractères par
+  défaut). Sans crédits : préférer un planificateur local ou l'agent planifié.
 - **Google OAuth (Gmail)** : une app laissée en statut *Testing* émet des
   refresh tokens qui expirent après 7 jours -> le digest casse chaque semaine.
   Passer l'app en *In production* (sans vérification, écran "app non

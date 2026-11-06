@@ -79,6 +79,12 @@ export async function generateMealPlan(env: Env, db: SupabaseClient, weekStart: 
   const { text } = await summarize(env, { system: SYSTEM, input: JSON.stringify(input), maxTokens: 9000 });
   const plan = sanitize(mealPlanOutput.parse(clip(extractJson(text))), weekStart);
 
+  return persistPlan(env, db, weekStart, plan, model);
+}
+
+
+/** Écrit le menu (upsert sur la semaine) et remplace les articles générés non cochés. */
+export async function persistPlan(env: Env, db: SupabaseClient, weekStart: string, plan: MealPlanOutput, model: string) {
   const { data: saved, error } = await db
     .from('grocery_meal_plans')
     .upsert(
@@ -122,4 +128,9 @@ export async function generateMealPlan(env: Env, db: SupabaseClient, weekStart: 
   }
 
   return { id: saved.id as string, week_start: weekStart, items: plan.shopping.length };
+}
+
+/** Validation d'un menu venu de l'extérieur (agent) : mêmes garde-fous que pour l'API. */
+export function parseExternalPlan(raw: unknown, weekStart: string): MealPlanOutput {
+  return sanitize(mealPlanOutput.parse(clip(raw)), weekStart);
 }

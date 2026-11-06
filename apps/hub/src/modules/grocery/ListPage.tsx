@@ -8,7 +8,7 @@ import {
   type GroceryItem,
   type GroceryStore,
 } from '@perso/shared';
-import { PLAN_ENDPOINT, currentWeek, useAddItem, useClearChecked, useDeleteItem, useGeneratePlan, useItems, useToggleItem } from './api';
+import { currentWeek, useAddItem, useClearChecked, useDeleteItem, useGeneratePlan, useItems, useToggleItem } from './api';
 import { defaultStore, guessCategory } from './guess';
 import { CATEGORY_ICON, EmptyState, ErrorBanner, ProgressBar, STORE_STYLE, card, ghostBtn, primaryBtn } from './ui';
 
@@ -37,14 +37,12 @@ export function ListPage() {
           icon="🧺"
           title="Ta liste est vide"
           action={
-            PLAN_ENDPOINT && (
-              <button onClick={() => generate.mutate()} className={`${primaryBtn} w-full`}>
-                ✨ Générer la semaine
-              </button>
-            )
+            <button onClick={() => generate.mutate(undefined)} disabled={generate.isPending} className={`${primaryBtn} w-full`}>
+              ✨ Générer la semaine
+            </button>
           }
         >
-          Génère les menus de la semaine : la liste se remplit toute seule, rangée par magasin et par rayon. Ou ajoute un article ci-dessous.
+          Génère les menus de la semaine : la liste se remplit instantanément, rangée par magasin et par rayon. Ou ajoute un article ci-dessous.
         </EmptyState>
         <QuickAdd />
       </div>

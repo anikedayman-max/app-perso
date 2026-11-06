@@ -14,6 +14,9 @@
     "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
     "OWNER_USER_ID": "cb5820ce-bea8-4baf-8667-c5c0265ff81d",
     "TIMEZONE": "Europe/Paris",
-    "ALLOWED_ORIGINS": "https://app-perso-bii.pages.dev,http://localhost:5173,http://localhost:4173"
+    "ALLOWED_ORIGINS": "https://app-perso-bii.pages.dev,http://localhost:5173,http://localhost:4173",
+    // SHA-256 du jeton de l'agent hebdomadaire (tâche planifiée Claude).
+    // Public par construction : le jeton lui-même n'est jamais versionné.
+    "AGENT_TOKEN_SHA256": "d306bd4ab73a7b01bb4e5ebf282fb0f20297398517d6c05da6798c930eed81b7"
   }
 }

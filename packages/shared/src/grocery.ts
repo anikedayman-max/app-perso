@@ -72,6 +72,8 @@ export const meal = z.object({
   fat_g: z.number().int().min(0).max(300).optional(),
   prep_min: z.number().int().min(0).max(240).optional(),
   recipe: z.string().max(400).optional(),
+  /** Recette de la base locale (absent pour un menu composé par Claude). */
+  recipe_id: z.string().max(60).optional(),
 });
 export type Meal = z.infer<typeof meal>;
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PLAN_ENDPOINT, currentWeek, useGeneratePlan, useSaveProfile } from './api';
+import { currentWeek, useGeneratePlan, useSaveProfile, type ProfileInput } from './api';
 import { ErrorBanner, Stepper, card, primaryBtn } from './ui';
 
 export const PRESETS = [
@@ -40,7 +40,7 @@ export function Welcome() {
 
   async function start() {
     const p = PRESETS.find((x) => x.id === preset)!;
-    await save.mutateAsync({
+    const input: ProfileInput = {
       goal: p.goal,
       kcal_target: null,
       protein_g_target: null,
@@ -48,10 +48,11 @@ export function Welcome() {
       meals_per_day: p.meals,
       dislikes: dislikes.trim(),
       // store_notes omis : défaut SQL (Jardin du Val / Lidl / Aldi / G20)
-    });
+    };
+    await save.mutateAsync(input);
     // Le profil enregistré fait disparaître cet écran ; la génération
-    // continue et le module affiche l'attente (useGenerating).
-    if (PLAN_ENDPOINT) generate.mutate();
+    // continue (useGenerating) et la liste se remplit.
+    generate.mutate(input);
   }
 
   return (
@@ -60,7 +61,7 @@ export function Welcome() {
         <p className="text-3xl">🛒</p>
         <h2 className="mt-3 text-xl font-bold">Tes courses, au service de ton sport</h2>
         <p className="mt-2 text-sm text-white/85">
-          Choisis ton objectif : Claude compose les repas de la semaine et range la liste par magasin (Jardin du Val, Lidl, Aldi, G20).
+          Choisis ton objectif : l’app compose tes repas de la semaine et range la liste par magasin (Jardin du Val, Lidl, Aldi, G20). Chaque dimanche, Claude te propose en plus un menu sur mesure.
         </p>
       </div>
 

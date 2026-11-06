@@ -5,10 +5,16 @@ import {
   groceryProfile,
   mondayOf,
   zonedToday,
+  buildWeek,
+  swapMeal,
+  LOCAL_MODEL,
   type GroceryCategory,
   type GroceryItem,
+  type GroceryMealPlan,
   type GroceryProfile,
   type GroceryStore,
+  type MealPlanOutput,
+  type PlanContext,
 } from '@perso/shared';
 import { supabase } from '../../lib/supabase';
 
@@ -164,20 +170,13 @@ export function useSaveProfile() {
   });
 }
 
-// --------------------------------------------------------------- worker
+// --------------------------------------------------------------- génération
 
-export const PLAN_ENDPOINT = import.meta.env.VITE_GROCERY_WORKER_URL
-  ? `${import.meta.env.VITE_GROCERY_WORKER_URL.replace(/\/$/, '')}/plan`
-  : null;
-
-const PLAN_ERRORS: Record<string, string> = {
-  no_profile: 'Renseigne d’abord ton profil (onglet Profil).',
-  anthropic_credit: 'Crédit Anthropic épuisé : recharge sur platform.claude.com > Billing.',
-  anthropic_key: 'Clé Anthropic refusée : vérifie ANTHROPIC_API_KEY dans le worker.',
-  unauthorized: 'Session expirée : déconnecte-toi puis reconnecte-toi.',
-};
-
-/** Demande au worker grocery de générer menus + liste. Notre worker, pas une API tierce. */
+/**
+ * Menus + liste composés localement (planificateur sans LLM, instantané,
+ * fonctionne hors ligne une fois la base relue). Le menu "Claude" du
+ * dimanche arrive par l'agent hebdomadaire via le worker (endpoints /agent).
+ */
 const GEN_KEY = ['grocery', 'generate'] as const;
 
 /** Une génération est en cours (quel que soit l'écran qui l'a lancée). */
@@ -190,26 +189,52 @@ export function useLastGenerateError(): Error | null {
   return last?.status === 'error' ? (last.error as Error) : null;
 }
 
+/** Écrit le menu de la semaine puis remplace les articles générés non cochés. */
+async function persistPlan(week: string, plan: MealPlanOutput, model: string) {
+  const { data: saved, error } = await supabase
+    .from('grocery_meal_plans')
+    .upsert({ week_start: week, summary: plan.summary, days: plan.days, model, created_at: new Date().toISOString() }, { onConflict: 'user_id,week_start' })
+    .select('id')
+    .single();
+  if (error) throw error;
+  const del = await supabase.from('grocery_items').delete().eq('source', 'plan').is('checked_at', null);
+  if (del.error) throw del.error;
+  if (plan.shopping.length) {
+    const ins = await supabase.from('grocery_items').insert(plan.shopping.map((s) => ({ ...s, source: 'plan', meal_plan_id: saved.id })));
+    if (ins.error) throw ins.error;
+  }
+}
+
+const toCtx = (p: ProfileInput, week: string, seed?: string): PlanContext => ({ profile: p, weekStart: week, seed });
+
 export function useGeneratePlan(week: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationKey: GEN_KEY,
-    mutationFn: async () => {
-      if (!PLAN_ENDPOINT) throw new Error('VITE_GROCERY_WORKER_URL non configurée');
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (!token) throw new Error('Session expirée');
-      const res = await fetch(PLAN_ENDPOINT, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ week_start: week }),
-      });
-      if (!res.ok) {
-        const { error } = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(PLAN_ERRORS[error ?? ''] ?? `Génération impossible (${res.status})`);
-      }
+    mutationFn: async (profile?: ProfileInput) => {
+      const p = profile ?? qc.getQueryData<GroceryProfile | null>(keys.profile);
+      if (!p) throw new Error('Renseigne d’abord ton profil.');
+      await persistPlan(week, buildWeek(toCtx(p, week, String(Date.now()))), LOCAL_MODEL);
     },
-    onSuccess: () => {
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: keys.plan(week) });
+      void qc.invalidateQueries({ queryKey: keys.items });
+    },
+  });
+}
+
+/** Remplace un repas par une recette équivalente et recalcule la liste. */
+export function useSwapMeal(week: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ plan, day, meal }: { plan: GroceryMealPlan; day: number; meal: number }) => {
+      const p = qc.getQueryData<GroceryProfile | null>(keys.profile);
+      if (!p) throw new Error('Profil introuvable.');
+      const next = swapMeal(plan, toCtx(p, week), day, meal);
+      if (!next) throw new Error('Ce repas ne vient pas de la base de recettes.');
+      await persistPlan(week, next, plan.model);
+    },
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: keys.plan(week) });
       void qc.invalidateQueries({ queryKey: keys.items });
     },
