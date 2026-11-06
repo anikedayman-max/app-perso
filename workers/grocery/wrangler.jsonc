@@ -17,6 +17,6 @@
     "ALLOWED_ORIGINS": "https://app-perso-bii.pages.dev,http://localhost:5173,http://localhost:4173",
     // SHA-256 du jeton de l'agent hebdomadaire (tâche planifiée Claude).
     // Public par construction : le jeton lui-même n'est jamais versionné.
-    "AGENT_TOKEN_SHA256": "34e9abc12655845d57fa3ae941f86f046f96cc3ff9eb35684d07d71dfc7fb873"
+    "AGENT_TOKEN_SHA256": "c7cc1314436941dc8ce2ad2aabb19e1497f2e678e1ec1f89b0a66cf8534cf7d4"
   }
 }
