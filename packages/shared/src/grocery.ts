@@ -67,6 +67,11 @@ export const meal = z.object({
   title: z.string().min(1).max(160),
   kcal: z.number().int().min(0).max(3000),
   protein_g: z.number().int().min(0).max(300),
+  // Champs ajoutés après la v1 : optionnels pour relire les anciens menus.
+  carbs_g: z.number().int().min(0).max(500).optional(),
+  fat_g: z.number().int().min(0).max(300).optional(),
+  prep_min: z.number().int().min(0).max(240).optional(),
+  recipe: z.string().max(400).optional(),
 });
 export type Meal = z.infer<typeof meal>;
 

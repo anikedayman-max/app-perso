@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   groceryItems,
   groceryMealPlans,
@@ -143,10 +143,14 @@ export function useClearChecked() {
 
 // --------------------------------------------------------------- profil
 
-export type ProfileInput = Pick<
-  GroceryProfile,
-  'goal' | 'kcal_target' | 'protein_g_target' | 'training_days' | 'meals_per_day' | 'dislikes' | 'store_notes'
->;
+const PROFILE_FIELDS = ['goal', 'kcal_target', 'protein_g_target', 'training_days', 'meals_per_day', 'dislikes', 'store_notes'] as const;
+export type ProfileInput = Pick<GroceryProfile, Exclude<(typeof PROFILE_FIELDS)[number], 'store_notes'>> & {
+  /** Absent à la création : le défaut SQL (notes magasins) s'applique. */
+  store_notes?: string;
+};
+/** Ne garde que les colonnes éditables (pas id, user_id, horodatages). */
+export const pickProfile = (p: GroceryProfile): ProfileInput =>
+  Object.fromEntries(PROFILE_FIELDS.map((k) => [k, p[k]])) as ProfileInput;
 
 export function useSaveProfile() {
   const qc = useQueryClient();
@@ -174,9 +178,22 @@ const PLAN_ERRORS: Record<string, string> = {
 };
 
 /** Demande au worker grocery de générer menus + liste. Notre worker, pas une API tierce. */
+const GEN_KEY = ['grocery', 'generate'] as const;
+
+/** Une génération est en cours (quel que soit l'écran qui l'a lancée). */
+export const useGenerating = () => useIsMutating({ mutationKey: GEN_KEY }) > 0;
+
+/** Erreur de la dernière génération, si elle a échoué (survit au démontage de l'écran). */
+export function useLastGenerateError(): Error | null {
+  const states = useMutationState({ filters: { mutationKey: GEN_KEY }, select: (m) => m.state });
+  const last = states.at(-1);
+  return last?.status === 'error' ? (last.error as Error) : null;
+}
+
 export function useGeneratePlan(week: string) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: GEN_KEY,
     mutationFn: async () => {
       if (!PLAN_ENDPOINT) throw new Error('VITE_GROCERY_WORKER_URL non configurée');
       const { data } = await supabase.auth.getSession();

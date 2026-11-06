@@ -1,85 +1,114 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { GroceryProfile } from '@perso/shared';
-import { useProfile, useSaveProfile, type ProfileInput } from './api';
+import { pickProfile, useProfile, useSaveProfile, type ProfileInput } from './api';
+import { ErrorBanner, Stepper, card, primaryBtn } from './ui';
+import { PRESETS } from './Welcome';
 
-const card = 'rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900';
-const input = 'w-full rounded-lg border border-neutral-200 bg-transparent px-2 py-1.5 text-sm dark:border-neutral-700';
-
-// Valeurs par défaut du formulaire si aucun profil ; store_notes vide =
-// laisser le défaut SQL s'appliquer à la création.
-const EMPTY: ProfileInput = {
-  goal: '',
-  kcal_target: null,
-  protein_g_target: null,
-  training_days: 3,
-  meals_per_day: 3,
-  dislikes: '',
-  store_notes: '',
-};
+const field = 'w-full rounded-2xl border-0 bg-neutral-100 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500 dark:bg-neutral-800';
 
 export function ProfilePage() {
   const profile = useProfile();
-  if (profile.isPending) return <p className="mt-8 text-center text-sm text-neutral-400">Chargement…</p>;
-  // key : réinitialise le formulaire quand le profil arrive / change.
-  return <ProfileForm key={profile.data?.updated_at ?? 'new'} initial={profile.data ?? null} />;
+  if (!profile.data) return null; // le module affiche l'onboarding dans ce cas
+  // key : réinitialise le formulaire quand le profil change en base.
+  return <ProfileForm key={profile.data.updated_at} initial={profile.data} />;
 }
 
-function ProfileForm({ initial }: { initial: GroceryProfile | null }) {
+function ProfileForm({ initial }: { initial: GroceryProfile }) {
   const save = useSaveProfile();
-  const [v, setV] = useState<ProfileInput>(initial ?? EMPTY);
+  const [v, setV] = useState<ProfileInput>(() => pickProfile(initial));
   const set = <K extends keyof ProfileInput>(k: K, val: ProfileInput[K]) => setV((x) => ({ ...x, [k]: val }));
   const num = (s: string) => (s.trim() === '' ? null : Number(s));
+  const dirty = JSON.stringify(v) !== JSON.stringify(pickProfile(initial));
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const { store_notes, ...rest } = v;
-    save.mutate(store_notes.trim() ? v : (rest as ProfileInput));
+    save.mutate(v);
   }
 
   return (
-    <form onSubmit={submit} className={`${card} space-y-4`}>
-      <Field label="Objectif" hint="Qualitatif : ce que tu veux améliorer.">
-        <textarea value={v.goal} onChange={(e) => set('goal', e.target.value)} rows={3} maxLength={1000} className={input}
-          placeholder="Plus de protéines, moins de transformé, prise de muscle sèche…" />
-      </Field>
+    <form onSubmit={submit} className="space-y-4 pb-20">
+      <Section title="Objectif" hint="Un point de départ ; tu peux réécrire le texte librement.">
+        <div className="grid grid-cols-3 gap-2">
+          {PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setV((x) => ({ ...x, goal: p.goal, meals_per_day: p.meals }))}
+              className={`flex flex-col items-center gap-1 rounded-2xl border-2 p-2 text-xs font-medium ${
+                v.goal === p.goal ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40' : 'border-transparent bg-neutral-100 dark:bg-neutral-800'
+              }`}
+            >
+              <span className="text-xl">{p.icon}</span>
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <textarea value={v.goal} onChange={(e) => set('goal', e.target.value)} rows={3} maxLength={1000} className={field} />
+      </Section>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="kcal / jour" hint="Repère, optionnel">
-          <input type="number" inputMode="numeric" min={1200} max={5000} value={v.kcal_target ?? ''} onChange={(e) => set('kcal_target', num(e.target.value))} className={input} />
-        </Field>
-        <Field label="Protéines g / jour" hint="Repère, optionnel">
-          <input type="number" inputMode="numeric" min={30} max={400} value={v.protein_g_target ?? ''} onChange={(e) => set('protein_g_target', num(e.target.value))} className={input} />
-        </Field>
-        <Field label="Séances / semaine">
-          <input type="number" inputMode="numeric" min={0} max={7} value={v.training_days} onChange={(e) => set('training_days', Number(e.target.value))} className={input} />
-        </Field>
-        <Field label="Repas / jour">
-          <input type="number" inputMode="numeric" min={2} max={6} value={v.meals_per_day} onChange={(e) => set('meals_per_day', Number(e.target.value))} className={input} />
-        </Field>
+      <Section title="Rythme">
+        <Line label="Séances / semaine">
+          <Stepper value={v.training_days} min={0} max={7} onChange={(n) => set('training_days', n)} />
+        </Line>
+        <Line label="Repas / jour">
+          <Stepper value={v.meals_per_day} min={2} max={6} onChange={(n) => set('meals_per_day', n)} />
+        </Line>
+      </Section>
+
+      <Section title="Repères chiffrés" hint="Optionnels. Laisse vide pour que Claude reste sur des portions raisonnables.">
+        <div className="grid grid-cols-2 gap-3">
+          <label className="space-y-1">
+            <span className="text-xs text-neutral-500">kcal / jour</span>
+            <input type="number" inputMode="numeric" min={1200} max={5000} placeholder="ex. 2600" value={v.kcal_target ?? ''} onChange={(e) => set('kcal_target', num(e.target.value))} className={field} />
+          </label>
+          <label className="space-y-1">
+            <span className="text-xs text-neutral-500">Protéines g / jour</span>
+            <input type="number" inputMode="numeric" min={30} max={400} placeholder="ex. 150" value={v.protein_g_target ?? ''} onChange={(e) => set('protein_g_target', num(e.target.value))} className={field} />
+          </label>
+        </div>
+      </Section>
+
+      <Section title="À éviter">
+        <input value={v.dislikes} onChange={(e) => set('dislikes', e.target.value)} maxLength={500} className={field} placeholder="Aliments que tu n'aimes pas" />
+      </Section>
+
+      <Section title="Où j’achète quoi" hint="C’est ce texte qui guide la répartition de la liste par magasin.">
+        <textarea value={v.store_notes ?? ''} onChange={(e) => set('store_notes', e.target.value)} rows={5} maxLength={2000} className={field} />
+      </Section>
+
+      <ErrorBanner error={save.error} />
+
+      {/* Barre d'enregistrement, visible seulement s'il y a quelque chose à enregistrer */}
+      {(dirty || save.isPending || save.isError) && (
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[5] px-4 pb-3">
+        <div className="mx-auto max-w-2xl">
+          <button type="submit" disabled={save.isPending} className={`${primaryBtn} w-full py-3.5 shadow-lg`}>
+            {save.isPending ? 'Enregistrement…' : 'Enregistrer les modifications'}
+          </button>
+        </div>
       </div>
-
-      <Field label="À éviter">
-        <input value={v.dislikes} onChange={(e) => set('dislikes', e.target.value)} maxLength={500} className={input} placeholder="Aliments que tu n'aimes pas" />
-      </Field>
-
-      <Field label="Où j'achète quoi" hint="C'est ce texte qui guide la répartition par magasin. Vide = valeurs par défaut.">
-        <textarea value={v.store_notes} onChange={(e) => set('store_notes', e.target.value)} rows={5} maxLength={2000} className={input} />
-      </Field>
-
-      {save.error && <p className="text-sm text-red-600 dark:text-red-400">{save.error.message}</p>}
-      <button type="submit" disabled={save.isPending} className="w-full rounded-xl bg-neutral-900 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900">
-        {save.isPending ? 'Enregistrement…' : save.isSuccess ? 'Enregistré ✓' : 'Enregistrer'}
-      </button>
+      )}
     </form>
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-sm font-medium">{label}</span>
+    <section className={`${card} space-y-3 p-4`}>
+      <div>
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {hint && <p className="text-xs text-neutral-500">{hint}</p>}
+      </div>
       {children}
-      {hint && <span className="block text-xs text-neutral-500">{hint}</span>}
-    </label>
+    </section>
+  );
+}
+
+function Line({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-sm">{label}</span>
+      {children}
+    </div>
   );
 }

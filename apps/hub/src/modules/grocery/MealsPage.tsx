@@ -1,90 +1,209 @@
 import { useState } from 'react';
-import { addDays } from '@perso/shared';
-import { PLAN_ENDPOINT, currentWeek, useGeneratePlan, useMealPlan } from './api';
+import { addDays, zonedToday, type Meal, type MealDay } from '@perso/shared';
+import { PLAN_ENDPOINT, currentWeek, useGeneratePlan, useMealPlan, useProfile } from './api';
+import { EmptyState, ErrorBanner, ProgressBar, card, ghostBtn, primaryBtn } from './ui';
 
-const card = 'rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900';
-const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' });
-const label = (day: string) => dayFmt.format(new Date(`${day}T12:00:00`));
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', opts);
+const dow = fmt({ weekday: 'short' });
+const dnum = fmt({ day: 'numeric' });
+const long = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
+const short = fmt({ day: 'numeric', month: 'short' });
+const at = (d: string) => new Date(`${d}T12:00:00`);
+
+const SLOT_ICON: [RegExp, string][] = [
+  [/petit|matin|breakfast/i, '🥣'],
+  [/collation|snack|go[uû]ter/i, '🍎'],
+  [/d[ée]jeuner/i, '🥗'],
+  [/d[iî]ner|soir/i, '🍲'],
+];
+const slotIcon = (slot: string) => SLOT_ICON.find(([re]) => re.test(slot))?.[1] ?? '🍽️';
+
+const sum = (meals: Meal[], k: 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g') => meals.reduce((a, m) => a + (m[k] ?? 0), 0);
 
 export function MealsPage() {
   const [week, setWeek] = useState(currentWeek);
+  const today = zonedToday(TZ);
+  const [selected, setSelected] = useState<string | null>(null);
   const plan = useMealPlan(week);
+  const profile = useProfile();
   const generate = useGeneratePlan(week);
-  const nav = 'h-9 w-9 rounded-full text-lg text-neutral-500 active:bg-neutral-200 dark:active:bg-neutral-800';
 
-  const avg = plan.data
-    ? (() => {
-        const totals = plan.data.days.map((d) => d.meals.reduce((a, m) => ({ kcal: a.kcal + m.kcal, p: a.p + m.protein_g }), { kcal: 0, p: 0 }));
-        return {
-          kcal: Math.round(totals.reduce((a, t) => a + t.kcal, 0) / totals.length),
-          p: Math.round(totals.reduce((a, t) => a + t.p, 0) / totals.length),
-        };
-      })()
+  const days = plan.data?.days ?? [];
+  const day = days.find((d) => d.day === selected) ?? days.find((d) => d.day === today) ?? days[0];
+
+  const avg = days.length
+    ? { kcal: Math.round(days.reduce((a, d) => a + sum(d.meals, 'kcal'), 0) / days.length), p: Math.round(days.reduce((a, d) => a + sum(d.meals, 'protein_g'), 0) / days.length) }
     : null;
+  const targets = { kcal: profile.data?.kcal_target ?? null, p: profile.data?.protein_g_target ?? null };
+
+  const nav = 'flex h-10 w-10 items-center justify-center rounded-full text-xl text-neutral-500 active:bg-neutral-200 dark:active:bg-neutral-800';
+  const goWeek = (n: number) => {
+    setWeek((w) => addDays(w, n));
+    setSelected(null);
+  };
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <button className={nav} onClick={() => setWeek((w) => addDays(w, -7))} aria-label="Semaine précédente">‹</button>
-        <button onClick={() => setWeek(currentWeek())} className="text-base font-semibold">
-          Semaine du {label(week).replace(/^\S+\s/, '')}
+        <button className={nav} onClick={() => goWeek(-7)} aria-label="Semaine précédente">‹</button>
+        <button
+          onClick={() => {
+            setWeek(currentWeek());
+            setSelected(null);
+          }}
+          className="text-center"
+        >
+          <span className="block text-base font-semibold">{week === currentWeek() ? 'Cette semaine' : `Semaine du ${short.format(at(week))}`}</span>
+          <span className="block text-xs text-neutral-500">
+            {short.format(at(week))} – {short.format(at(addDays(week, 6)))}
+          </span>
         </button>
-        <button className={nav} onClick={() => setWeek((w) => addDays(w, 7))} aria-label="Semaine suivante">›</button>
+        <button className={nav} onClick={() => goWeek(7)} aria-label="Semaine suivante">›</button>
       </div>
 
-      {PLAN_ENDPOINT && (
-        <button
-          onClick={() => generate.mutate()}
-          disabled={generate.isPending}
-          className="w-full rounded-xl bg-neutral-900 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
-        >
-          {generate.isPending ? 'Génération… (~30 s)' : plan.data ? 'Régénérer menus + liste' : 'Générer menus + liste'}
-        </button>
-      )}
-      {generate.error && <p className="text-sm text-red-600 dark:text-red-400">{generate.error.message}</p>}
-      {plan.error && <p className="text-sm text-red-600 dark:text-red-400">{plan.error.message}</p>}
+      <ErrorBanner error={plan.error ?? generate.error} />
 
       {plan.isPending ? (
-        <p className="mt-8 text-center text-sm text-neutral-400">Chargement…</p>
+        <div className="h-64 animate-pulse rounded-3xl bg-neutral-200/60 dark:bg-neutral-800/60" />
       ) : !plan.data ? (
-        <p className="mt-8 text-center text-sm text-neutral-500">Pas de menu pour cette semaine.</p>
+        <EmptyState
+          icon="🍽️"
+          title="Pas encore de menu"
+          action={
+            PLAN_ENDPOINT && (
+              <button onClick={() => generate.mutate()} className={`${primaryBtn} w-full`}>
+                ✨ Générer cette semaine
+              </button>
+            )
+          }
+        >
+          Claude compose 7 jours de repas selon ton objectif et tes séances, puis remplit la liste de courses.
+        </EmptyState>
       ) : (
         <>
-          <section className={card}>
-            <p className="text-sm leading-relaxed">{plan.data.summary}</p>
+          {/* Synthèse de la semaine */}
+          <section className="rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-sm">
+            <p className="text-sm leading-relaxed text-white/90">{plan.data.summary}</p>
             {avg && (
-              <p className="mt-2 text-xs text-neutral-500">
-                Moyenne estimée : {avg.kcal} kcal · {avg.p} g de protéines / jour
-              </p>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <Macro label="kcal / jour" value={avg.kcal} target={targets.kcal} />
+                <Macro label="protéines / jour" value={avg.p} target={targets.p} unit="g" />
+              </div>
             )}
           </section>
 
-          {plan.data.days.map((d) => {
-            const kcal = d.meals.reduce((a, m) => a + m.kcal, 0);
-            const p = d.meals.reduce((a, m) => a + m.protein_g, 0);
-            return (
-              <section key={d.day} className={card}>
-                <div className="flex items-baseline justify-between">
-                  <h2 className="text-sm font-semibold capitalize">
-                    {label(d.day)}
-                    {d.training && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-xs font-normal text-green-800 dark:bg-green-950 dark:text-green-300">entraînement</span>}
-                  </h2>
-                  <span className="text-xs tabular-nums text-neutral-500">{kcal} kcal · {p} g P</span>
-                </div>
-                <ul className="mt-2 space-y-1">
-                  {d.meals.map((m, i) => (
-                    <li key={i} className="flex gap-3 text-sm">
-                      <span className="w-24 shrink-0 text-neutral-500">{m.slot}</span>
-                      <span className="flex-1">{m.title}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
-          <p className="text-center text-xs text-neutral-400">Valeurs nutritionnelles estimées par {plan.data.model}, indicatives.</p>
+          {/* Sélecteur de jour */}
+          <div className="grid grid-cols-7 gap-1.5">
+            {days.map((d) => {
+              const active = d.day === day?.day;
+              return (
+                <button
+                  key={d.day}
+                  onClick={() => setSelected(d.day)}
+                  className={`relative flex flex-col items-center rounded-2xl py-2 transition ${
+                    active ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900' : 'bg-white ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10'
+                  }`}
+                >
+                  <span className={`text-[11px] uppercase ${active ? 'opacity-70' : 'text-neutral-400'}`}>{dow.format(at(d.day)).replace('.', '')}</span>
+                  <span className="text-base font-semibold tabular-nums">{dnum.format(at(d.day))}</span>
+                  <span className={`mt-0.5 h-1.5 w-1.5 rounded-full ${d.training ? 'bg-emerald-500' : 'bg-transparent'}`} />
+                  {d.day === today && !active && <span className="absolute -top-1 right-1 h-2 w-2 rounded-full bg-rose-500" />}
+                </button>
+              );
+            })}
+          </div>
+          <p className="-mt-2 text-center text-[11px] text-neutral-400">
+            <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 align-middle" />jour d’entraînement
+          </p>
+
+          {day && <DayDetail day={day} isToday={day.day === today} />}
+
+          {PLAN_ENDPOINT && (
+            <div className="pt-2 text-center">
+              <button onClick={() => generate.mutate()} className={ghostBtn}>
+                ↻ Régénérer la semaine
+              </button>
+              <p className="text-[11px] text-neutral-400">Remplace les menus et les articles générés non cochés. Tes ajouts manuels restent.</p>
+            </div>
+          )}
         </>
       )}
     </div>
+  );
+}
+
+function Macro({ label, value, target, unit = '' }: { label: string; value: number; target: number | null; unit?: string }) {
+  return (
+    <div className="rounded-2xl bg-white/15 p-3">
+      <p className="text-xl font-bold tabular-nums">
+        {value}
+        {unit}
+        {target && <span className="ml-1 text-xs font-normal text-white/70">/ {target}{unit}</span>}
+      </p>
+      <p className="text-xs text-white/80">{label}</p>
+      {target && (
+        <div className="mt-2">
+          <ProgressBar value={value} max={target} className="bg-white" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DayDetail({ day, isToday }: { day: MealDay; isToday: boolean }) {
+  const kcal = sum(day.meals, 'kcal');
+  const p = sum(day.meals, 'protein_g');
+  const c = sum(day.meals, 'carbs_g');
+  const f = sum(day.meals, 'fat_g');
+  return (
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between px-1">
+        <h2 className="text-lg font-semibold capitalize">
+          {isToday ? 'Aujourd’hui' : long.format(at(day.day))}
+          {day.training && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 align-middle text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">🏋️ séance</span>}
+        </h2>
+      </div>
+      <div className="grid grid-cols-4 gap-2 text-center">
+        <Pill label="kcal" value={kcal} />
+        <Pill label="prot." value={p} unit="g" accent />
+        <Pill label="gluc." value={c} unit="g" />
+        <Pill label="lip." value={f} unit="g" />
+      </div>
+      {day.meals.map((m, i) => (
+        <MealCard key={i} meal={m} />
+      ))}
+    </section>
+  );
+}
+
+function Pill({ label, value, unit = '', accent }: { label: string; value: number; unit?: string; accent?: boolean }) {
+  return (
+    <div className={`rounded-2xl py-2 ${accent ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-white ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10'}`}>
+      <p className="text-base font-bold tabular-nums">{value ? `${value}${unit}` : '–'}</p>
+      <p className="text-[11px] text-neutral-500">{label}</p>
+    </div>
+  );
+}
+
+function MealCard({ meal }: { meal: Meal }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <button onClick={() => setOpen((o) => !o)} className={`${card} block w-full p-4 text-left active:scale-[0.99]`}>
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-neutral-100 text-2xl dark:bg-neutral-800">{slotIcon(meal.slot)}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">{meal.slot}</p>
+          <p className="mt-0.5 font-semibold leading-snug">{meal.title}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+            <span className="rounded-full bg-neutral-100 px-2 py-0.5 tabular-nums dark:bg-neutral-800">{meal.kcal} kcal</span>
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-800 tabular-nums dark:bg-emerald-950 dark:text-emerald-300">{meal.protein_g} g prot.</span>
+            {meal.prep_min != null && <span className="rounded-full bg-neutral-100 px-2 py-0.5 tabular-nums dark:bg-neutral-800">⏱ {meal.prep_min} min</span>}
+          </div>
+        </div>
+        {meal.recipe && <span className={`text-neutral-400 transition ${open ? 'rotate-90' : ''}`}>›</span>}
+      </div>
+      {open && meal.recipe && <p className="mt-3 border-t border-neutral-100 pt-3 text-sm leading-relaxed text-neutral-600 dark:border-neutral-800 dark:text-neutral-300">{meal.recipe}</p>}
+    </button>
   );
 }
