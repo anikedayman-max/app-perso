@@ -18,4 +18,5 @@ export interface HubModule {
 
 export const modules: HubModule[] = [
   { id: 'day', label: 'Journée', icon: '◷', path: 'jour', Component: lazy(() => import('../modules/day')) },
+  { id: 'grocery', label: 'Courses', icon: '🛒', path: 'courses', Component: lazy(() => import('../modules/grocery')) },
 ];

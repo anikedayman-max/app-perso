@@ -1,0 +1,4 @@
+# Copier en .dev.vars (gitignoré) pour `pnpm --filter @perso/worker-grocery dev`.
+# Valeurs factices.
+SUPABASE_SECRET_KEY=sb_secret_xxx
+ANTHROPIC_API_KEY=sk-ant-xxx

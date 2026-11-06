@@ -1,0 +1,19 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "grocery",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  // Pas de cron : génération à la demande uniquement (POST /plan depuis le
+  // hub). Budget crons inchangé : 2/5 (CLAUDE.md §8).
+
+  // Valeurs NON secrètes. Secrets via `wrangler secret put` :
+  // SUPABASE_SECRET_KEY, ANTHROPIC_API_KEY
+  "vars": {
+    "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
+    "OWNER_USER_ID": "cb5820ce-bea8-4baf-8667-c5c0265ff81d",
+    "TIMEZONE": "Europe/Paris",
+    "ALLOWED_ORIGINS": "https://app-perso-bii.pages.dev,http://localhost:5173,http://localhost:4173"
+  }
+}
