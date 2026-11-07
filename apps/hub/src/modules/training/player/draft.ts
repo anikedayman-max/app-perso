@@ -36,6 +36,8 @@ export interface Draft {
   pausedLeft: number | null;
   /** Compte à rebours "Prépare-toi" avant un effort chronométré (ms epoch). */
   prepUntil: number | null;
+  /** Dernière gorgée signalée (ms epoch) : rythme les rappels d'hydratation. */
+  hydratedAt?: number | null;
   entries: SessionEntry[];
   swaps: Record<string, string>;
   finished_at: string | null;

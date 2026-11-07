@@ -11,12 +11,14 @@ import {
   sessionVolume,
   type ProgramBlock,
   type ProgramDay,
+  type TrainingGoal as TrainingProfileGoal,
   type TrainingProgram,
   type TrainingSession,
 } from '@perso/shared';
 import { currentWeek, today, useGenerateProgram, useProfile, useProgram, useSessions, useSwapExercise } from './api';
 import { ExerciseSheet, SwapSheet } from './ExerciseSheet';
 import { Figure } from './figure/Figure';
+import { beforeTips } from './coach/tips';
 import { startDraft, useDraft } from './player/draft';
 import { EmptyState, ErrorBanner, KIND_STYLE, card, fmtDuration, fmtKg, fmtRest, fmtVolume, ghostBtn, primaryBtn } from './ui';
 
@@ -224,6 +226,8 @@ function DayDetail({
         {hasDraft ? '▶ Reprendre la séance en cours' : doneHere.length ? '↻ Refaire cette séance' : isToday ? '▶ Démarrer la séance' : '▶ Faire cette séance maintenant'}
       </button>
 
+      {!doneHere.length && <PrepCard goal={profile.data?.goal ?? 'muscle'} />}
+
       {day.blocks.map((b, bi) => (
         <Block key={bi} block={b} bi={bi} sessions={sessions} deload={program.deload} onInfo={setInfo} onSwap={b.type === 'main' ? (ii, ex) => setSwap({ bi, ii, ex }) : undefined} />
       ))}
@@ -238,6 +242,35 @@ function DayDetail({
         }}
       />
     </section>
+  );
+}
+
+/** Conseils d'avant-séance : repas, collation, café, eau. */
+function PrepCard({ goal }: { goal: TrainingProfileGoal }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`${card} overflow-hidden`}>
+      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between px-4 py-3 text-left">
+        <span>
+          <span className="block text-sm font-semibold">🍌 Préparer ta séance</span>
+          <span className="block text-xs text-neutral-500">Repas, collation, café, hydratation</span>
+        </span>
+        <span className={`text-neutral-400 transition ${open ? 'rotate-90' : ''}`}>›</span>
+      </button>
+      {open && (
+        <ul className="space-y-3 border-t border-neutral-100 px-4 py-3 dark:border-neutral-800">
+          {beforeTips(goal).map((t) => (
+            <li key={t.title} className="flex gap-3">
+              <span className="text-lg">{t.icon}</span>
+              <span>
+                <span className="block text-sm font-medium">{t.title}</span>
+                <span className="block text-xs leading-relaxed text-neutral-500">{t.text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

@@ -8,18 +8,27 @@ import {
   sessionRecords,
   sessionVolume,
   type Recommendation,
+  type TrainingGoal,
   type TrainingSession,
 } from '@perso/shared';
 import { useDeleteSession, useProfile, useSessions } from '../api';
+import { beep, getCtx, unlockAudio } from '../coach/audio';
+import { CoachSheet } from '../coach/CoachSheet';
+import { durLine, endLine, motivation, restLine, roundLine, setLine, startLine, LINES } from '../coach/lines';
+import { musicIntensity, musicStart, musicStop } from '../coach/music';
+import { useCoachSettings } from '../coach/settings';
+import { HYDRATE_EVERY_MS, afterTips, beforeTips, restAdvice, type Tip } from '../coach/tips';
+import { preload, say, stopVoice } from '../coach/voice';
 import { ExerciseSheet, SwapSheet } from '../ExerciseSheet';
 import { Figure } from '../figure/Figure';
 import { Ring, Sheet, Stepper, fmtClock, fmtDuration, fmtKg, fmtRest, fmtVolume, primaryBtn, softBtn } from '../ui';
-import { beep, say, unlockAudio, useCoachSettings, useNow, useWakeLock } from './coach';
+import { useNow, useWakeLock } from './coach';
 import { addSet, clearDraft, removeLastSet, toRow, useDraft, type Draft } from './draft';
 import { flatten, nextExerciseIdx, slotKey, type Step } from './steps';
 
 const PREP_MS = 5000;
 const exName = (id: string) => EXERCISE_BY_ID[id]?.name ?? id;
+const isLastSet = (s: Step) => s.set === s.sets;
 
 const RPE = [
   { v: 6, label: 'Facile', icon: '😌' },
@@ -37,16 +46,32 @@ const REC_BADGE: Record<Recommendation['kind'], { icon: string; cls: string }> =
   deload: { icon: '🪶', cls: 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200' },
 };
 
+/** Répliques à préchauffer pour la séance (décodées en mémoire au départ). */
+function sessionClips(steps: Step[]): string[] {
+  const ids = new Set(Object.keys(LINES).filter((id) => !/^(ex|set|round|rest|dur)_/.test(id)));
+  for (const s of steps) {
+    ids.add(`ex_${s.ex}`);
+    if (s.mode === 'set') ids.add(setLine(s.set, s.sets) ?? '');
+    if (s.round && s.rounds) ids.add(roundLine(s.round, s.rounds) ?? '');
+    if (s.work_s) ids.add(durLine(s.work_s));
+    if (s.rest_s >= 45) ids.add(restLine(s.rest_s));
+  }
+  ids.delete('');
+  return [...ids];
+}
+
 export function Player() {
   const [d, update] = useDraft();
   const sessions = useSessions();
   const profile = useProfile();
   const navigate = useNavigate();
   const del = useDeleteSession();
-  const [coach, setCoach] = useCoachSettings();
+  const [coach] = useCoachSettings();
   const [info, setInfo] = useState<string | null>(null);
   const [swapFor, setSwapFor] = useState<Step | null>(null);
   const [quit, setQuit] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
+  const [audioOn, setAudioOn] = useState(() => !!getCtx());
 
   const steps = useMemo(() => (d ? flatten(d.plan, d.swaps) : []), [d?.plan, d?.swaps]);
   const step = d ? steps[d.idx] : undefined;
@@ -54,44 +79,97 @@ export function Player() {
   const ticking = !!d && d.endsAt != null && d.pausedLeft == null;
   const now = useNow(!!d && d.phase !== 'intro' && d.phase !== 'done', ticking ? 200 : 1000);
   useWakeLock(!!d && d.phase !== 'done');
+  const goal: TrainingGoal = profile.data?.goal ?? 'muscle';
 
   const history = sessions.data ?? [];
   const recOf = (s: Step | undefined) => (s && s.logged ? recommend(s.item, history, d?.deload) : null);
   const rec = useMemo(() => recOf(step), [step, history, d?.deload]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ------------------------------------------------------------ transitions
+  // Quitter l'écran coupe la musique et la voix (la séance, elle, reste en brouillon).
+  useEffect(
+    () => () => {
+      musicStop();
+      stopVoice();
+    },
+    [],
+  );
 
-  function enter(cur: Draft, i: number, prep: boolean): Draft {
+  // ------------------------------------------------------------ annonces
+
+  /** Ce que dit le coach en arrivant sur une étape. */
+  function announce(i: number): (string | null)[] {
+    const s = steps[i]!;
+    const prev = steps[i - 1];
+    const ids: (string | null)[] = [];
+    if (prev?.block === 'warmup' && s.block !== 'warmup') ids.push('warmup_done');
+    const newExercise = !prev || prev.ex !== s.ex || prev.bi !== s.bi || s.block === 'circuit';
+    if (s.mode === 'timed') {
+      if (s.round && s.rounds && s.ii === 0) ids.push(roundLine(s.round, s.rounds));
+      ids.push(`ex_${s.ex}`);
+      if (s.side) ids.push(`side_${s.side}`);
+      ids.push(durLine(s.work_s ?? 30));
+    } else {
+      if (newExercise) ids.push(`ex_${s.ex}`);
+      ids.push(isLastSet(s) && s.sets > 1 ? 'last_set' : setLine(s.set, s.sets));
+    }
+    return ids;
+  }
+
+  function enter(cur: Draft, i: number, prep: boolean, prefix: (string | null)[] = []): Draft {
     if (i >= steps.length) {
       beep.done();
-      say('Séance terminée. Bravo !');
+      musicStop(true);
+      const row = toRow(cur);
+      const prs = sessionRecords({ ...row, user_id: '', created_at: row.started_at, updated_at: row.started_at }, history);
+      say([...prefix, endLine(coach.tone), prs.length ? 'record' : null]);
       return { ...cur, idx: steps.length - 1, phase: 'done', endsAt: null, prepUntil: null, pausedLeft: null };
     }
     const s = steps[i]!;
     const t = Date.now();
+    say([...prefix, ...(prep && s.mode === 'timed' ? ['prep'] : []), ...announce(i)]);
     if (s.mode === 'timed') {
       const start = prep ? t + PREP_MS : t;
       if (!prep) beep.go();
-      say(`${s.side ? `${exName(s.ex)}, côté ${s.side}` : exName(s.ex)}, ${s.work_s} secondes`);
       return { ...cur, idx: i, phase: 'work', prepUntil: prep ? start : null, endsAt: start + (s.work_s ?? 30) * 1000, pausedLeft: null };
     }
-    say(`${exName(s.ex)}. Série ${s.set} sur ${s.sets}`);
     return { ...cur, idx: i, phase: 'work', prepUntil: null, endsAt: null, pausedLeft: null };
   }
 
-  function afterStep(cur: Draft): Draft {
+  const lastHydrateSaid = useRef(0);
+  const hydrateDue = (cur: Draft, s: Step) => s.rest_s >= 40 && Date.now() - (cur.hydratedAt ?? Date.parse(cur.started_at)) >= HYDRATE_EVERY_MS;
+
+  function afterStep(cur: Draft, prefix: (string | null)[] = []): Draft {
     const s = steps[cur.idx]!;
     if (s.rest_s > 0 && cur.idx < steps.length - 1) {
       beep.stop();
-      if (s.rest_s >= 45) say(`Repos, ${fmtRest(s.rest_s)}`);
+      const endOfRound = s.block === 'circuit' && s.round && s.rounds && s.ii === steps.filter((x) => x.bi === s.bi && x.round === 1).length - 1;
+      const ids: (string | null)[] = [...prefix];
+      if (endOfRound) ids.push('round_rest');
+      else if (s.rest_s >= 45) ids.push(restLine(s.rest_s));
+      if (hydrateDue(cur, s) && Date.now() - lastHydrateSaid.current > 4 * 60_000) {
+        ids.push('hydrate');
+        lastHydrateSaid.current = Date.now();
+      }
+      say(ids);
       return { ...cur, phase: 'rest', endsAt: Date.now() + s.rest_s * 1000, prepUntil: null, pausedLeft: null };
     }
-    return enter(cur, cur.idx + 1, false);
+    return enter(cur, cur.idx + 1, false, prefix);
   }
 
   const begin = () => {
     unlockAudio();
-    update((cur) => enter(cur, 0, true));
+    setAudioOn(true);
+    preload(sessionClips(steps));
+    musicStart();
+    update((cur) => enter(cur, 0, true, [startLine(coach.tone)]));
+  };
+
+  /** Après un rechargement de l'app : iOS exige un nouveau geste pour le son. */
+  const resumeAudio = () => {
+    unlockAudio();
+    setAudioOn(true);
+    preload(sessionClips(steps));
+    musicStart();
   };
 
   const finishTimed = () =>
@@ -110,7 +188,9 @@ export function Player() {
     update((cur) => {
       const s = steps[cur.idx]!;
       const c = addSet(cur, s.ex, { reps: s.item.reps, time_s: null, kg: rec?.kg ?? null }, { reps, kg, time_s: null, rpe, at: new Date().toISOString() });
-      return afterStep(c);
+      const target = rec?.targetReps ?? s.item.reps?.[1] ?? 0;
+      const fb = rpe === 10 ? 'rpe_fail' : rpe <= 6 && reps >= target && s.block === 'main' ? 'rpe_easy' : null;
+      return afterStep(c, [fb]);
     });
 
   const skip = () =>
@@ -128,7 +208,7 @@ export function Player() {
       return { ...cur, pausedLeft: left, prepUntil: null };
     });
 
-  // ------------------------------------------------------------ fin de chrono et bips
+  // ------------------------------------------------------------ chronos, bips, coaching en direct
 
   const inPrep = !!d?.prepUntil && now < d.prepUntil && d.pausedLeft == null;
   const left = d?.pausedLeft != null ? d.pausedLeft / 1000 : d?.endsAt ? (d.endsAt - now) / 1000 : null;
@@ -138,11 +218,21 @@ export function Player() {
   const handled = useRef<number | null>(null);
   const lastSec = useRef<number | null>(null);
   useEffect(() => {
-    if (!d || d.pausedLeft != null || sec == null) return;
+    if (!d || !step || d.pausedLeft != null || sec == null) return;
     if (sec !== lastSec.current) {
-      if (sec >= 1 && sec <= 3) beep.tick();
-      if (d.phase === 'rest' && sec === 10 && (step?.rest_s ?? 0) >= 30) say('Dix secondes');
       lastSec.current = sec;
+      if (sec >= 1 && sec <= 3) beep.tick();
+      if (d.phase === 'rest') {
+        const elapsedRest = step.rest_s - sec;
+        if (sec === 10 && step.rest_s >= 30) say(['ten_sec']);
+        else if (step.rest_s >= 90 && elapsedRest === 25) say([step.rest_s >= 150 ? 'stay_active' : 'breathe'], 'motivation');
+      }
+      if (d.phase === 'work' && step.mode === 'timed' && !inPrep) {
+        const total = step.work_s ?? 30;
+        if (step.logged && total >= 30 && sec === Math.round(total / 2)) say(['half'], 'motivation');
+        else if (step.logged && total >= 40 && sec === Math.round((total * 3) / 4)) say([motivation(coach.tone)], 'motivation');
+        if (total >= 25 && sec === 10 && step.logged) say(['ten_left']);
+      }
     }
     if (left != null && left <= 0 && d.endsAt && handled.current !== d.endsAt) {
       handled.current = d.endsAt;
@@ -150,6 +240,7 @@ export function Player() {
       else if (d.phase === 'rest') update((cur) => enter(cur, cur.idx + 1, false));
     }
   });
+
   // Bip de départ à la fin du "prépare-toi".
   const prepDone = useRef<number | null>(null);
   useEffect(() => {
@@ -158,6 +249,22 @@ export function Player() {
       beep.go();
     }
   }, [inPrep, d?.prepUntil, d?.pausedLeft]);
+
+  // Motivation pendant une série à répétitions (une fois, ~15 s après le début).
+  const phaseKey = d ? `${d.phase}:${d.idx}` : '';
+  useEffect(() => {
+    if (!d || !step || d.phase !== 'work' || step.mode !== 'set' || step.block !== 'main' || isLastSet(step)) return;
+    if (Math.random() > 0.7) return;
+    const t = setTimeout(() => say([motivation(coach.tone)], 'motivation'), 15_000);
+    return () => clearTimeout(t);
+  }, [phaseKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Intensité de la musique selon le moment de la séance.
+  const lastPush = !!step && step.logged && ((step.mode === 'set' && isLastSet(step) && step.sets > 1) || (step.mode === 'timed' && (left ?? 99) <= 10) || (step.round != null && step.round === step.rounds));
+  const intensity = !d || d.phase === 'rest' || d.phase === 'log' || inPrep ? 0 : lastPush && d.phase === 'work' ? 2 : 1;
+  useEffect(() => {
+    if (d?.phase === 'work' || d?.phase === 'rest' || d?.phase === 'log') musicIntensity(intensity);
+  }, [intensity, d?.phase]);
 
   if (!d) return <Navigate to="/sport" replace />;
 
@@ -169,6 +276,7 @@ export function Player() {
     return en?.sets.at(-1)?.kg ?? null;
   };
   const doneSets = step ? (d.entries.find((e) => e.ex === step.ex)?.sets ?? []) : [];
+  const live = d.phase === 'work' || d.phase === 'rest' || d.phase === 'log';
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-neutral-50 dark:bg-neutral-950">
@@ -180,24 +288,30 @@ export function Player() {
           </button>
           <div className="min-w-0 flex-1 text-center">
             <p className="truncate text-sm font-semibold">{d.title}</p>
-            {d.phase !== 'intro' && <p className="text-xs tabular-nums text-neutral-500">{fmtClock(elapsed)}{d.dirty > d.synced ? ' · ☁︎ en attente' : ''}</p>}
+            {d.phase !== 'intro' && (
+              <p className="text-xs tabular-nums text-neutral-500">
+                {fmtClock(elapsed)}
+                {d.dirty > d.synced ? ' · ☁︎ en attente' : ''}
+              </p>
+            )}
           </div>
-          <button
-            onClick={() => setCoach({ sound: !coach.sound, voice: !coach.sound })}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-lg active:bg-neutral-200 dark:active:bg-neutral-800"
-            aria-label={coach.sound ? 'Couper le son' : 'Activer le son'}
-          >
-            {coach.sound ? '🔊' : '🔇'}
+          <button onClick={() => setCoachOpen(true)} className="flex h-10 w-10 items-center justify-center rounded-full text-lg active:bg-neutral-200 dark:active:bg-neutral-800" aria-label="Réglages du coach">
+            🎧
           </button>
         </div>
         <div className="mx-4 h-1 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
           <div className="h-full rounded-full bg-indigo-500 transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
         </div>
+        {live && !audioOn && (
+          <button onClick={resumeAudio} className="mx-4 mt-2 w-[calc(100%-2rem)] rounded-xl bg-amber-100 py-2 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            🔈 Touche ici pour réactiver la voix et la musique
+          </button>
+        )}
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
         <div className="mx-auto flex min-h-full max-w-md flex-col">
-          {d.phase === 'intro' && <Intro d={d} steps={steps} history={history} onStart={begin} onInfo={setInfo} />}
+          {d.phase === 'intro' && <Intro d={d} steps={steps} history={history} goal={goal} onStart={begin} onInfo={setInfo} onCoach={() => setCoachOpen(true)} />}
 
           {d.phase === 'work' && step && step.mode === 'set' && (
             <WorkSet
@@ -221,13 +335,27 @@ export function Player() {
           )}
 
           {d.phase === 'rest' && step && (
-            <Rest step={step} next={next} left={left ?? 0} paused={d.pausedLeft != null} rec={recOf(next)} lastKg={next ? lastKgThisSession(next.ex) : null} onAdjust={adjustRest} onSkip={skip} onPause={togglePause} />
+            <Rest
+              step={step}
+              next={next}
+              left={left ?? 0}
+              paused={d.pausedLeft != null}
+              rec={recOf(next)}
+              lastKg={next ? lastKgThisSession(next.ex) : null}
+              advice={step.block === 'main' && step.rest_s >= 90 ? restAdvice(goal) : null}
+              hydrate={hydrateDue(d, step)}
+              onHydrated={() => update((c) => ({ ...c, hydratedAt: Date.now() }))}
+              onAdjust={adjustRest}
+              onSkip={skip}
+              onPause={togglePause}
+            />
           )}
 
           {d.phase === 'done' && (
             <Done
               d={d}
               history={history}
+              goal={goal}
               onUpdate={update}
               // Le module retire le brouillon une fois la séance confirmée en base
               // (index.tsx) ; hors ligne, il reste et part au retour du réseau.
@@ -237,6 +365,7 @@ export function Player() {
         </div>
       </main>
 
+      <CoachSheet open={coachOpen} onClose={() => setCoachOpen(false)} />
       <ExerciseSheet id={info} onClose={() => setInfo(null)} sessions={history} />
       <SwapSheet
         options={swapFor ? alternatives(swapFor.ex, equip).map((x) => x.id) : null}
@@ -244,12 +373,19 @@ export function Player() {
         onPick={(id) => {
           const s = swapFor!;
           update((c) => ({ ...c, swaps: { ...c.swaps, [slotKey(s.bi, s.ii)]: id } }));
+          preload([`ex_${id}`]);
           setSwapFor(null);
         }}
       />
       <Sheet open={quit} onClose={() => setQuit(false)} title="Quitter la séance ?">
         <div className="space-y-2 py-3">
-          <button className={`${primaryBtn} w-full`} onClick={() => { setQuit(false); update((c) => ({ ...c, phase: 'done', endsAt: null, prepUntil: null, pausedLeft: null })); }}>
+          <button
+            className={`${primaryBtn} w-full`}
+            onClick={() => {
+              setQuit(false);
+              update((c) => enter(c, steps.length, false));
+            }}
+          >
             ✓ Terminer et enregistrer
           </button>
           <button className={`${softBtn} w-full`} onClick={() => navigate('/sport')}>
@@ -271,9 +407,28 @@ export function Player() {
   );
 }
 
+function TipList({ tips }: { tips: Tip[] }) {
+  return (
+    <ul className="space-y-2">
+      {tips.map((t) => (
+        <li key={t.title} className="flex gap-3 rounded-2xl bg-white p-3 ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10">
+          <span className="text-xl">{t.icon}</span>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">{t.title}</span>
+            <span className="block text-xs leading-relaxed text-neutral-500">{t.text}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // ------------------------------------------------------------ écrans
 
-function Intro({ d, steps, history, onStart, onInfo }: { d: Draft; steps: Step[]; history: TrainingSession[]; onStart: () => void; onInfo: (id: string) => void }) {
+function Intro({ d, steps, history, goal, onStart, onInfo, onCoach }: { d: Draft; steps: Step[]; history: TrainingSession[]; goal: TrainingGoal; onStart: () => void; onInfo: (id: string) => void; onCoach: () => void }) {
+  const [coach] = useCoachSettings();
+  const [showTips, setShowTips] = useState(false);
+  const MUSIC_LABEL = { daf: '🥁 Rythme daf', own: '🎵 Ta musique', none: '🔇 Sans musique' } as const;
   const blocks = d.plan.blocks.map((b, bi) => ({ b, items: b.items.map((it, ii) => ({ ...it, ex: d.swaps[slotKey(bi, ii)] ?? it.ex })) }));
   return (
     <div className="flex flex-1 flex-col">
@@ -283,6 +438,32 @@ function Intro({ d, steps, history, onStart, onInfo }: { d: Draft; steps: Step[]
         <p className="mt-2 text-sm text-white/85">
           ~{d.plan.est_min} min · {steps.filter((s) => s.logged).length} séries ou efforts{d.deload ? ' · semaine allégée' : ''}
         </p>
+      </div>
+      <button onClick={onCoach} className="mt-3 flex w-full items-center justify-between rounded-2xl bg-white px-4 py-3 text-left text-sm ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10">
+        <span>
+          <span className="block font-semibold">🎧 Ton coach</span>
+          <span className="block text-xs text-neutral-500">
+            {coach.voice ? 'Voix' : 'Voix coupée'} · {MUSIC_LABEL[coach.music]}
+            {coach.music === 'daf' && coach.choir ? ' + chœur' : ''}
+          </span>
+        </span>
+        <span className="text-neutral-400">Régler ›</span>
+      </button>
+      {coach.music === 'own' && (
+        <p className="mt-2 rounded-xl bg-indigo-50 px-3 py-2 text-xs text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200">
+          Lance tes nasheeds dans ton app de musique avant « C’est parti » : le coach baissera le son le temps de parler.
+        </p>
+      )}
+      <div className="mt-3">
+        <button onClick={() => setShowTips((o) => !o)} className="flex w-full items-center justify-between px-1 py-1 text-left">
+          <span className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Avant de commencer : repas, café, eau</span>
+          <span className={`text-neutral-400 transition ${showTips ? 'rotate-90' : ''}`}>›</span>
+        </button>
+        {showTips && (
+          <div className="mt-2">
+            <TipList tips={beforeTips(goal)} />
+          </div>
+        )}
       </div>
       <div className="mt-4 flex-1 space-y-4">
         {blocks.map(({ b, items }, bi) => (
@@ -318,7 +499,7 @@ function Intro({ d, steps, history, onStart, onInfo }: { d: Draft; steps: Step[]
         <button onClick={onStart} className={`${primaryBtn} w-full py-4 text-base`}>
           ▶ C’est parti
         </button>
-        <p className="mt-2 text-center text-[11px] text-neutral-400">Son activé · l’écran reste allumé pendant la séance</p>
+        <p className="mt-2 text-center text-[11px] text-neutral-400">Monte le volume · l’écran reste allumé pendant la séance</p>
       </div>
     </div>
   );
@@ -474,7 +655,7 @@ function LogSet({ step, rec, lastKg, onValidate, onBack }: { step: Step; rec: Re
   );
 }
 
-function Rest({ step, next, left, paused, rec, lastKg, onAdjust, onSkip, onPause }: { step: Step; next?: Step; left: number; paused: boolean; rec: Recommendation | null; lastKg: number | null; onAdjust: (d: number) => void; onSkip: () => void; onPause: () => void }) {
+function Rest({ step, next, left, paused, rec, lastKg, advice, hydrate, onHydrated, onAdjust, onSkip, onPause }: { step: Step; next?: Step; left: number; paused: boolean; rec: Recommendation | null; lastKg: number | null; advice: string | null; hydrate: boolean; onHydrated: () => void; onAdjust: (d: number) => void; onSkip: () => void; onPause: () => void }) {
   const total = step.rest_s;
   const nx = next ? EXERCISE_BY_ID[next.ex] : undefined;
   const nextKg = lastKg ?? rec?.kg ?? null;
@@ -483,18 +664,30 @@ function Rest({ step, next, left, paused, rec, lastKg, onAdjust, onSkip, onPause
     <div className="flex flex-1 flex-col items-center">
       <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">Repos</p>
       <div className="mt-3">
-        <Ring value={left} max={total} size={240} className="text-emerald-500">
+        <Ring value={left} max={total} size={220} className="text-emerald-500">
           <p className="text-7xl font-bold tabular-nums">{fmtClock(Math.ceil(left))}</p>
           {paused && <p className="text-xs text-neutral-500">en pause</p>}
         </Ring>
       </div>
-      <div className="mt-4 flex gap-2">
+      <Breath paused={paused} />
+      {advice && <p className="mt-1 max-w-xs text-center text-[11px] leading-snug text-neutral-400">{advice}</p>}
+      <div className="mt-3 flex gap-2">
         <button onClick={() => onAdjust(-15)} className={`${softBtn} px-5`}>−15 s</button>
         <button onClick={onPause} className={`${softBtn} px-5`}>{paused ? '▶' : '❚❚'}</button>
         <button onClick={() => onAdjust(15)} className={`${softBtn} px-5`}>+15 s</button>
       </div>
+      {hydrate && (
+        <button onClick={onHydrated} className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-sky-50 p-3 text-left text-sm text-sky-900 ring-1 ring-sky-200 active:scale-[0.99] dark:bg-sky-950/50 dark:text-sky-100 dark:ring-sky-900">
+          <span className="text-2xl">💧</span>
+          <span className="flex-1">
+            <span className="block font-semibold">Bois quelques gorgées</span>
+            <span className="block text-xs opacity-80">Pas un litre d’un coup : 2-3 gorgées toutes les 15 min.</span>
+          </span>
+          <span className="rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white">C’est fait</span>
+        </button>
+      )}
       {next && (
-        <div className="mt-5 w-full rounded-3xl bg-white p-3 ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10">
+        <div className="mt-4 w-full rounded-3xl bg-white p-3 ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">À suivre</p>
           <div className="mt-1 flex items-center gap-3">
             <Figure id={next.ex} animate className="h-20 w-24 shrink-0" />
@@ -519,9 +712,24 @@ function Rest({ step, next, left, paused, rec, lastKg, onAdjust, onSkip, onPause
   );
 }
 
+/** Respiration guidée pendant le repos : 4 s d'inspiration, 6 s d'expiration. */
+function Breath({ paused }: { paused: boolean }) {
+  const t = (Date.now() / 1000) % 10;
+  const inhale = t < 4;
+  const scale = paused ? 0.6 : inhale ? 0.55 + (t / 4) * 0.45 : 1 - ((t - 4) / 6) * 0.45;
+  return (
+    <div className="mt-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+      <span className="flex h-5 w-5 items-center justify-center">
+        <span className="block h-5 w-5 rounded-full bg-emerald-400/60 transition-transform duration-200 ease-linear" style={{ transform: `scale(${scale})` }} />
+      </span>
+      {paused ? 'En pause' : inhale ? 'Inspire par le nez…' : 'Expire lentement…'}
+    </div>
+  );
+}
+
 const FEELINGS = ['😫', '😕', '🙂', '😀', '🔥'];
 
-function Done({ d, history, onUpdate, onClose }: { d: Draft; history: TrainingSession[]; onUpdate: (fn: (d: Draft) => Draft) => void; onClose: () => void }) {
+function Done({ d, history, goal, onUpdate, onClose }: { d: Draft; history: TrainingSession[]; goal: TrainingGoal; onUpdate: (fn: (d: Draft) => Draft) => void; onClose: () => void }) {
   const row = toRow(d);
   const asSession: TrainingSession = { ...row, user_id: '', created_at: row.started_at, updated_at: row.started_at };
   const sets = d.entries.reduce((a, e) => a + e.sets.length, 0);
@@ -575,6 +783,10 @@ function Done({ d, history, onUpdate, onClose }: { d: Draft; history: TrainingSe
             </button>
           ))}
         </div>
+      </div>
+      <div className="mt-5">
+        <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Récupération</p>
+        <TipList tips={afterTips(goal, d.feeling)} />
       </div>
       <textarea
         value={d.notes}

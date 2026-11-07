@@ -21,7 +21,9 @@ export default defineConfig(({ mode }) => {
         // bannière "mise à jour dispo", acceptable pour une app en lecture.
         registerType: 'autoUpdate',
         injectRegister: 'auto',
-        includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+        // coach/*.mp3 : voix du coach (~1,2 Mo), précachée pour marcher hors
+        // ligne dès la première séance (salle en sous-sol).
+        includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'coach/*.mp3'],
         manifest: {
           name: 'Hub',
           short_name: 'Hub',
