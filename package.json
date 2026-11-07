@@ -11,7 +11,8 @@
     "build": "pnpm --filter hub build",
     "typecheck": "pnpm -r --parallel typecheck",
     "check:secrets": "node scripts/check-secrets.mjs apps/hub",
-    "db:types": "supabase gen types typescript --linked > packages/shared/src/database.types.ts",
+    "seed:ciqual": "node scripts/seed-ciqual.mjs",
+    "db:types":"supabase gen types typescript --linked > packages/shared/src/database.types.ts",
     "hooks:install": "git config core.hooksPath .githooks"
   },
   "devDependencies": {

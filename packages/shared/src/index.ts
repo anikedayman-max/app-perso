@@ -9,3 +9,4 @@ export * from './grocery-planner';
 export * from './training';
 export * from './training-exercises';
 export * from './training-planner';
+export * from './nutrition';
