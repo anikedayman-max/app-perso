@@ -10,6 +10,8 @@ import {
   type NutritionFood,
   type NutritionMeal,
   type NutritionProfile,
+  type NutritionScan,
+  nutritionScans,
 } from '@perso/shared';
 import { supabase } from '../../lib/supabase';
 import { missingForTargets, referenceWeight, targets } from './calc';
@@ -289,6 +291,55 @@ export function useBarcodeLookup() {
     onSuccess: (r) => {
       if (r.kind === 'found') qc.setQueryData(keys.food(r.food.id), r.food);
     },
+  });
+}
+
+// --------------------------------------------------------------- photo du repas
+
+const SCAN_ERRORS: Record<string, string> = {
+  anthropic_credit: 'Crédit API Anthropic épuisé : recharge sur platform.claude.com > Billing.',
+  anthropic_key: 'Clé Anthropic refusée : vérifie ANTHROPIC_API_KEY dans le worker nutrition.',
+  unauthorized: 'Session expirée : déconnecte-toi puis reconnecte-toi.',
+  bad_request: 'Photo illisible ou trop lourde : réessaie.',
+};
+
+/** Envoie la photo (JPEG base64, déjà réduite) au worker nutrition, qui renvoie l'estimation enregistrée. */
+export function useAnalyzePhoto() {
+  return useMutation({
+    mutationFn: async (v: { image: string; day: string; meal: NutritionMeal }): Promise<NutritionScan> => {
+      if (!WORKER_URL) throw new Error('VITE_NUTRITION_WORKER_URL n’est pas configurée.');
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error('Session expirée');
+      const res = await fetch(`${WORKER_URL}/scan`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify(v),
+      });
+      const body = (await res.json().catch(() => ({}))) as { scan?: unknown; error?: string };
+      if (res.ok && body.scan) return nutritionScans.row.parse(body.scan);
+      throw new Error(SCAN_ERRORS[body.error ?? ''] ?? `Analyse impossible (${res.status})`);
+    },
+  });
+}
+
+/**
+ * Valide une estimation : crée les entrées du journal (food_id null, valeurs
+ * corrigées par l'utilisateur) puis marque le scan "valide". Rejeter = statut
+ * "rejete", rien n'est écrit au journal.
+ */
+export function useResolveScan(day: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { scanId: string; entries: Omit<NewEntry, 'food_id'>[] | null }) => {
+      if (v.entries && v.entries.length > 0) {
+        const ins = await supabase.from('nutrition_entries').insert(v.entries.map((e) => ({ ...e, food_id: null, day })));
+        if (ins.error) throw ins.error;
+      }
+      const upd = await supabase.from('nutrition_scans').update({ status: v.entries ? 'valide' : 'rejete' }).eq('id', v.scanId);
+      if (upd.error) throw upd.error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.entries(day) }),
   });
 }
 

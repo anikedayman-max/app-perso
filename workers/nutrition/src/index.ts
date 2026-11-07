@@ -1,7 +1,8 @@
 import { assertEnv, createAdminClient } from '@perso/workers-shared';
-import { barcodeRequest, nutritionFoods } from '@perso/shared';
-import { REQUIRED, type Env } from './env';
+import { barcodeRequest, nutritionFoods, nutritionScans, scanRequest } from '@perso/shared';
+import { REQUIRED, REQUIRED_SCAN, type Env } from './env';
 import { fetchOff } from './off';
+import { estimateMeal } from './vision';
 
 function corsHeaders(env: Env, origin: string | null): Record<string, string> {
   const allowed = env.ALLOWED_ORIGINS.split(',').map((s) => s.trim());
@@ -25,6 +26,12 @@ export default {
    * Cherche d'abord dans nutrition_foods (produit déjà scanné), sinon
    * interroge Open Food Facts et enregistre le produit (source = off).
    * Réponses : 200 { food } · 404 { error: 'not_found' } · 422 { error: 'incomplete', name, brand }
+   *
+   * POST /scan { image, day, meal } -- estime un repas en photo (Claude
+   * vision), enregistre l'estimation dans nutrition_scans (status = propose)
+   * et la renvoie. Le front la fait valider puis crée les entrées. La photo
+   * n'est ni stockée ni loguée.
+   *
    * Authentification : JWT de session Supabase, réservé à OWNER_USER_ID
    * (même modèle que workers/day).
    */
@@ -33,7 +40,8 @@ export default {
     const cors = corsHeaders(env, request.headers.get('origin'));
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    if (url.pathname !== '/barcode' || request.method !== 'POST') return json({ error: 'not_found' }, 404, cors);
+    const route = url.pathname === '/barcode' ? 'barcode' : url.pathname === '/scan' ? 'scan' : null;
+    if (!route || request.method !== 'POST') return json({ error: 'not_found' }, 404, cors);
 
     const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
     if (!token) return json({ error: 'unauthorized' }, 401, cors);
@@ -43,7 +51,10 @@ export default {
     const { data: auth, error: authError } = await db.auth.getUser(token);
     if (authError || auth.user?.id !== env.OWNER_USER_ID) return json({ error: 'unauthorized' }, 401, cors);
 
-    const parsed = barcodeRequest.safeParse(await request.json().catch(() => ({})));
+    const body = await request.json().catch(() => ({}));
+    if (route === 'scan') return scan(env, db, body, cors);
+
+    const parsed = barcodeRequest.safeParse(body);
     if (!parsed.success) return json({ error: 'bad_request' }, 400, cors);
     const { ean } = parsed.data;
 
@@ -78,3 +89,27 @@ export default {
     }
   },
 } satisfies ExportedHandler<Env>;
+
+async function scan(env: Env, db: ReturnType<typeof createAdminClient>, body: unknown, cors: Record<string, string>) {
+  assertEnv(env, REQUIRED_SCAN);
+  const parsed = scanRequest.safeParse(body);
+  if (!parsed.success) return json({ error: 'bad_request' }, 400, cors);
+  const { image, day, meal } = parsed.data;
+  try {
+    const est = await estimateMeal(env, image);
+    const { data, error } = await db
+      .from('nutrition_scans')
+      .insert({ user_id: env.OWNER_USER_ID, day, meal, items: est.items, note: est.note, model: est.model })
+      .select('*')
+      .single();
+    if (error) throw error;
+    console.log(JSON.stringify({ job: 'nutrition:scan', event: 'done', items: est.items.length, in: est.inputTokens, out: est.outputTokens }));
+    return json({ scan: nutritionScans.row.parse(data) }, 200, cors);
+  } catch (err) {
+    const msg = String(err);
+    console.error(JSON.stringify({ job: 'nutrition:scan', event: 'error', error: msg.slice(0, 300) }));
+    // Code d'erreur lisible côté front, sans jamais renvoyer le détail brut (mêmes codes que workers/day).
+    const code = /credit balance/i.test(msg) ? 'anthropic_credit' : /Anthropic 401/.test(msg) ? 'anthropic_key' : 'scan_failed';
+    return json({ error: code }, 502, cors);
+  }
+}

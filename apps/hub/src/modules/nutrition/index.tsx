@@ -2,6 +2,7 @@ import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
 import { AddPage } from './AddPage';
 import { FoodPage } from './FoodPage';
 import { NewFoodPage } from './NewFoodPage';
+import { PhotoPage } from './PhotoPage';
 import { ProfilePage } from './ProfilePage';
 import { ScannerPage } from './ScannerPage';
 import { TodayPage } from './TodayPage';
@@ -19,8 +20,7 @@ const tabs = [
 /**
  * Module Nutrition : journal alimentaire, catalogue Ciqual + aliments perso,
  * objectifs (Mifflin-St Jeor), suivi du poids, scan de code-barres (worker
- * nutrition + Open Food Facts). Étape suivante (cahier des charges) : photo
- * du repas.
+ * nutrition + Open Food Facts) et photo du repas (worker nutrition + Claude).
  */
 export default function NutritionModule() {
   const { pathname } = useLocation();
@@ -56,6 +56,7 @@ export default function NutritionModule() {
         <Route path="aliment/:id" element={<FoodPage />} />
         <Route path="nouvel-aliment" element={<NewFoodPage />} />
         <Route path="scanner" element={<ScannerPage />} />
+        <Route path="photo" element={<PhotoPage />} />
         <Route path="poids" element={<WeightPage />} />
         <Route path="profil" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to={BASE} replace />} />

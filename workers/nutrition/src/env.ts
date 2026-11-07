@@ -7,5 +7,9 @@ export interface Env extends BaseEnv {
   OFF_USER_AGENT: string;
 }
 
-// ANTHROPIC_API_KEY n'est pas requise tant que seul /barcode existe.
+// /barcode n'a pas besoin de la clé Anthropic : le scan de code-barres
+// marche même sans crédits API.
 export const REQUIRED: (keyof Env & string)[] = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'OWNER_USER_ID', 'ALLOWED_ORIGINS', 'OFF_USER_AGENT'];
+
+/** /scan (photo du repas) : en plus, la clé API Anthropic. */
+export const REQUIRED_SCAN: (keyof Env & string)[] = [...REQUIRED, 'ANTHROPIC_API_KEY'];
