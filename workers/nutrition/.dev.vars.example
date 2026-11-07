@@ -1,0 +1,3 @@
+# Copier en .dev.vars (gitignoré) pour `pnpm --filter @perso/worker-nutrition dev`.
+# Valeurs factices (volontairement trop courtes pour ressembler à des clés).
+SUPABASE_SECRET_KEY=sb_secret_xxx

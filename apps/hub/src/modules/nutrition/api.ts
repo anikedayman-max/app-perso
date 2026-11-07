@@ -221,20 +221,74 @@ export type NewFood = Pick<
   'name' | 'brand' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'fiber_g' | 'sugar_g' | 'salt_g' | 'serving_g' | 'serving_label'
 >;
 
-/** Aliment perso (source = custom). Renvoie son id pour ouvrir sa fiche. */
+/**
+ * Aliment perso (source = custom). Renvoie son id pour ouvrir sa fiche.
+ * ean : code-barres d'un produit inconnu d'Open Food Facts, gardé en
+ * source_ref pour que le prochain scan le retrouve sans appel externe.
+ */
 export function useCreateFood() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: NewFood) => {
+    mutationFn: async ({ ean, ...v }: NewFood & { ean?: string | null }) => {
       const { data, error } = await supabase
         .from('nutrition_foods')
-        .insert({ ...v, source: 'custom' })
+        .insert({ ...v, source: 'custom', source_ref: ean ?? null })
         .select('id')
         .single();
       if (error) throw error;
       return data.id as string;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.foods }),
+  });
+}
+
+// --------------------------------------------------------------- code-barres
+
+/** URL publique du worker nutrition (notre worker, pas une API tierce). */
+const WORKER_URL = import.meta.env.VITE_NUTRITION_WORKER_URL?.replace(/\/$/, '') ?? null;
+
+export type BarcodeResult =
+  | { kind: 'found'; food: NutritionFood }
+  | { kind: 'not_found' }
+  /** Fiche Open Food Facts sans énergie exploitable : on propose de la compléter. */
+  | { kind: 'incomplete'; name: string | null; brand: string | null };
+
+const BARCODE_ERRORS: Record<string, string> = {
+  off_unavailable: 'Open Food Facts ne répond pas. Réessaie dans un instant ou crée l’aliment à la main.',
+  unauthorized: 'Session expirée : déconnecte-toi puis reconnecte-toi.',
+};
+
+/**
+ * Code-barres -> aliment. D'abord la base (produit déjà scanné ou aliment
+ * perso enregistré avec ce code : instantané, marche hors ligne), puis le
+ * worker nutrition, qui interroge Open Food Facts et enregistre le produit.
+ */
+export function useBarcodeLookup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ean: string): Promise<BarcodeResult> => {
+      const local = await supabase.from('nutrition_foods').select('*').in('source', ['off', 'custom']).eq('source_ref', ean).limit(1).maybeSingle();
+      if (local.error) throw local.error;
+      if (local.data) return { kind: 'found', food: nutritionFoods.row.parse(local.data) };
+
+      if (!WORKER_URL) throw new Error('Produit absent de ta base, et VITE_NUTRITION_WORKER_URL n’est pas configurée pour interroger Open Food Facts.');
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error('Session expirée');
+      const res = await fetch(`${WORKER_URL}/barcode`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ ean }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { food?: unknown; error?: string; name?: string | null; brand?: string | null };
+      if (res.ok && body.food) return { kind: 'found', food: nutritionFoods.row.parse(body.food) };
+      if (res.status === 404 && body.error === 'not_found') return { kind: 'not_found' };
+      if (res.status === 422) return { kind: 'incomplete', name: body.name ?? null, brand: body.brand ?? null };
+      throw new Error(BARCODE_ERRORS[body.error ?? ''] ?? `Recherche impossible (${res.status})`);
+    },
+    onSuccess: (r) => {
+      if (r.kind === 'found') qc.setQueryData(keys.food(r.food.id), r.food);
+    },
   });
 }
 

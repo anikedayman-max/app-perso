@@ -1,0 +1,20 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "nutrition",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  // Pas de cron : appels à la demande depuis le module Nutrition du hub
+  // (POST /barcode). Budget crons inchangé : 2/5 (CLAUDE.md §8).
+
+  // Valeurs NON secrètes. Secret via `wrangler secret put` :
+  // SUPABASE_SECRET_KEY (ANTHROPIC_API_KEY viendra avec la photo du repas)
+  "vars": {
+    "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
+    "OWNER_USER_ID": "cb5820ce-bea8-4baf-8667-c5c0265ff81d",
+    "ALLOWED_ORIGINS": "https://app-perso-bii.pages.dev,http://localhost:5173,http://localhost:4173",
+    // Open Food Facts demande un User-Agent qui identifie l'app (sans e-mail ici).
+    "OFF_USER_AGENT": "app-perso-nutrition/1.0 (usage personnel)"
+  }
+}

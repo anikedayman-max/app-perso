@@ -3,6 +3,7 @@ import { AddPage } from './AddPage';
 import { FoodPage } from './FoodPage';
 import { NewFoodPage } from './NewFoodPage';
 import { ProfilePage } from './ProfilePage';
+import { ScannerPage } from './ScannerPage';
 import { TodayPage } from './TodayPage';
 import { BASE } from './ui';
 import { WeightPage } from './WeightPage';
@@ -17,8 +18,9 @@ const tabs = [
 
 /**
  * Module Nutrition : journal alimentaire, catalogue Ciqual + aliments perso,
- * objectifs (Mifflin-St Jeor) et suivi du poids. Étapes suivantes (cahier
- * des charges) : code-barres (worker nutrition), photo du repas.
+ * objectifs (Mifflin-St Jeor), suivi du poids, scan de code-barres (worker
+ * nutrition + Open Food Facts). Étape suivante (cahier des charges) : photo
+ * du repas.
  */
 export default function NutritionModule() {
   const { pathname } = useLocation();
@@ -53,6 +55,7 @@ export default function NutritionModule() {
         <Route path="ajouter" element={<AddPage />} />
         <Route path="aliment/:id" element={<FoodPage />} />
         <Route path="nouvel-aliment" element={<NewFoodPage />} />
+        <Route path="scanner" element={<ScannerPage />} />
         <Route path="poids" element={<WeightPage />} />
         <Route path="profil" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to={BASE} replace />} />

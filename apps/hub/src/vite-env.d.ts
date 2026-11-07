@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_DAY_WORKER_URL?: string;
   /** URL publique du worker grocery (https://grocery.<compte>.workers.dev). Optionnelle. */
   readonly VITE_GROCERY_WORKER_URL?: string;
+  /** URL publique du worker nutrition (https://nutrition.<compte>.workers.dev). Optionnelle. */
+  readonly VITE_NUTRITION_WORKER_URL?: string;
 }
 
 interface ImportMeta {

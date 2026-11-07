@@ -188,7 +188,7 @@ plusieurs jours d'écritures hors ligne. Modèle : `modules/training/player/draf
   - **5 Cron Triggers par compte**, tous workers confondus. Un worker par
     source = 5 jobs planifiés max. Au-delà : regrouper, ou plan payant (5 $/mois).
     **Utilisés : 2/5** (`day` : plan 05:00 UTC + sync agenda */15).
-    `grocery` et `training` n'en consomment aucun (à la demande / agent planifié).
+    `grocery`, `training` et `nutrition` n'en consomment aucun (à la demande / agent planifié).
   - **10 ms de CPU par invocation**. L'attente réseau (fetch Gmail, Claude,
     Supabase) ne compte pas ; le parsing et la transformation, si. Ne pas
     parser de gros volumes dans le worker : filtrer côté API source

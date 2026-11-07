@@ -25,7 +25,9 @@ export function NewFoodPage() {
   const create = useCreateFood();
 
   const [name, setName] = useState(params.get('nom') ?? '');
-  const [brand, setBrand] = useState('');
+  const [brand, setBrand] = useState(params.get('marque') ?? '');
+  // Produit scanné mais inconnu d'Open Food Facts : le code est gardé pour le prochain scan.
+  const ean = params.get('ean');
   const [servingLabel, setServingLabel] = useState('');
   const [nums, setNums] = useState<Record<NumKey, string>>({
     kcal: '',
@@ -67,7 +69,7 @@ export function NewFoodPage() {
       serving_g: parsed.serving_g,
       serving_label: parsed.serving_g ? servingLabel.trim() || null : null,
     };
-    const id = await create.mutateAsync(food);
+    const id = await create.mutateAsync({ ...food, ean });
     navigate(`${BASE}/aliment/${id}${qs()}`, { replace: true });
   }
 
@@ -75,6 +77,11 @@ export function NewFoodPage() {
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {ean && (
+        <p className="rounded-2xl bg-neutral-100 px-4 py-3 text-xs text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+          Code-barres <span className="font-mono">{ean}</span> : il sera reconnu au prochain scan.
+        </p>
+      )}
       <section className={`${card} space-y-3 p-4`}>
         <Field label="Nom" error={touched('name') ? errors.name : undefined}>
           <input className={field} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} placeholder="Skyr nature Lidl" autoFocus={!name} />
