@@ -1,6 +1,18 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { addDays, nutritionEntries, nutritionFoods, zonedToday, type NutritionEntry, type NutritionFood, type NutritionMeal } from '@perso/shared';
+import {
+  addDays,
+  nutritionEntries,
+  nutritionFoods,
+  nutritionProfile,
+  nutritionWeights,
+  zonedToday,
+  type NutritionEntry,
+  type NutritionFood,
+  type NutritionMeal,
+  type NutritionProfile,
+} from '@perso/shared';
 import { supabase } from '../../lib/supabase';
+import { missingForTargets, referenceWeight, targets } from './calc';
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export const today = () => zonedToday(TZ);
@@ -15,6 +27,8 @@ const keys = {
   custom: ['nutrition', 'foods', 'custom'] as const,
   recent: ['nutrition', 'foods', 'recent'] as const,
   search: (q: string) => ['nutrition', 'foods', 'search', q] as const,
+  profile: ['nutrition', 'profile'] as const,
+  weights: ['nutrition', 'weights'] as const,
 };
 
 const foodRows = nutritionFoods.row.array();
@@ -224,7 +238,101 @@ export function useCreateFood() {
   });
 }
 
-export const MEAL_ORDER: NutritionMeal[] = ['petit_dej', 'dejeuner', 'diner', 'collation'];
+// --------------------------------------------------------------- profil
+
+export function useProfile() {
+  return useQuery({
+    queryKey: keys.profile,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('nutrition_profile').select('*').maybeSingle();
+      if (error) throw error;
+      return data ? nutritionProfile.row.parse(data) : null;
+    },
+  });
+}
+
+export const PROFILE_FIELDS = ['sex', 'birth_year', 'height_cm', 'activity', 'goal', 'rate_kg_week', 'kcal_override', 'protein_g_kg', 'fat_pct'] as const;
+export type ProfileInput = Pick<NutritionProfile, (typeof PROFILE_FIELDS)[number]>;
+/** Valeurs par défaut = défauts SQL de la migration. */
+export const DEFAULT_PROFILE: ProfileInput = {
+  sex: null,
+  birth_year: null,
+  height_cm: null,
+  activity: 'leger',
+  goal: 'maintenir',
+  rate_kg_week: 0.5,
+  kcal_override: null,
+  protein_g_kg: 1.6,
+  fat_pct: 30,
+};
+export const pickProfile = (p: NutritionProfile | null | undefined): ProfileInput =>
+  p ? (Object.fromEntries(PROFILE_FIELDS.map((k) => [k, p[k]])) as ProfileInput) : DEFAULT_PROFILE;
+
+export function useSaveProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: ProfileInput) => {
+      // user_id rempli par default auth.uid() ; unique(user_id) -> upsert.
+      const { error } = await supabase.from('nutrition_profile').upsert(v, { onConflict: 'user_id' });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.profile }),
+  });
+}
+
+// --------------------------------------------------------------- poids
+
+/** Pesées des 120 derniers jours (courbe 90 jours + moyenne mobile au début). */
+export function useWeights() {
+  return useQuery({
+    queryKey: keys.weights,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('nutrition_weights').select('*').gte('day', addDays(today(), -120)).order('day');
+      if (error) throw error;
+      return nutritionWeights.row.array().parse(data);
+    },
+  });
+}
+
+/** Une pesée par jour : unique(user_id, day) -> upsert, la dernière saisie l'emporte. */
+export function useSaveWeight() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { day: string; weight_kg: number }) => {
+      const { error } = await supabase.from('nutrition_weights').upsert(v, { onConflict: 'user_id,day' });
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.weights }),
+  });
+}
+
+export function useDeleteWeight() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('nutrition_weights').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.weights }),
+  });
+}
+
+/** Cibles du jour à partir du profil et du poids de référence (moyenne des 7 dernières pesées). */
+export function useTargets() {
+  const profile = useProfile();
+  const weights = useWeights();
+  const weightKg = referenceWeight(weights.data ?? []);
+  return {
+    isPending: profile.isPending || weights.isPending,
+    error: profile.error ?? weights.error,
+    profile: profile.data ?? null,
+    weightKg,
+    missing: missingForTargets(profile.data, weightKg),
+    targets: targets(profile.data, weightKg),
+  };
+}
+
+export const MEAL_ORDER: NutritionMeal[] =['petit_dej', 'dejeuner', 'diner', 'collation'];
 
 /** Repas proposé par défaut selon l'heure (ajout rapide). */
 export function mealForNow(now: Date = new Date()): NutritionMeal {

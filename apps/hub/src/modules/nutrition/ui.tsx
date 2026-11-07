@@ -114,3 +114,58 @@ export function useDebounced<T>(value: T, ms = 250): T {
   }, [value, ms]);
   return v;
 }
+
+/** Anneau de progression des kcal ; passe en rouge au-delà de la cible. */
+export function KcalRing({ value, max, size = 96 }: { value: number; max: number; size?: number }) {
+  const r = 42;
+  const c = 2 * Math.PI * r;
+  const ratio = max > 0 ? value / max : 0;
+  const over = ratio > 1;
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} className="shrink-0 -rotate-90" role="img" aria-label={`${Math.round(ratio * 100)} % de la cible`}>
+      <circle cx="50" cy="50" r={r} fill="none" strokeWidth="10" className="stroke-neutral-200/70 dark:stroke-neutral-800" />
+      <circle
+        cx="50"
+        cy="50"
+        r={r}
+        fill="none"
+        strokeWidth="10"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={c * (1 - Math.min(1, ratio))}
+        className={`transition-[stroke-dashoffset] duration-500 ${over ? 'stroke-rose-500' : 'stroke-orange-500'}`}
+      />
+    </svg>
+  );
+}
+
+/** Barre de progression d'une macro, dans sa couleur. */
+export function MacroBar({ macro, value, max }: { macro: MacroKey; value: number; max: number }) {
+  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
+  return (
+    <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200/70 dark:bg-neutral-800">
+      <div className={`h-full rounded-full transition-[width] duration-500 ${MACRO_STYLE[macro].dot}`} style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+/** Pastilles de choix (sexe, objectif, rythme…). */
+export function Chips<T extends string | number>({ value, options, onChange }: { value: T | null; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map((o) => (
+        <button
+          key={String(o.value)}
+          type="button"
+          onClick={() => onChange(o.value)}
+          aria-pressed={value === o.value}
+          className={`rounded-full px-3.5 py-2 text-sm font-medium transition ${
+            value === o.value ? 'bg-orange-500 text-white dark:bg-orange-400 dark:text-orange-950' : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}

@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { NUTRITION_MEAL_LABELS, type NutritionEntry, type NutritionMeal } from '@perso/shared';
-import { MEAL_ORDER, addDays, today, useDeleteEntry, useEntries, useUpdateEntry } from './api';
-import { fmt, parseDecimal, roundG, roundKcal, totals } from './calc';
-import { BASE, ErrorBanner, MACROS, MACRO_STYLE, MEAL_ICON, MacroLine, Skeleton, card, dayLabel, field, ghostBtn, isIsoDay, primaryBtn } from './ui';
+import { MEAL_ORDER, addDays, today, useDeleteEntry, useEntries, useTargets, useUpdateEntry } from './api';
+import { fmt, parseDecimal, roundG, roundKcal, totals, type Totals } from './calc';
+import { BASE, ErrorBanner, KcalRing, MACROS, MACRO_STYLE, MEAL_ICON, MacroLine, MacroBar, Skeleton, card, dayLabel, field, ghostBtn, isIsoDay, primaryBtn } from './ui';
 
 /** Journal d'un jour : total, macros, puis les 4 repas. Jour dans l'URL (?jour=) pour le geste retour iOS. */
 export function TodayPage() {
@@ -32,30 +32,7 @@ export function TodayPage() {
 
       <ErrorBanner error={entries.error} />
 
-      {entries.isPending ? (
-        <Skeleton className="h-32" />
-      ) : (
-        <section className={`${card} p-5`}>
-          <p className="text-4xl font-bold tabular-nums">
-            {fmt(t.kcal)}
-            <span className="ml-1.5 text-base font-normal text-neutral-500">kcal</span>
-          </p>
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            {MACROS.map((k) => (
-              <div key={k} className="rounded-2xl bg-neutral-50 px-3 py-2 dark:bg-neutral-800/60">
-                <p className={`flex items-center gap-1.5 text-xs font-medium ${MACRO_STYLE[k].text}`}>
-                  <span className={`h-2 w-2 rounded-full ${MACRO_STYLE[k].dot}`} />
-                  {MACRO_STYLE[k].label}
-                </p>
-                <p className="mt-0.5 text-lg font-semibold tabular-nums">
-                  {fmt(t[k])}
-                  <span className="ml-0.5 text-xs font-normal text-neutral-500">g</span>
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {entries.isPending ? <Skeleton className="h-40" /> : <DaySummary eaten={t} />}
 
       {MEAL_ORDER.map((m) => (
         <MealSection key={m} day={day} meal={m} entries={all.filter((e) => e.meal === m)} loading={entries.isPending} />
@@ -156,5 +133,63 @@ function EntryRow({ day, entry }: { day: string; entry: NutritionEntry }) {
         </form>
       )}
     </li>
+  );
+}
+
+/** Total du jour. Avec un profil complet : kcal restantes et progression de chaque macro vers sa cible. */
+function DaySummary({ eaten }: { eaten: Totals }) {
+  const goal = useTargets();
+  const t = goal.targets;
+
+  if (!t) {
+    return (
+      <section className={`${card} p-5`}>
+        <p className="text-4xl font-bold tabular-nums">
+          {fmt(eaten.kcal)}
+          <span className="ml-1.5 text-base font-normal text-neutral-500">kcal</span>
+        </p>
+        <MacroLine v={eaten} className="mt-2 text-sm" />
+        {!goal.isPending && (
+          <Link to={`${BASE}/profil`} className="mt-4 flex items-center justify-between rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange-900 dark:bg-orange-950/50 dark:text-orange-200">
+            <span>
+              <span className="font-semibold">Définis tes objectifs</span>
+              <span className="block text-xs opacity-80">Il manque : {goal.missing.join(', ')}</span>
+            </span>
+            <span aria-hidden>›</span>
+          </Link>
+        )}
+      </section>
+    );
+  }
+
+  const left = t.kcal - eaten.kcal;
+  return (
+    <section className={`${card} p-5`}>
+      <div className="flex items-center gap-5">
+        <KcalRing value={eaten.kcal} max={t.kcal} />
+        <div className="min-w-0">
+          <p className="text-3xl font-bold tabular-nums">{fmt(Math.abs(left))}</p>
+          <p className={`text-sm ${left < 0 ? 'font-medium text-rose-600 dark:text-rose-400' : 'text-neutral-500'}`}>
+            {left < 0 ? 'kcal au-dessus de ta cible' : 'kcal restantes'}
+          </p>
+          <p className="mt-1 text-xs text-neutral-400 tabular-nums">
+            {fmt(eaten.kcal)} / {fmt(t.kcal)} kcal
+          </p>
+        </div>
+      </div>
+      <div className="mt-5 space-y-3">
+        {MACROS.map((k) => (
+          <div key={k}>
+            <div className="mb-1 flex justify-between text-xs">
+              <span className={`font-medium ${MACRO_STYLE[k].text}`}>{MACRO_STYLE[k].label}</span>
+              <span className="text-neutral-500 tabular-nums">
+                {fmt(eaten[k])} / {fmt(t[k])} g
+              </span>
+            </div>
+            <MacroBar macro={k} value={eaten[k]} max={t[k]} />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
