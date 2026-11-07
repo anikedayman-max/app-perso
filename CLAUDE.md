@@ -58,7 +58,8 @@ serveur (`/agent/*`) avec un jeton dédié `agt_…`. Le worker ne connaît que 
 SHA-256 (`AGENT_TOKEN_SHA256`, valeur publique dans `wrangler.jsonc`), valide
 la charge utile avec Zod et reste le seul à écrire en base. Périmètre du jeton :
 lire le profil du module, déposer un résultat. Jamais d'accès Supabase direct
-pour l'agent. Modèle : `workers/grocery/src/agent.ts`.
+pour l'agent. Auth : `isAgentRequest` (`workers/_shared/src/agent.ts`).
+Modèles : `workers/grocery/src/agent.ts`, `workers/training/src/agent.ts`.
 
 ---
 
@@ -169,6 +170,12 @@ Dans ce cas : écriture locale d'abord, push vers Supabase à la reconnexion,
 résolution de conflit par *last-write-wins* sur `updated_at`. Pas de moteur de
 sync maison plus élaboré.
 
+Exception actée (module Sport) : la séance **en cours** est un brouillon unique
+dans `localStorage`, upserté (id client) après chaque série et renvoyé au
+retour du réseau. Un seul objet de quelques Ko, effacé une fois confirmé en
+base : Dexie ne se justifie pas. Il le deviendrait si un module devait garder
+plusieurs jours d'écritures hors ligne. Modèle : `modules/training/player/draft.ts`.
+
 ---
 
 ## 8. Contraintes connues du plan gratuit
@@ -181,6 +188,7 @@ sync maison plus élaboré.
   - **5 Cron Triggers par compte**, tous workers confondus. Un worker par
     source = 5 jobs planifiés max. Au-delà : regrouper, ou plan payant (5 $/mois).
     **Utilisés : 2/5** (`day` : plan 05:00 UTC + sync agenda */15).
+    `grocery` et `training` n'en consomment aucun (à la demande / agent planifié).
   - **10 ms de CPU par invocation**. L'attente réseau (fetch Gmail, Claude,
     Supabase) ne compte pas ; le parsing et la transformation, si. Ne pas
     parser de gros volumes dans le worker : filtrer côté API source

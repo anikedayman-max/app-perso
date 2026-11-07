@@ -1,0 +1,3 @@
+# Copier en .dev.vars (gitignoré) pour `pnpm --filter @perso/worker-training dev`.
+# Valeurs factices. Pas de clé Anthropic : ce worker n'appelle aucun LLM.
+SUPABASE_SECRET_KEY=sb_secret_xxx

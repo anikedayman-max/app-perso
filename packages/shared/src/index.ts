@@ -6,3 +6,6 @@ export * from './day';
 export * from './grocery';
 export * from './grocery-recipes';
 export * from './grocery-planner';
+export * from './training';
+export * from './training-exercises';
+export * from './training-planner';
