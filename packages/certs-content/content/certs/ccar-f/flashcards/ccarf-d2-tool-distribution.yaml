@@ -1,0 +1,124 @@
+lessonId: ccarf-d2-tool-distribution
+cards:
+  - id: def-tool-choice
+    kind: definition
+    front:
+      en: What does the tool_choice parameter control on a Messages API request?
+      fr: Que contrôle le paramètre tool_choice sur une requête de l'API Messages ?
+    back:
+      en: "Whether and how Claude calls a tool on that request: auto (Claude decides), any (some tool is mandatory), tool (one named tool is mandatory), or none (no tool call allowed)."
+      fr: "Si et comment Claude appelle un outil sur cette requête : auto (Claude décide), any (un outil quelconque est obligatoire), tool (un outil nommé est obligatoire), ou none (aucun appel d'outil autorisé)."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+  - id: fact-tool-choice-defaults
+    kind: fact
+    front:
+      en: What are the default tool_choice values, and when does each apply?
+      fr: Quelles sont les valeurs par défaut de tool_choice, et quand s'appliquent-elles ?
+    back:
+      en: '"auto" is the default when the tools array is provided; "none" is the default when no tools are provided.'
+      fr: '"auto" est la valeur par défaut quand le tableau tools est fourni ; "none" est la valeur par défaut quand aucun outil n''est fourni.'
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+  - id: fact-forced-prefill
+    kind: fact
+    front:
+      en: 'What happens to the assistant message when tool_choice is "any" or "tool"?'
+      fr: 'Que se passe-t-il pour le message assistant quand tool_choice vaut "any" ou "tool" ?'
+    back:
+      en: "The API prefills it to force a tool_use block: Claude produces no natural-language text before it, even if explicitly asked for an explanation."
+      fr: "L'API le préremplit pour forcer un bloc tool_use : Claude ne produit aucun texte en langage naturel avant ce bloc, même si on lui demande explicitement une explication."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+  - id: fact-disable-parallel-nesting
+    kind: fact
+    front:
+      en: 'Where does disable_parallel_tool_use live in a request, and what does it do with tool_choice "auto"?'
+      fr: 'Où se trouve disable_parallel_tool_use dans une requête, et que fait-il avec tool_choice "auto" ?'
+    back:
+      en: 'It is a boolean nested inside the tool_choice object, not a top-level parameter. With "auto", it limits Claude to at most one tool call per response (a text-only answer stays possible).'
+      fr: 'C''est un booléen imbriqué dans l''objet tool_choice, pas un paramètre de premier niveau. Avec "auto", il limite Claude à au plus un appel d''outil par réponse (une réponse en texte seul reste possible).'
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use
+  - id: fact-thinking-tool-choice
+    kind: fact
+    front:
+      en: 'Which tool_choice values does manual extended thinking (thinking: {"type": "enabled"}) accept?'
+      fr: 'Quelles valeurs de tool_choice la pensée étendue manuelle (thinking: {"type": "enabled"}) accepte-t-elle ?'
+    back:
+      en: 'Only "auto" or "none". Forcing "any" or a named tool produces an error, because forced tool use is incompatible with manual extended thinking.'
+      fr: 'Seulement "auto" ou "none". Forcer "any" ou un outil nommé produit une erreur, car le forçage d''outil est incompatible avec la pensée étendue manuelle.'
+    sources:
+      - https://platform.claude.com/docs/en/build-with-claude/thinking
+  - id: fact-model-restriction
+    kind: fact
+    front:
+      en: 'Which models reject forced tool use (tool_choice "any" or "tool") outright?'
+      fr: 'Quels modèles rejettent d''emblée le forçage d''outil (tool_choice "any" ou "tool") ?'
+    back:
+      en: 'Claude Opus 5.5, Claude Fable 5.1, and Claude Mythos 5.1: these return a 400 error for "any" or "tool" regardless of the thinking configuration. Use "auto" with strict tool use or structured outputs instead.'
+      fr: 'Claude Opus 5.5, Claude Fable 5.1 et Claude Mythos 5.1 : ils renvoient une erreur 400 pour "any" ou "tool", quelle que soit la configuration de pensée. Utiliser "auto" avec l''usage strict des outils ou les sorties structurées à la place.'
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+      - https://platform.claude.com/docs/en/build-with-claude/thinking
+  - id: fact-subagent-tool-fields
+    kind: fact
+    front:
+      en: Which two frontmatter fields restrict a Claude Code subagent's tool access, and what happens if neither is set?
+      fr: Quels deux champs de frontmatter restreignent l'accès aux outils d'un sous-agent Claude Code, et que se passe-t-il si aucun des deux n'est défini ?
+    back:
+      en: "tools (an allowlist) and disallowedTools (a denylist). With neither set, the subagent inherits every built-in and MCP tool available to the main conversation."
+      fr: "tools (liste d'autorisation) et disallowedTools (liste d'exclusion). Si aucun des deux n'est défini, le sous-agent hérite de tous les outils intégrés et MCP disponibles dans la conversation principale."
+    sources:
+      - https://code.claude.com/docs/en/sub-agents.md
+  - id: fact-disallowed-order
+    kind: fact
+    front:
+      en: When both tools and disallowedTools are set on a subagent, which is applied first?
+      fr: Quand tools et disallowedTools sont tous les deux définis sur un sous-agent, lequel s'applique en premier ?
+    back:
+      en: "disallowedTools is applied first, then tools is resolved against what remains. A tool listed in both is removed."
+      fr: "disallowedTools s'applique en premier, puis tools est résolu sur ce qui reste. Un outil listé dans les deux est retiré."
+    sources:
+      - https://code.claude.com/docs/en/sub-agents.md
+  - id: trap-tool-count-limit
+    kind: trap
+    front:
+      en: 'Is "18 tools instead of 4-5" an official API limit on how many tools an agent can hold?'
+      fr: « 18 outils au lieu de 4-5 » est-il une limite officielle de l'API sur le nombre d'outils qu'un agent peut détenir ?
+    back:
+      en: "No. It is the exam guide's illustration that decision complexity grows with tool count; Anthropic's engineering guidance says too many or overlapping tools distract an agent from efficient strategies, without setting a numeric cap."
+      fr: "Non. C'est l'illustration du guide d'examen selon laquelle la complexité de décision croît avec le nombre d'outils ; les recommandations d'ingénierie d'Anthropic disent que trop d'outils, ou des outils qui se recoupent, détournent un agent de stratégies efficaces, sans fixer de plafond chiffré."
+    sources:
+      - https://www.anthropic.com/engineering/writing-tools-for-agents
+  - id: trap-subagent-auto-scoped
+    kind: trap
+    front:
+      en: Is a Claude Code subagent automatically restricted to the tools relevant to its role?
+      fr: Un sous-agent Claude Code est-il automatiquement restreint aux outils utiles à son rôle ?
+    back:
+      en: "No. Without a tools or disallowedTools field, it inherits every built-in and MCP tool available in the main conversation; scoping must be configured explicitly."
+      fr: "Non. Sans champ tools ou disallowedTools, il hérite de tous les outils intégrés et MCP disponibles dans la conversation principale ; le scoping doit être configuré explicitement."
+    sources:
+      - https://code.claude.com/docs/en/sub-agents.md
+  - id: trap-any-vs-auto
+    kind: trap
+    front:
+      en: 'Can Claude answer with plain text when tool_choice is "any"?'
+      fr: 'Claude peut-il répondre en texte seul quand tool_choice vaut "any" ?'
+    back:
+      en: 'No. "any" always forces a tool call; only "auto" lets Claude decide to answer in text without calling any tool.'
+      fr: 'Non. "any" force toujours un appel d''outil ; seul "auto" laisse Claude décider de répondre en texte sans appeler d''outil.'
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+  - id: comparison-scoped-vs-full-access
+    kind: comparison
+    front:
+      en: "Scoped tool distribution vs giving every agent the full toolset: what changes?"
+      fr: "Distribution scopée des outils ou donner à chaque agent le jeu d'outils complet : qu'est-ce qui change ?"
+    back:
+      en: "Scoped: each subagent's request lists only its role's tools (via tools/disallowedTools), reducing decision complexity and preventing misuse outside its specialization, with one narrow cross-role tool for frequent shared needs. Full toolset: every agent can call every tool, which Anthropic's tool-writing guidance says distracts agents from efficient strategies as the tool count grows."
+      fr: "Scopée : la requête de chaque sous-agent ne liste que les outils de son rôle (via tools/disallowedTools), ce qui réduit la complexité de décision et prévient un usage hors spécialisation, avec un outil cross-rôle étroit pour les besoins partagés fréquents. Jeu complet : chaque agent peut appeler chaque outil, ce que les recommandations d'Anthropic sur l'écriture d'outils décrivent comme détournant les agents de stratégies efficaces à mesure que le nombre d'outils croît."
+    sources:
+      - https://code.claude.com/docs/en/sub-agents.md
+      - https://www.anthropic.com/engineering/writing-tools-for-agents

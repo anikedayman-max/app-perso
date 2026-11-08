@@ -1,0 +1,104 @@
+lessonId: sc500-d1-3-1-azure-policy
+cards:
+  - id: policy-definition-basics
+    kind: definition
+    front:
+      en: What is a policy definition, and what two main components must it have?
+      fr: Qu'est-ce qu'une définition de politique, et quels deux composants essentiels doit-elle avoir ?
+    back:
+      en: A policy definition is a JSON rule that enforces governance. It must have a condition (if) that evaluates resource properties and an effect (then) that determines what happens when the condition is met.
+      fr: Une définition de politique est une règle JSON qui applique la gouvernance. Elle doit avoir une condition (if) qui évalue les propriétés de la ressource et un effet (then) qui détermine ce qu'il se passe si la condition est satisfaite.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/definition-structure-basics
+  - id: builtin-vs-custom
+    kind: comparison
+    front:
+      en: Built-in policy definitions vs custom policy definitions — when would you use each?
+      fr: Définitions de politique intégrées vs définitions personnalisées — quand utiliseriez-vous chacune ?
+    back:
+      en: Built-in policies are provided, versioned and tested by Microsoft; use them if they cover your need (low maintenance). Custom policies are written in JSON by your organization; use them when a built-in doesn't exist or needs full customization.
+      fr: Les politiques intégrées sont fournies, versionnées et testées par Microsoft ; utilisez-les si elles couvrent votre besoin (maintenance réduite). Les politiques personnalisées sont écrites en JSON par votre organisation ; utilisez-les quand une intégrée n'existe pas ou a besoin de personnalisation complète.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/samples/built-in-policies
+      - https://learn.microsoft.com/en-us/azure/governance/policy/tutorials/create-custom-policy-definition
+  - id: five-main-effects
+    kind: definition
+    front:
+      en: Name the five most important policy effects for SC-500 security control and one-line what each does.
+      fr: Nommez les cinq effets de politique les plus importants pour le contrôle de sécurité SC-500 et dites en une ligne ce que chacun fait.
+    back:
+      en: 1) Audit — logs non-compliance without blocking. 2) Deny — blocks resource creation or update. 3) Append — adds properties only to new resources. 4) Modify — changes properties on new AND existing resources. 5) DeployIfNotExists — deploys a complementary resource or remediation.
+      fr: 1) Audit — journalise la non-conformité sans bloquer. 2) Deny — bloque la création ou mise à jour. 3) Append — ajoute des propriétés uniquement aux nouvelles ressources. 4) Modify — change les propriétés sur les ressources nouvelles ET existantes. 5) DeployIfNotExists — déploie une ressource complémentaire ou une remédiation.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-basics
+  - id: evaluation-order
+    kind: definition
+    front:
+      en: What is the evaluation order of effects in Azure Policy, and why does it matter?
+      fr: Quel est l'ordre d'évaluation des effets dans Azure Policy, et pourquoi est-ce important ?
+    back:
+      en: Order is Disabled → Append/Modify → Deny → Audit → Manual → AuditIfNotExists → DenyAction. This prevents Audit from logging a resource that Deny would reject, and allows Append/Modify to alter the request before Deny evaluates it.
+      fr: L'ordre est Disabled → Append/Modify → Deny → Audit → Manual → AuditIfNotExists → DenyAction. Cela empêche Audit de journaliser une ressource que Deny bloquerait, et permet à Append/Modify de changer la requête avant que Deny l'évalue.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-basics
+  - id: new-vs-existing-resources
+    kind: trap
+    front:
+      en: "You assign a Deny policy to block public storage accounts. You have 50 existing non-compliant storage accounts. Will the policy affect them?"
+      fr: "Vous assignez une politique Deny pour bloquer les comptes de stockage publics. Vous avez 50 comptes de stockage existants non-conformes. La politique les affectera-t-elle ?"
+    back:
+      en: "No. Deny only blocks new CREATE and UPDATE operations. Existing resources are not affected. To fix existing resources, use Modify or DeployIfNotExists with remediation, or manually delete and recreate them."
+      fr: "Non. Deny bloque uniquement les nouvelles opérations CREATE et UPDATE. Les ressources existantes ne sont pas affectées. Pour corriger les ressources existantes, utilisez Modify ou DeployIfNotExists avec remédiation, ou supprimez et recréez-les manuellement."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-basics
+  - id: modify-requires-identity
+    kind: trap
+    front:
+      en: "You create a Modify policy to add a 'Department' tag to all resources. The policy is assigned but no tags appear. What might be missing?"
+      fr: "Vous créez une politique Modify pour ajouter un tag 'Department' à toutes les ressources. La politique est assignée mais aucun tag n'apparaît. Qu'est-ce qui pourrait manquer ?"
+    back:
+      en: "A managed identity with permissions to tag resources. Modify and DeployIfNotExists require a managed identity configured in the policy definition or assignment. Without it, the remediation silently fails."
+      fr: "Une managed identity avec les permissions de taguer les ressources. Modify et DeployIfNotExists exigent une managed identity configurée dans la définition ou l'assignation. Sans elle, la remédiation échoue silencieusement."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-modify
+      - https://learn.microsoft.com/en-us/azure/governance/policy/how-to/remediate-resources
+  - id: compliance-states
+    kind: definition
+    front:
+      en: What are the four possible compliance states in Azure Policy compliance reports?
+      fr: Quels sont les quatre états de conformité possibles dans les rapports de conformité d'Azure Policy ?
+    back:
+      en: 1) Compliant — the resource meets the policy condition. 2) Non-compliant — the resource doesn't meet the condition. 3) Exempt — an exemption excludes the resource from evaluation. 4) Conflict — two or more conflicting policies are assigned to the same scope.
+      fr: 1) Compliant — la ressource satisfait la condition. 2) Non-compliant — la ressource ne satisfait pas la condition. 3) Exempt — une exemption exclut la ressource de l'évaluation. 4) Conflict — deux ou plusieurs politiques conflictuelles sont assignées au même scope.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/compliance-states
+  - id: exemption-permission
+    kind: trap
+    front:
+      en: "You try to create an exemption for a non-compliant resource. You have Microsoft.Authorization/policyExemptions/write but the operation still fails. What else do you need?"
+      fr: "Vous essayez de créer une exemption pour une ressource non-conforme. Vous avez Microsoft.Authorization/policyExemptions/write mais l'opération échoue toujours. Qu'est-ce d'autre vous faut-il ?"
+    back:
+      en: "The exempt/Action permission on the target assignment. Creating an exemption requires both the write permission on the exemption resource AND the exempt/Action verb on the policy assignment itself. A standard Contributor role may not grant this."
+      fr: "La permission exempt/Action sur l'assignation cible. Créer une exemption exige à la fois la permission write sur la ressource d'exemption ET le verbe exempt/Action sur l'assignation elle-même. Un rôle Contributor standard ne l'accorde pas forcément."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/exemption-structure
+  - id: scope-inheritance
+    kind: definition
+    front:
+      en: If you assign a policy to a subscription, which resources are in scope, and how do notScopes work?
+      fr: Si vous assignez une politique à une souscription, quelles ressources sont dans le scope, et comment fonctionnent les notScopes ?
+    back:
+      en: The policy applies to all resources in that subscription and child resource groups. notScopes (excluded scopes) remove specific resource groups or resources from evaluation entirely—they are not evaluated and do not appear in compliance reports.
+      fr: La politique s'applique à toutes les ressources de cette souscription et aux groupes de ressources enfants. notScopes (scopes exclus) retirent complètement des groupes de ressources ou ressources spécifiques de l'évaluation — elles ne sont pas évaluées et ne s'affichent pas dans les rapports de conformité.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/scope
+  - id: cumulative-restrictive
+    kind: definition
+    front:
+      en: "Two policies are assigned to the same resource group: Policy A (Deny, location must be westus) and Policy B (Audit, location must be eastus). A team tries to create a resource in northeurope. What happens?"
+      fr: "Deux politiques sont assignées au même groupe de ressources : Policy A (Deny, localisation westus) et Policy B (Audit, localisation eastus). Une équipe essaie de créer une ressource en northeurope. Que se passe-t-il ?"
+    back:
+      en: The resource creation is blocked. Both policies evaluate independently; Policy A denies because northeurope is not westus. The result is 'cumulative most restrictive' — if any Deny policy rejects, the creation fails. Policy B also marks it non-compliant (if it were allowed).
+      fr: La création de ressource est bloquée. Les deux politiques s'évaluent indépendamment ; Policy A refuse car northeurope n'est pas westus. Le résultat est « cumulative most restrictive » — si une politique Deny refuse, la création échoue. Policy B la marquerait aussi non-conforme (si elle était autorisée).
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-basics

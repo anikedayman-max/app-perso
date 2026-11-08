@@ -1,0 +1,546 @@
+entries:
+  - id: access-review
+    term: access review
+    aliases: [access reviews, Access reviews, Access review]
+    definition:
+      fr: "Revue, ponctuelle ou récurrente, au cours de laquelle des réviseurs (personnes désignées, propriétaires du groupe ou les utilisateurs eux-mêmes en auto-révision) confirment si une personne a encore besoin d'une appartenance à un groupe, d'une affectation à une enterprise application ou d'un rôle, afin de retirer les accès devenus inutiles. Les access reviews des rôles Microsoft Entra et des rôles de ressources Azure se créent dans PIM. La fonction exige Microsoft Entra ID Governance ou Microsoft Entra Suite, certaines capacités fonctionnant avec Microsoft Entra ID P2."
+      en: "A one-off or recurring review in which reviewers (named people, group owners, or the users themselves through self-review) confirm whether someone still needs a group membership, an enterprise application assignment or a role, so that unneeded access can be removed. Access reviews of Microsoft Entra roles and Azure resource roles are created in PIM. The feature requires Microsoft Entra ID Governance or Microsoft Entra Suite, with some capabilities working under Microsoft Entra ID P2."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/access-reviews-overview
+
+  - id: active-assignment
+    term: active assignment
+    aliases:
+      [
+        Active assignment,
+        active assignments,
+        attribution active,
+        Attribution active,
+        attributions actives,
+      ]
+    definition:
+      fr: "Type d'attribution PIM dont le titulaire peut utiliser les privilèges du rôle tout de suite, sans étape d'activation. Elle est soit permanente, soit limitée dans le temps par des dates de début et de fin."
+      en: "PIM assignment type whose holder can use the role's privileges straight away, with no activation step. It is either permanent or time-bound with start and end dates."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+
+  - id: app-registration
+    term: app registration
+    aliases: [App registration, App registrations, application object]
+    definition:
+      fr: "Inscrire une application dans un locataire Microsoft Entra lui donne une configuration d'identité et crée son application object : le modèle global unique, conservé dans le locataire d'origine, dont est dérivé un service principal dans chaque locataire qui utilise l'application. Les application objects se gèrent sur la page App registrations."
+      en: "Registering an app in a Microsoft Entra tenant gives it an identity configuration and creates its application object: the single, global template kept in the home tenant, from which a service principal is derived in every tenant that uses the app. Application objects are managed on the App registrations page."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/app-objects-and-service-principals
+      - https://learn.microsoft.com/en-us/entra/identity-platform/developer-glossary
+
+  - id: authentication-context
+    term: authentication context
+    aliases: [authentication contexts]
+    definition:
+      fr: "Cible Conditional Access (jusqu'à 99, de c1 à c99) servant à étiqueter une ressource ou une action sensible, comme un site SharePoint, une opération dans une application ou l'activation d'un rôle PIM, afin que les stratégies qui ciblent ce contexte imposent des exigences supplémentaires à ce moment-là."
+      en: "A Conditional Access target (up to 99, c1 to c99) used to tag a sensitive resource or action, such as a SharePoint site, an operation inside an app or a PIM role activation, so that the policies targeting that context enforce extra requirements at that moment."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+
+  - id: authentication-strength
+    term: authentication strength
+    aliases: [authentication strengths]
+    definition:
+      fr: "Contrôle d'octroi Conditional Access qui indique quelles combinaisons de méthodes d'authentification sont acceptées pour accéder à une ressource. Trois forces intégrées existent (Multifactor authentication, Passwordless MFA, Phishing-resistant MFA) et l'administrateur peut en créer d'autres."
+      en: "Conditional Access grant control that states which combinations of authentication methods are accepted to reach a resource. Three built-in strengths exist (Multifactor authentication, Passwordless MFA, Phishing-resistant MFA), and administrators can create custom ones."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths
+
+  - id: azure-dns-private-resolver
+    term: Azure DNS Private Resolver
+    definition:
+      fr: "Service Azure entièrement managé, déployé dans un réseau virtuel, qui assure la résolution DNS entre Azure et les réseaux locaux sans machines virtuelles de serveur DNS. Les redirecteurs conditionnels locaux visent son inbound endpoint pour résoudre des noms comme ceux des private endpoints, tandis que son outbound endpoint transfère les requêtes issues d'Azure selon des DNS forwarding rulesets."
+      en: "Fully managed Azure service, deployed in a virtual network, that handles DNS resolution between Azure and on-premises networks without DNS server VMs. On-premises conditional forwarders point to its inbound endpoint to resolve names such as private endpoint FQDNs, while its outbound endpoint forwards queries from Azure according to DNS forwarding rulesets."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/dns/dns-private-resolver-overview
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-dns-integration
+
+  - id: azure-private-link
+    term: Azure Private Link
+    aliases: [Private Link]
+    definition:
+      fr: "Service Azure qui permet à un réseau virtuel d'atteindre des services PaaS Azure, ou des services hébergés par des clients et partenaires, via un private endpoint, le trafic restant sur le backbone Microsoft. Chaque private endpoint correspond à une seule instance de ressource et non au service entier, ce qui protège contre les fuites de données."
+      en: "Azure service that lets a virtual network reach Azure PaaS services, or services hosted by customers and partners, through a private endpoint, with traffic staying on the Microsoft backbone. Each private endpoint maps to one resource instance rather than the whole service, which protects against data leakage."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-link-overview
+
+  - id: azure-rbac
+    term: Azure RBAC
+    expansion: Azure role-based access control
+    aliases: [Azure roles, Azure role, rôles Azure, Rôles Azure, rôle Azure]
+    definition:
+      fr: "Système d'autorisation fondé sur Azure Resource Manager qui contrôle l'accès aux ressources Azure : une attribution de rôle associe un rôle (Owner, Contributor, Reader…) à un utilisateur, un groupe, un service principal ou une managed identity sur une étendue (groupe d'administration, abonnement, groupe de ressources ou ressource). Les autorisations de plusieurs attributions s'additionnent, et les rôles Azure ne donnent par défaut aucun droit dans Microsoft Entra ID."
+      en: "Authorization system built on Azure Resource Manager that controls access to Azure resources: a role assignment attaches a role (Owner, Contributor, Reader…) to a user, group, service principal or managed identity at a scope (management group, subscription, resource group or resource). Permissions from several assignments add up, and Azure roles give no rights in Microsoft Entra ID by default."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/role-based-access-control/overview
+      - https://learn.microsoft.com/en-us/azure/role-based-access-control/rbac-and-directory-admin-roles
+
+  - id: conditional-access
+    term: Conditional Access
+    definition:
+      fr: "Moteur de stratégies Zero Trust de Microsoft Entra ID : chaque stratégie est une règle si-alors, évaluée après le premier facteur d'authentification, qui s'appuie sur des signaux (utilisateur, application, emplacement, appareil, risque) pour bloquer l'accès ou l'accorder sous conditions, par exemple MFA ou appareil conforme. Il exige Microsoft Entra ID P1."
+      en: "Zero Trust policy engine of Microsoft Entra ID: each policy is an if-then rule, evaluated after first-factor authentication, that uses signals such as user, application, location, device and risk to block access or grant it with requirements like MFA or a compliant device. It requires Microsoft Entra ID P1."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview
+
+  - id: eligible-assignment
+    term: eligible assignment
+    aliases:
+      [
+        Eligible assignment,
+        eligible assignments,
+        attribution éligible,
+        Attribution éligible,
+        attributions éligibles,
+      ]
+    definition:
+      fr: "Type d'attribution PIM dont le titulaire doit activer le rôle, pour une durée limitée et après les contrôles prévus par les paramètres du rôle (MFA, justification, approbation…), avant de pouvoir s'en servir. Une fois le rôle activé, les autorisations sont exactement celles d'une attribution active."
+      en: "PIM assignment type whose holder must activate the role, for a limited time and after the checks set in the role settings (MFA, justification, approval…), before using it. Once activated, the permissions are exactly those of an active assignment."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+
+  - id: emergency-access-account
+    term: emergency access account
+    aliases:
+      [emergency access accounts, break-glass, comptes d'accès d'urgence, compte d'accès d'urgence]
+    definition:
+      fr: "Compte hautement privilégié, exclusivement cloud (domaine *.onmicrosoft.com), réservé aux situations d'urgence (break-glass) où les administrateurs habituels ne peuvent plus se connecter ni activer un rôle. Microsoft en recommande au moins deux, avec le rôle Global Administrator en attribution active permanente, une méthode de connexion résistante au hameçonnage et une exclusion de toute stratégie Conditional Access qui bloque ou restreint la connexion."
+      en: "Highly privileged cloud-only account (*.onmicrosoft.com domain) reserved for break-glass situations in which normal administrators can't sign in or activate a role. Microsoft recommends at least two, with Global Administrator assigned as permanent active, a phishing-resistant sign-in method, and exclusion from any Conditional Access policy that blocks or restricts sign-in."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/security-emergency-access
+
+  - id: grant-controls
+    term: grant controls
+    aliases: [Grant controls, grant control, Grant control, contrôles d'octroi, Contrôles d'octroi]
+    definition:
+      fr: "Partie d'une stratégie Conditional Access qui fixe le résultat : Block access, ou Grant access avec des exigences comme MFA, une authentication strength, un appareil conforme ou Microsoft Entra hybrid joined, une app protection policy ou un changement de mot de passe. Par défaut tous les contrôles sélectionnés sont exigés ; la stratégie peut aussi n'en exiger qu'un seul."
+      en: "The part of a Conditional Access policy that decides the outcome: Block access, or Grant access with requirements such as MFA, an authentication strength, a compliant or Microsoft Entra hybrid joined device, an app protection policy or a password change. By default every selected control is required; the policy can instead require only one of them."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant
+
+  - id: just-in-time
+    term: just-in-time
+    aliases: [JIT, juste-à-temps]
+    definition:
+      fr: "Modèle d'accès dans lequel un accès privilégié n'est accordé qu'au moment où l'utilisateur en a besoin, pour une durée limitée, puis retiré automatiquement à l'échéance. Dans PIM, il prend la forme d'attributions éligibles que l'utilisateur active à la demande. Dans Microsoft Defender for Cloud (Defender for Servers Plan 2), le just-in-time VM access garde fermés les ports de gestion des VM (RDP, SSH…) par des règles de refus NSG ou Azure Firewall, les ouvre sur demande approuvée pour une adresse IP source et une durée données, puis rétablit les règles d'origine."
+      en: "Access model in which privileged access is granted only when a user needs it, for a limited period, and removed automatically when that period ends. In PIM, it takes the form of eligible assignments that users activate on demand. In Microsoft Defender for Cloud (Defender for Servers Plan 2), just-in-time VM access keeps VM management ports (RDP, SSH…) closed with NSG or Azure Firewall deny rules, opens them on an approved request for a given source IP and time window, then restores the original rules."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/just-in-time-access-overview
+
+  - id: least-privilege
+    term: least privilege
+    aliases: [Least privilege, moindre privilège]
+    definition:
+      fr: "Principe consistant à accorder à une identité exactement les autorisations nécessaires à sa tâche, sur l'étendue la plus étroite et pour la durée la plus courte possible. Moins un compte détient de rôles et d'étendues, moins il expose de ressources s'il est compromis."
+      en: "Principle of giving an identity exactly the permissions its job requires, over the narrowest scope and for the shortest time needed. The fewer roles and scopes an account holds, the fewer resources are exposed if it is compromised."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+
+  - id: legacy-authentication
+    term: legacy authentication
+    aliases: [Legacy authentication, authentification héritée]
+    definition:
+      fr: "Requêtes d'authentification émises par des clients qui n'utilisent pas l'authentification moderne, comme d'anciens clients Office ou les protocoles de messagerie IMAP, POP3 et SMTP. Elles ne peuvent pas effectuer de MFA, ce qui permet aux attaquants de la contourner ; les security defaults les bloquent, tout comme une stratégie Conditional Access ciblant les client apps Exchange ActiveSync clients et Other clients."
+      en: "Authentication requests from clients that don't use modern authentication, such as older Office clients or mail protocols like IMAP, POP3 and SMTP. They can't perform MFA, so attackers use them to get around it; security defaults block them, and so does a Conditional Access policy targeting the Exchange ActiveSync clients and Other clients client apps."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-block-legacy-authentication
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions
+
+  - id: managed-identity
+    term: managed identity
+    aliases: [managed identities, Managed identity]
+    definition:
+      fr: "Identité rattachée à une ressource Azure dont Azure gère les identifiants, ce qui permet au code d'obtenir des jetons Microsoft Entra sans stocker de secret ; c'est en fait un type particulier de service principal, sans application object. Une identité system-assigned appartient à une seule ressource et disparaît avec elle, alors qu'une identité user-assigned est une ressource autonome que plusieurs ressources peuvent partager."
+      en: "Identity attached to an Azure resource whose credentials Azure handles, letting code obtain Microsoft Entra tokens without storing any secret; under the hood it is a special type of service principal with no application object. A system-assigned identity belongs to one resource and is deleted with it, whereas a user-assigned identity is a standalone resource that several resources can share."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview
+      - https://learn.microsoft.com/en-us/entra/identity-platform/app-objects-and-service-principals
+
+  - id: mfa
+    term: MFA
+    expansion: Multifactor authentication
+    aliases: [multifactor authentication]
+    definition:
+      fr: "Connexion qui exige au moins deux preuves de nature différente parmi ce que l'on sait (mot de passe), ce que l'on possède (téléphone, clé de sécurité) et ce que l'on est (biométrie). Dans Microsoft Entra ID, on l'impose via les security defaults, des stratégies Conditional Access ou les paramètres de rôle PIM."
+      en: "Sign-in that demands at least two different kinds of proof among something you know (a password), something you have (a phone, a security key) and something you are (biometrics). In Microsoft Entra ID it can be enforced through security defaults, Conditional Access policies or PIM role settings."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-mfa-howitworks
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices
+
+  - id: microsoft-entra-id
+    term: Microsoft Entra ID
+    aliases: [Entra ID]
+    definition:
+      fr: "Service cloud de gestion des identités et des accès de Microsoft, produit central de la famille Microsoft Entra : il authentifie utilisateurs, appareils et applications et leur applique des stratégies d'accès. Tout locataire utilisé par un abonné Microsoft 365 ou Azure est un locataire Microsoft Entra."
+      en: "Microsoft's cloud identity and access management service and the core product of the Microsoft Entra family: it authenticates users, devices and applications and enforces access policies for them. Every tenant used by Microsoft 365 or Azure subscribers is a Microsoft Entra tenant."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/fundamentals/whatis
+
+  - id: microsoft-entra-id-protection
+    term: Microsoft Entra ID Protection
+    aliases: [ID Protection]
+    definition:
+      fr: "Service Microsoft Entra qui détecte les risques liés aux identités (identifiants divulgués, password spray, adresses IP anonymes…), les traduit en niveaux de risque de connexion et de risque utilisateur, et les transmet à Conditional Access pour bloquer ou corriger les accès risqués. Les stratégies basées sur le risque exigent Microsoft Entra ID P2."
+      en: "Microsoft Entra service that detects identity-based risks (leaked credentials, password spray, anonymous IP addresses…), turns them into sign-in risk and user risk levels, and passes them to Conditional Access so risky access can be blocked or remediated. Risk-based policies require Microsoft Entra ID P2."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-protection/overview-identity-protection
+      - https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-policies
+
+  - id: microsoft-entra-roles
+    term: Microsoft Entra roles
+    aliases:
+      [Microsoft Entra role, rôles Microsoft Entra, Rôles Microsoft Entra, rôle Microsoft Entra]
+    definition:
+      fr: "Rôles qui donnent le droit de gérer les ressources Microsoft Entra (utilisateurs, groupes, applications, domaines), par exemple Global Administrator ou User Administrator. Leur étendue est le locataire, une unité administrative ou un objet unique, et par défaut ils ne donnent aucun accès aux ressources Azure."
+      en: "Roles that grant permissions to manage Microsoft Entra resources such as users, groups, applications and domains, for example Global Administrator or User Administrator. They are scoped to the tenant, an administrative unit or a single object, and by default give no access to Azure resources."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/role-based-access-control/rbac-and-directory-admin-roles
+
+  - id: named-location
+    term: named location
+    aliases: [named locations, emplacements nommés, emplacement nommé]
+    definition:
+      fr: "Emplacement réseau défini dans Conditional Access par des plages IPv4 ou IPv6 publiques ou par des pays/régions, que les stratégies peuvent inclure ou exclure. Un emplacement défini par plages IP peut être marqué comme approuvé (trusted), ce qui améliore aussi la précision du calcul de risque de Microsoft Entra ID Protection."
+      en: "Network location defined in Conditional Access by public IPv4 or IPv6 ranges or by countries/regions, which policies can include or exclude. An IP-range location can be marked as trusted, which also improves the accuracy of Microsoft Entra ID Protection risk calculation."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-assignment-network
+
+  # review: term renamed from the generic "network policies" so it no longer links Kubernetes network policies in future AKS lessons; lesson wording "subnet network policies" / "network policies du sous-réseau" still matches through the aliases.
+  - id: private-endpoint-network-policies
+    term: private endpoint network policies
+    aliases:
+      [
+        Network Policy for Private Endpoints,
+        PrivateEndpointNetworkPolicies,
+        subnet network policies,
+        network policies du sous-réseau,
+      ]
+    definition:
+      fr: "Paramètre de sous-réseau qui détermine si les network security groups et les user-defined routes s'appliquent aux private endpoints de ce sous-réseau (NSG seuls, UDR seules, ou les deux). Il est désactivé par défaut : tant qu'il n'est pas activé, les règles NSG et les UDR n'agissent pas sur le trafic des private endpoints."
+      en: "Subnet setting that decides whether network security groups and user-defined routes apply to the private endpoints in that subnet (NSGs only, UDRs only, or both). It is disabled by default, so NSG rules and UDRs don't affect private endpoint traffic until you enable it."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/disable-private-endpoint-network-policy
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+
+  - id: nsg
+    term: NSG
+    expansion: network security group
+    aliases: [NSGs]
+    definition:
+      fr: "Ressource Azure contenant des règles d'autorisation ou de refus classées par priorité, fondées sur la source, le port source, la destination, le port de destination et le protocole, qui filtrent le trafic entrant et sortant des ressources d'un réseau virtuel. Les règles sont avec état : le trafic de retour d'une connexion autorisée n'exige aucune règle supplémentaire."
+      en: "Azure resource holding prioritized allow or deny rules, based on source, source port, destination, destination port and protocol, that filter inbound and outbound traffic of resources in a virtual network. Rules are stateful: the return traffic of an allowed connection needs no extra rule."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview
+
+  - id: pim
+    term: PIM
+    expansion: Privileged Identity Management
+    definition:
+      fr: "Service de Microsoft Entra ID qui encadre et surveille l'accès privilégié aux rôles Microsoft Entra, aux rôles de ressources Azure et aux groupes : attributions just-in-time et limitées dans le temps, approbation, MFA ou justification à l'activation, notifications, access reviews et historique d'audit. Il exige Microsoft Entra ID P2 ou Microsoft Entra ID Governance."
+      en: "Microsoft Entra ID service that governs and monitors privileged access to Microsoft Entra roles, Azure resource roles and groups, with just-in-time and time-bound assignments, approval, MFA or justification on activation, notifications, access reviews and audit history. It requires Microsoft Entra ID P2 or Microsoft Entra ID Governance."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices
+
+  - id: pim-for-groups
+    term: PIM for Groups
+    aliases: [Privileged Access Groups]
+    definition:
+      fr: "Fonction de PIM qui accorde just-in-time l'appartenance ou la propriété d'un groupe de sécurité Microsoft Entra ou d'un groupe Microsoft 365, et donc des accès portés par ce groupe (rôles, applications, Azure Key Vault…). Chaque groupe a une stratégie pour l'appartenance et une pour la propriété ; la fonction s'appelait Privileged Access Groups jusqu'en janvier 2023."
+      en: "PIM capability that grants just-in-time membership or ownership of a Microsoft Entra security group or Microsoft 365 group, and thus of whatever access the group carries (roles, applications, Azure Key Vault…). Each group has one policy for membership and one for ownership; the feature was called Privileged Access Groups until January 2023."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/concept-pim-for-groups
+
+  - id: private-dns-zone
+    term: Private DNS zone
+    aliases: [private DNS zone, Private DNS zones, zone Private DNS]
+    definition:
+      fr: "Zone Azure DNS dont les enregistrements ne se résolvent que pour les requêtes issues des réseaux virtuels qui lui sont liés. Pour un private endpoint, le FQDN habituel du service pointe par un CNAME public vers son nom privatelink ; une zone portant le nom de ce sous-domaine (par exemple privatelink.blob.core.windows.net) contient l'enregistrement A de l'adresse IP privée, si bien que les clients des réseaux liés obtiennent l'IP privée avec la même chaîne de connexion, et les autres l'IP publique."
+      en: "Azure DNS zone whose records resolve only for queries coming from the virtual networks linked to it. For a private endpoint, the service's usual FQDN points through a public CNAME to its privatelink name; a zone named after that subdomain (for example privatelink.blob.core.windows.net) holds the A record for the private IP address, so clients in linked networks get the private IP with the same connection string while others still get the public IP."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/dns/private-dns-overview
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-private-endpoints
+
+  - id: private-endpoint
+    term: private endpoint
+    aliases: [Private endpoint, Private Endpoint, private endpoints]
+    definition:
+      fr: "Interface réseau en lecture seule qui prend une adresse IP privée dans un sous-réseau de votre réseau virtuel et se connecte, via Azure Private Link, à une ressource et une sous-ressource précises, par exemple le service blob d'un compte de stockage. Seule une connexion à l'état Approved fait passer du trafic, et le private endpoint ne ferme pas à lui seul l'accès public de la ressource."
+      en: "Read-only network interface that takes a private IP address from a subnet of your virtual network and connects, through Azure Private Link, to one specific resource and sub-resource, for example a storage account's blob service. Only a connection in the Approved state carries traffic, and the private endpoint doesn't by itself close the resource's public access."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-private-endpoints
+
+  - id: report-only-mode
+    term: Report-only mode
+    aliases: [Report-only, report-only, report-only mode, mode Report-only]
+    definition:
+      fr: "État d'une stratégie Conditional Access évaluée à la connexion sans être appliquée : ni demande de MFA, ni blocage. Le résultat est journalisé dans l'onglet Report-only des journaux de connexion, ce qui permet de mesurer l'impact avant de passer la stratégie à On ; les stratégies portant sur des user actions ne sont pas prises en charge."
+      en: "Conditional Access policy state in which the policy is evaluated at sign-in but not enforced: no MFA prompt, no block. Results are logged in the Report-only tab of the sign-in logs so you can measure the impact before switching the policy On; policies scoped to user actions aren't supported."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-report-only
+
+  - id: role-settings
+    term: role settings
+    aliases: [Role settings, PIM policies, paramètres du rôle]
+    definition:
+      fr: "Configuration PIM, aussi appelée PIM policies, commune à toutes les attributions d'un rôle : durée maximale d'activation (1 à 24 heures), MFA ou authentication context Conditional Access, justification, numéro de ticket, approbation, durées d'attribution autorisées et notifications par e-mail. Chaque rôle a ses propres paramètres, indépendants de ceux des autres rôles ; pour les rôles de ressources Azure, ils sont aussi propres à chaque ressource et ne sont pas hérités d'un abonnement vers ses groupes de ressources."
+      en: "PIM configuration, also called PIM policies, shared by every assignment of a role: activation maximum duration (1 to 24 hours), MFA or Conditional Access authentication context, justification, ticket number, approval, allowed assignment durations and email notifications. Each role has its own settings, independent of other roles; for Azure resource roles they are also specific to each resource and aren't inherited from a subscription down to its resource groups."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-configure-role-settings
+
+  # review: the matcher treats a hyphen as a word boundary, so "non-role-assignable group(s)" (wording used on the PIM for Groups page) would link to this entry with the opposite meaning; reword such lessons or accept.
+  - id: role-assignable-group
+    term: role-assignable group
+    aliases:
+      [role-assignable groups, role-assignable, groupe role-assignable, groupes role-assignable]
+    definition:
+      fr: "Groupe de sécurité Microsoft Entra ou groupe Microsoft 365 créé avec isAssignableToRole à true, seul type de groupe pouvant recevoir un rôle Microsoft Entra. La propriété se définit à la création et ne peut plus changer ; l'appartenance doit être attribuée (pas dynamique), aucun groupe ne peut y être imbriqué, et la fonction exige Microsoft Entra ID P1."
+      en: "Microsoft Entra security group or Microsoft 365 group created with isAssignableToRole set to true, the only kind of group that can receive a Microsoft Entra role. The property is set at creation and can't be changed later; membership must be assigned (no dynamic membership), groups can't be nested in it, and the feature requires Microsoft Entra ID P1."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/groups-concept
+
+  # review: device code flow blocking is listed among the security defaults controls, but the same page adds a note that new tenants block it from July 1, 2026; check whether existing tenants with security defaults already block it.
+  - id: security-defaults
+    term: security defaults
+    aliases: [Security defaults]
+    definition:
+      fr: "Socle de protection gratuit et préconfiguré de Microsoft Entra ID, activé ou désactivé en bloc : inscription de tous les utilisateurs à la MFA, MFA obligatoire pour les administrateurs et pour quiconque accède à Azure Resource Manager (portail, PowerShell, CLI), MFA demandée aux autres utilisateurs quand Microsoft le juge nécessaire, blocage de l'authentification héritée et du device code flow. Il convient aux locataires sans licence P1 ou P2 et doit être désactivé lorsque des stratégies Conditional Access le remplacent."
+      en: "Free, preconfigured protection baseline in Microsoft Entra ID that is either on or off: all users register for MFA, administrators and anyone reaching Azure Resource Manager (portal, PowerShell, CLI) must perform MFA, other users are prompted for MFA when Microsoft deems it necessary, and legacy authentication and device code flow are blocked. It suits tenants without P1 or P2 licenses and must be disabled when Conditional Access policies replace it."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults
+
+  - id: service-endpoint
+    term: service endpoint
+    aliases: [Service endpoint, Service Endpoint, service endpoints]
+    definition:
+      fr: "Fonction activée sur un sous-réseau pour un type de service Azure (par exemple Microsoft.Storage) qui achemine le trafic par le backbone Azure avec les IP privées des machines comme source, pour que le service puisse autoriser ce sous-réseau via une règle de réseau virtuel. Le service garde son adresse IP publique, le DNS ne change pas et il n'y a pas de coût supplémentaire."
+      en: "Feature enabled on a subnet for one Azure service type (for example Microsoft.Storage) that routes traffic over the Azure backbone with the VMs' private IPs as source, so the service can admit that subnet through a virtual network rule. The service keeps its public IP address, DNS is unchanged and there's no extra charge."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview
+
+  - id: service-endpoint-policy
+    term: service endpoint policy
+    aliases: [service endpoint policies, Service endpoint policies]
+    definition:
+      fr: "Stratégie associée à un sous-réseau qui utilise le service endpoint Azure Storage et qui liste les comptes de stockage (un par un, ou par groupe de ressources ou abonnement) que ce sous-réseau peut joindre ; tous les autres comptes sont refusés, ce qui limite l'exfiltration de données. Elle n'entraîne aucun coût supplémentaire."
+      en: "Policy attached to a subnet that uses the Azure Storage service endpoint and lists the storage accounts (individually, or by resource group or subscription) that the subnet may reach; all other accounts are denied, which limits data exfiltration. It carries no extra charge."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoint-policies-overview
+
+  - id: service-principal
+    term: service principal
+    aliases: [service principals, Service principal, principal de service, principaux de service]
+    definition:
+      fr: "Principal de sécurité qui représente une application, ou une managed identity, dans un locataire Microsoft Entra et définit ce qu'elle peut y faire : autorisations, attributions de rôles, utilisateurs autorisés. Pour une application inscrite, c'est l'instance locale dérivée de l'application object, visible sur la page Enterprise applications."
+      en: "Security principal that represents an application, or a managed identity, inside one Microsoft Entra tenant and defines what it can do there: permissions, role assignments, who can use it. For a registered app, it is the local instance derived from the application object and is listed on the Enterprise applications page."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/app-objects-and-service-principals
+
+  - id: session-controls
+    term: session controls
+    aliases: [Session controls, session control, contrôles de session]
+    definition:
+      fr: "Contrôles Conditional Access qui encadrent le déroulement de la session plutôt que la décision d'accès, par exemple sign-in frequency, persistent browser session, app enforced restrictions ou Conditional Access App Control via Microsoft Defender for Cloud Apps."
+      en: "Conditional Access controls that shape what happens during the session rather than whether access is granted, for example sign-in frequency, persistent browser session, app enforced restrictions or Conditional Access App Control through Microsoft Defender for Cloud Apps."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-session
+
+  - id: sign-in-risk
+    term: sign-in risk
+    aliases: [Sign-in risk, risque de connexion]
+    definition:
+      fr: "Probabilité, calculée par Microsoft Entra ID Protection pour chaque demande d'authentification, que celle-ci ne provienne pas du propriétaire légitime du compte, par exemple à cause d'une adresse IP anonyme ou de propriétés de connexion inhabituelles. Des stratégies Conditional Access peuvent réagir à son niveau (faible, moyen, élevé), ce qui exige Microsoft Entra ID P2."
+      en: "Probability, computed by Microsoft Entra ID Protection for each authentication request, that the request isn't made by the account's legitimate owner, for example because of an anonymous IP address or unfamiliar sign-in properties. Conditional Access policies can react to its level (low, medium, high), which requires Microsoft Entra ID P2."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions
+      - https://learn.microsoft.com/en-us/entra/id-protection/concept-risk-detection-types
+      - https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-risk-based-sign-in
+
+  - id: tenant
+    term: tenant
+    aliases: [Tenant, Microsoft Entra tenant, locataire, Locataire]
+    definition:
+      fr: "Instance dédiée de l'annuaire Microsoft Entra qui contient les utilisateurs, groupes et applications inscrites d'une organisation et les authentifie. Chaque abonnement Azure fait confiance à un seul locataire, alors qu'un même locataire peut être approuvé par plusieurs abonnements."
+      en: "Dedicated instance of the Microsoft Entra directory that holds an organization's users, groups and registered applications and authenticates them. Each Azure subscription trusts exactly one tenant, while a single tenant can be trusted by many subscriptions."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/developer-glossary
+      - https://learn.microsoft.com/en-us/entra/fundamentals/how-subscriptions-associated-directory
+
+  - id: user-risk
+    term: user risk
+    aliases: [User risk, risque utilisateur]
+    definition:
+      fr: "Probabilité, calculée par Microsoft Entra ID Protection, qu'une identité ou un compte soit lui-même compromis, par exemple parce que ses identifiants ont fuité. Des stratégies Conditional Access peuvent y répondre en exigeant une remédiation du risque ou un changement de mot de passe sécurisé, ou en bloquant l'accès ; cela exige Microsoft Entra ID P2."
+      en: "Likelihood, computed by Microsoft Entra ID Protection, that an identity or account itself is compromised, for example because its credentials have leaked. Conditional Access policies can respond by requiring risk remediation or a secure password change, or by blocking access; this requires Microsoft Entra ID P2."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions
+      - https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-policies
+      - https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-risk-based-user
+
+  - id: what-if-tool
+    term: What If tool
+    aliases: [What If, outil What If]
+    definition:
+      fr: "Outil Conditional Access qui simule une connexion (identité, ressource cible, plateforme d'appareil et client app, plus des conditions facultatives) et indique quelles stratégies activées ou en Report-only s'appliqueraient, avec la première condition non remplie pour les autres. Il accepte un utilisateur, un service principal monolocataire ou, en préversion, une agent identity, et ignore les dépendances entre services."
+      en: "Conditional Access tool that simulates a sign-in (identity, target resource, device platform and client app, plus optional conditions) and reports which enabled or report-only policies would apply, with the first unmet condition for the others. It accepts a user, a single-tenant service principal or, in preview, an agent identity, and ignores service dependencies."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/what-if-tool
+
+  - id: workload-identity
+    term: workload identity
+    aliases: [workload identities, Workload identities, identités de charge de travail]
+    definition:
+      fr: "Identité attribuée à un logiciel (application, service, script ou conteneur) pour qu'il s'authentifie et accède à d'autres ressources ; dans Microsoft Entra, ce sont les applications, les service principals et les managed identities. Conditional Access for workload identities ne s'applique qu'aux service principals monolocataires et exige des licences Workload Identities Premium."
+      en: "Identity assigned to software (an application, service, script or container) so it can authenticate and access other resources; in Microsoft Entra, workload identities are applications, service principals and managed identities. Conditional Access for workload identities applies only to single-tenant service principals and requires Workload Identities Premium licenses."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/workload-id/workload-identities-overview
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/workload-identity
+
+  - id: authentication-methods-policy
+    term: authentication methods policy
+    aliases:
+      - Authentication methods policy
+    definition:
+      fr: Politique Microsoft Entra qui active et configure chaque méthode d'authentification pour tous les utilisateurs ou pour des groupes.
+      en: Microsoft Entra policy that enables and configures each authentication method for all users or for groups.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods-manage
+  - id: temporary-access-pass
+    term: Temporary Access Pass
+    expansion: TAP
+    aliases: []
+    definition:
+      fr: Code temporaire à usage unique ou multiple, limité dans le temps, qui permet d'amorcer l'enregistrement de méthodes sans mot de passe.
+      en: Time-limited, single-use or multi-use passcode used to bootstrap the registration of passwordless methods.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-temporary-access-pass
+  - id: passkey-fido2
+    term: passkey (FIDO2)
+    expansion: Fast Identity Online
+    aliases:
+      - passkey
+      - passkeys
+      - FIDO2
+    definition:
+      fr: Identifiant à clé publique lié à l'origine du site, résistant à l'hameçonnage.
+      en: Origin-bound public-key credential that resists phishing.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passwordless
+  - id: aaguid
+    term: AAGUID
+    expansion: Authenticator Attestation GUID
+    aliases: []
+    definition:
+      fr: Identifiant sur 128 bits de la marque et du modèle d'une clé de sécurité ou d'un fournisseur de passkey.
+      en: 128-bit identifier of the make and model of a security key or passkey provider.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-passkeys-fido2
+  - id: phishing-resistant-mfa
+    term: phishing-resistant MFA
+    aliases:
+      - Phishing-resistant MFA
+    definition:
+      fr: Méthodes d'authentification multifacteur qui exigent une interaction entre la méthode et la surface de connexion, donc résistantes à l'hameçonnage.
+      en: Multifactor authentication methods that require interaction between the method and the sign-in surface, so they resist phishing.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths
+  - id: imds
+    term: IMDS
+    expansion: Azure Instance Metadata Service
+    aliases: []
+    definition:
+      fr: Point d'accès local à une machine virtuelle (169.254.169.254) qui délivre notamment les jetons de managed identity.
+      en: Local endpoint on a virtual machine (169.254.169.254) that, among other things, issues managed identity tokens.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-to-use-vm-token
+  - id: federated-identity-credential
+    term: federated identity credential
+    expansion: FIC
+    aliases:
+      - Federated identity credential
+    definition:
+      fr: Approbation configurée sur une application Microsoft Entra pour un émetteur et un subject, qui permet un échange de jetons sans secret.
+      en: Trust configured on a Microsoft Entra app for an issuer and a subject, allowing a secret-free token exchange.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-config-app-trust-managed-identity
+  - id: delegated-permission
+    term: delegated permission
+    aliases:
+      - delegated permissions
+      - scope
+    definition:
+      fr: Permission qui permet à une application d'agir au nom d'un utilisateur connecté, sans jamais dépasser les droits de cet utilisateur.
+      en: Permission that lets an app act on behalf of a signed-in user, never beyond that user's own rights.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview
+  - id: application-permission
+    term: application permission
+    aliases:
+      - application permissions
+      - app role
+    definition:
+      fr: Permission d'une application qui agit sans utilisateur connecté ; seul un administrateur peut y consentir.
+      en: Permission for an app that acts without a signed-in user; only an admin can consent to it.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview
+  - id: admin-consent-workflow
+    term: admin consent workflow
+    aliases:
+      - Admin consent workflow
+    definition:
+      fr: Mécanisme par lequel un utilisateur demande l'approbation d'un administrateur pour une application à laquelle il ne peut pas consentir lui-même.
+      en: Mechanism that lets a user ask an admin to approve an app the user cannot consent to.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-admin-consent-workflow
+  - id: app-consent-policy
+    term: app consent policy
+    aliases:
+      - app consent policies
+    definition:
+      fr: Ensemble de conditions d'inclusion et d'exclusion qui décide quand un consentement est autorisé.
+      en: Set of include and exclude conditions that decides when consent is allowed.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies
+  - id: permission-classification
+    term: permission classification
+    aliases:
+      - permission classifications
+    definition:
+      fr: Niveau (Low, Medium ou High) attribué à une permission déléguée pour l'utiliser dans les politiques de consentement. Les niveaux Medium et High sont en préversion.
+      en: Level (Low, Medium or High) assigned to a delegated permission so consent policies can use it. The Medium and High levels are in preview.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-permission-classifications
+  - id: verified-publisher
+    term: verified publisher
+    aliases:
+      - Verified publisher
+      - verified publishers
+    definition:
+      fr: Éditeur d'application dont l'identité a été vérifiée ; sert de base à l'option de consentement utilisateur restreint.
+      en: App publisher whose identity has been verified; the basis of the restricted user consent option.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent
+  - id: assignment-required
+    term: assignment required
+    aliases:
+      - Assignment required
+    definition:
+      fr: Propriété d'une enterprise application qui réserve l'émission de jetons aux utilisateurs et applications qui lui sont affectés.
+      en: Enterprise application property that limits token issuance to the users and apps assigned to it.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/application-properties

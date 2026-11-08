@@ -1,0 +1,135 @@
+lessonId: sc500-d1-d1-3-6-custom-roles
+cards:
+  - id: elements-permission
+    kind: definition
+    front:
+      fr: "Quels sont les 4 éléments principaux d'une permission dans un custom role?"
+      en: "What are the 4 main elements of a permission in a custom role?"
+    back:
+      fr: "Actions (control plane), NotActions (exclusions du control plane), DataActions (plan de données), NotDataActions (exclusions du plan de données). Ensemble : Actions - NotActions = permissions control plane effectives."
+      en: "Actions (control plane), NotActions (exclusions from control plane), DataActions (data plane), NotDataActions (exclusions from data plane). Combined: Actions - NotActions = effective control plane permissions."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+
+  - id: assignable-scopes-critical
+    kind: definition
+    front:
+      fr: "Qu'est-ce qu'AssignableScopes et pourquoi est-ce critique?"
+      en: "What is AssignableScopes and why is it critical?"
+    back:
+      fr: "AssignableScopes définit les subscriptions/RGs où le custom role peut être assigné. Un rôle créé avec AssignableScopes = ['/subscriptions/{id1}'] ne peut être assigné que dans id1, jamais ailleurs. Impossible de mettre racine (/) pour un custom role."
+      en: "AssignableScopes defines the subscriptions/RGs where the custom role can be assigned. A role created with AssignableScopes = ['/subscriptions/{id1}'] can only be assigned in id1, never elsewhere. Root (/) not allowed for custom roles."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/custom-roles
+
+  - id: actions-vs-dataactions
+    kind: definition
+    front:
+      fr: "Quelle est la différence entre Actions et DataActions?"
+      en: "What is the difference between Actions and DataActions?"
+    back:
+      fr: "Actions = permissions plan de contrôle (créer, lire, supprimer des ressources Azure). DataActions = permissions plan de données (lire/écrire le contenu des blobs, messages, etc.). Intentionnellement séparées : avoir Contributor (Actions) n'accorde pas l'accès aux données."
+      en: "Actions = control plane permissions (create, read, delete Azure resources). DataActions = data plane permissions (read/write blob contents, messages, etc.). Intentionally separate: having Contributor (Actions) doesn't grant data access."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+
+  - id: wildcard-risks
+    kind: trap
+    front:
+      fr: "Quel est le risque principal des wildcards (*) dans un custom role?"
+      en: "What is the main risk of wildcards (*) in a custom role?"
+    back:
+      fr: "Les wildcards englobent les actions futures. Microsoft.Compute/* inclut toutes les actions Compute présentes ET futures. Si Azure ajoute Microsoft.Compute/newThing/action demain, votre rôle l'accordera sans révision. Danger : moins de contrôle sur ce qu'on accorde."
+      en: "Wildcards include future actions. Microsoft.Compute/* includes all Compute actions present AND future. If Azure adds Microsoft.Compute/newThing/action tomorrow, your role grants it without review. Danger: less control over what's granted."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/best-practices
+
+  - id: tenant-limit
+    kind: fact
+    front:
+      fr: "Combien de custom roles sont permis par tenant et qu'arrive-t-il si on atteint la limite?"
+      en: "How many custom roles are allowed per tenant and what happens at the limit?"
+    back:
+      fr: "5000 custom roles par tenant (2000 pour 21Vianet). Au-delà, les appels de création échouent. Stratégie : consolider les rôles similaires, retirer les unused, auditer régulièrement."
+      en: "5000 custom roles per tenant (2000 for 21Vianet). Beyond that, create calls fail. Strategy: consolidate similar roles, remove unused, audit regularly."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/custom-roles
+
+  - id: json-structure
+    kind: definition
+    front:
+      fr: "Quelle est la structure JSON minimale d'un custom role?"
+      en: "What is the minimal JSON structure of a custom role?"
+    back:
+      fr: "Name (≤512 chars, unique), Description (≤2048 chars), Permissions (array à 1 seul élément contenant Actions, NotActions, DataActions, NotDataActions), AssignableScopes (array ≥1, jamais racine)."
+      en: "Name (≤512 chars, unique), Description (≤2048 chars), Permissions (array with 1 element containing Actions, NotActions, DataActions, NotDataActions), AssignableScopes (array ≥1, never root)."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/custom-roles
+
+  - id: dataactions-no-mgmt-group
+    kind: trap
+    front:
+      fr: "Peut-on assigner un custom role au management group scope s'il a des DataActions?"
+      en: "Can you assign a custom role with DataActions at management group scope?"
+    back:
+      fr: "Non. Un custom role avec DataActions ne peut être assigné qu'au subscription ou resource group scope, jamais au management group. Raison : les data actions sont plus étroites que le control plane."
+      en: "No. A custom role with DataActions can only be assigned at subscription or resource group scope, never management group. Reason: data actions are narrower than control plane."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/custom-roles
+
+  - id: notactions-usage
+    kind: definition
+    front:
+      fr: "Qu'est-ce que NotActions et comment l'utiliser efficacement?"
+      en: "What is NotActions and how to use it effectively?"
+    back:
+      fr: "NotActions exclut des actions du wildcard. Exemple : Actions = ['Microsoft.*/write'], NotActions = ['Microsoft.Authorization/*/write'] exclut les writes d'autorisation. Formule : Actions - NotActions = permissions effectives. Mieux : lister explicitement les actions nécessaires au-lieu d'utiliser wildcards+NotActions."
+      en: "NotActions excludes actions from a wildcard. Example: Actions = ['Microsoft.*/write'], NotActions = ['Microsoft.Authorization/*/write'] excludes auth writes. Formula: Actions - NotActions = effective permissions. Better: list needed actions explicitly instead of wildcards+NotActions."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+
+  - id: create-perms
+    kind: fact
+    front:
+      fr: "Quelles sont les permissions requises pour créer/modifier/supprimer un custom role?"
+      en: "What permissions are required to create/modify/delete a custom role?"
+    back:
+      fr: "Microsoft.Authorization/roleDefinitions/write sur tous les AssignableScopes du rôle. Incluse dans Owner et User Access Administrator. Pour voir : Microsoft.Authorization/roleDefinitions/read. Avant suppression, retirer toutes les role assignments sinon erreur 'RoleDefinitionHasAssignments'."
+      en: "Microsoft.Authorization/roleDefinitions/write on all AssignableScopes of the role. Included in Owner and User Access Administrator. To view: Microsoft.Authorization/roleDefinitions/read. Before delete, remove all role assignments or get error 'RoleDefinitionHasAssignments'."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/custom-roles
+
+  - id: entra-group-vs-direct
+    kind: fact
+    front:
+      fr: "Quel est l'impact d'assigner un custom role via un groupe Microsoft Entra vs directement à une managed identity?"
+      en: "What is the impact of assigning a custom role via a Microsoft Entra group vs directly to a managed identity?"
+    back:
+      fr: "Via groupe : revendications du jeton, cache ~24h, pas de refresh forcé = délai. Directement : effet immédiat. Pour least privilege rapide (managed identity), assigner directement. Pour équipes humaines, groupes sont acceptables mais prévoir le délai."
+      en: "Via group: token claims, cache ~24h, no forced refresh = delay. Direct: immediate. For quick least-privilege (managed identity), assign directly. For human teams, groups acceptable but expect delay."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/best-practices
+
+  - id: action-format
+    kind: definition
+    front:
+      fr: "Format d'une action dans Actions ou DataActions?"
+      en: "Format of an action in Actions or DataActions?"
+    back:
+      fr: "{Company}.{ProviderName}/{resourceType}/{action}. Exemple : Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read. Wildcards (*) autorisé (max 1 par string). Découvrir avec : az provider operation show --namespace Microsoft.Storage"
+      en: "{Company}.{ProviderName}/{resourceType}/{action}. Example: Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read. Wildcards (*) allowed (max 1 per string). Discover with: az provider operation show --namespace Microsoft.Storage"
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+
+  - id: rename-immutability
+    kind: fact
+    front:
+      fr: "Que se passe-t-il si on renomme un custom role?"
+      en: "What happens if you rename a custom role?"
+    back:
+      fr: "Le Name change, le GUID (Id) reste identique et immuable. Scripts utilisant le Name peuvent casser (car il change), ceux utilisant le GUID continuent. Best practice : utiliser le GUID dans les scripts de production."
+      en: "The Name changes, the GUID (Id) remains identical and immutable. Scripts using the Name may break (as it changes), those using the GUID keep working. Best practice: use the GUID in production scripts."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/custom-roles
+
+status: draft

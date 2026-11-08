@@ -1,0 +1,195 @@
+lessonId: sc500-d1-keyvault-deploy-settings
+cards:
+  - id: kv-name-rules
+    kind: fact
+    front:
+      en: "What are the rules for a Key Vault name, and what does it determine?"
+      fr: "Quelles sont les règles pour le nom d'un Key Vault, et que détermine-t-il ?"
+    back:
+      en: "3 to 24 characters (letters, digits, hyphens), globally unique. It gives the data plane URI https://<name>.vault.azure.net."
+      fr: "3 à 24 caractères (lettres, chiffres, tirets), unique au niveau mondial. Il donne l'URI du plan de données https://<nom>.vault.azure.net."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-cli
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-bicep
+  - id: kv-soft-delete-default
+    kind: fact
+    front:
+      en: "Is soft delete on by default for a new key vault, and can you turn it off?"
+      fr: "Soft delete est-il activé par défaut sur un nouveau coffre, et peut-on le désactiver ?"
+    back:
+      en: "On by default for every new vault. Once enabled it cannot be disabled."
+      fr: "Activé par défaut sur tout nouveau coffre. Une fois activé, il ne peut plus être désactivé."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/key-vault-recovery
+  - id: kv-retention-range
+    kind: fact
+    front:
+      en: "What is the soft delete retention range, the default, and when can you set it?"
+      fr: "Quelle est la plage de rétention de soft delete, la valeur par défaut, et quand la fixer ?"
+    back:
+      en: "7 to 90 days, 90 by default. Set only at vault creation, never changeable afterwards. The same interval applies to purge protection."
+      fr: "7 à 90 jours, 90 par défaut. Se fixe uniquement à la création du coffre, jamais modifiable ensuite. La même durée s'applique à la purge protection."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+  - id: kv-purge-protection-default
+    kind: trap
+    front:
+      en: "Is purge protection enabled by default, even on the portal's Recovery options tab?"
+      fr: "La purge protection est-elle activée par défaut, même sur l'onglet Recovery options du portail ?"
+    back:
+      en: "No. It is optional and off by default. It requires soft delete and can be turned on later."
+      fr: "Non. Elle est facultative et désactivée par défaut. Elle exige soft delete et peut être activée après coup."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-portal
+  - id: kv-purge-protection-irreversible
+    kind: trap
+    front:
+      en: "Once purge protection is on, who can turn it off or purge a vault early?"
+      fr: "Une fois la purge protection activée, qui peut la désactiver ou purger un coffre plus tôt ?"
+    back:
+      en: "Nobody, Microsoft included. No role can override it. You must recover the vault or wait for the retention to end."
+      fr: "Personne, Microsoft compris. Aucun rôle ne peut la contourner. Il faut récupérer le coffre ou attendre la fin de la rétention."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/key-vault-recovery
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+  - id: kv-purge-protection-cli
+    kind: fact
+    front:
+      en: "Which CLI command turns on purge protection for an existing vault?"
+      fr: "Quelle commande CLI active la purge protection sur un coffre existant ?"
+    back:
+      en: "az keyvault update --name <vault-name> --resource-group <rg> --enable-purge-protection true (PowerShell: Update-AzKeyVault -EnablePurgeProtection)."
+      fr: "az keyvault update --name <nom> --resource-group <rg> --enable-purge-protection true (PowerShell : Update-AzKeyVault -EnablePurgeProtection)."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/key-vault-recovery
+  - id: kv-purge-protection-why
+    kind: fact
+    front:
+      en: "When is purge protection recommended, and which services often require it?"
+      fr: "Quand recommande-t-on la purge protection, et quels services l'exigent souvent ?"
+    back:
+      en: "When keys are used for encryption, to prevent data loss. Most Azure services that integrate with Key Vault, such as Storage, require it."
+      fr: "Quand des clés servent au chiffrement, pour éviter les pertes de données. La plupart des services Azure intégrés à Key Vault, comme Storage, l'exigent."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+  - id: kv-name-reserved
+    kind: trap
+    front:
+      en: "You delete a vault's resource group and redeploy the same vault name. What happens?"
+      fr: "On supprime le groupe de ressources d'un coffre et on redéploie le même nom. Que se passe-t-il ?"
+    back:
+      en: "The vault is only soft-deleted and its name stays reserved globally during the retention. With purge protection it cannot be purged early. Recover it or use another name."
+      fr: "Le coffre est seulement soft-deleted et son nom reste réservé au niveau mondial pendant la rétention. Avec la purge protection, on ne peut pas le purger plus tôt. Le récupérer ou choisir un autre nom."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-cli
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+  - id: kv-recover-vs-purge
+    kind: comparison
+    front:
+      en: "Recover vs purge a deleted vault: what does each do and who can do it?"
+      fr: "Récupérer ou purger un coffre supprimé : effet de chaque action et qui peut la faire ?"
+    back:
+      en: "Recover undoes the deletion (Key Vault Contributor role). Purge deletes permanently (in general subscription owner or Key Vault Purge Operator) and is blocked by purge protection until the retention ends."
+      fr: "Récupérer annule la suppression (rôle Key Vault Contributor). Purger supprime définitivement (en général le propriétaire de l'abonnement ou Key Vault Purge Operator) et reste bloqué par la purge protection jusqu'à la fin de la rétention."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/key-vault-recovery
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+  - id: kv-recovery-loses-rbac
+    kind: trap
+    front:
+      en: "After recovering a soft-deleted vault, are Azure RBAC role assignments and Event Grid subscriptions restored?"
+      fr: "Après la récupération d'un coffre soft-deleted, les attributions de rôles Azure RBAC et les abonnements Event Grid sont-ils restaurés ?"
+    back:
+      en: "No. They are lost when the vault is soft-deleted and must be recreated."
+      fr: "Non. Ils disparaissent à la suppression du coffre et doivent être recréés."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+  - id: kv-rbac-default-2026
+    kind: fact
+    front:
+      en: "Which permission model does a new vault get with API version 2026-02-01 or later, and how do you get access policies instead?"
+      fr: "Quel modèle de permissions reçoit un nouveau coffre avec l'API 2026-02-01 ou plus récente, et comment obtenir des access policies ?"
+    back:
+      en: "Azure RBAC (enableRbacAuthorization = true). Set enableRbacAuthorization to false at creation (CLI --enable-rbac-authorization false) to use access policies. Existing vaults keep their model."
+      fr: "Azure RBAC (enableRbacAuthorization = true). Définir enableRbacAuthorization à false à la création (CLI --enable-rbac-authorization false) pour utiliser des access policies. Les coffres existants gardent leur modèle."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default
+  - id: kv-switch-to-rbac
+    kind: trap
+    front:
+      en: "What happens to access policies when you switch an existing vault to Azure RBAC, and who can make the switch?"
+      fr: "Que deviennent les access policies quand on passe un coffre existant à Azure RBAC, et qui peut le faire ?"
+    back:
+      en: "They are invalidated, which can cause an outage if equivalent roles are not assigned. Needs unrestricted roleAssignments/write (Owner, or User Access Administrator plus Key Vault Contributor). Key Vault Data Access Administrator cannot."
+      fr: "Elles sont invalidées, ce qui peut provoquer une panne si les rôles équivalents ne sont pas attribués. Exige un roleAssignments/write sans restriction (Owner, ou User Access Administrator plus Key Vault Contributor). Key Vault Data Access Administrator ne peut pas."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+  - id: kv-contributor-risk
+    kind: trap
+    front:
+      en: "Why is the Contributor role dangerous on a vault that uses access policies?"
+      fr: "Pourquoi le rôle Contributor est-il dangereux sur un coffre qui utilise des access policies ?"
+    back:
+      en: "Any role with Microsoft.KeyVault/vaults/write can grant itself data plane access by setting an access policy. With Azure RBAC, granting access requires Owner or User Access Administrator."
+      fr: "Tout rôle avec Microsoft.KeyVault/vaults/write peut s'accorder l'accès au plan de données en définissant une access policy. Avec Azure RBAC, accorder un accès exige Owner ou User Access Administrator."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-access-policy
+  - id: kv-diagnostic-settings
+    kind: fact
+    front:
+      en: "Are Key Vault resource logs collected by default? What creates the collection and which category exists?"
+      fr: "Les journaux de ressource de Key Vault sont-ils collectés par défaut ? Qu'est-ce qui déclenche la collecte et quelle catégorie existe ?"
+    back:
+      en: "No. Nothing is collected until you create a diagnostic setting. The only category is AuditEvent; destinations include a storage account (container insights-logs-auditevent), Log Analytics or Event Hubs."
+      fr: "Non. Rien n'est collecté tant qu'on n'a pas créé de diagnostic setting. La seule catégorie est AuditEvent ; destinations possibles : compte de stockage (conteneur insights-logs-auditevent), Log Analytics ou Event Hubs."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/monitor-key-vault
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/logging
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/howto-logging
+  - id: kv-what-is-logged
+    kind: fact
+    front:
+      en: "What does Key Vault AuditEvent logging capture?"
+      fr: "Que capture la journalisation AuditEvent de Key Vault ?"
+    back:
+      en: "All authenticated REST requests including denied ones, vault operations (creation, deletion, access policy changes, tag updates), operations on keys and secrets, and unauthenticated requests that return 401. Entries appear within 10 minutes."
+      fr: "Toutes les requêtes REST authentifiées, refusées comprises, les opérations sur le coffre (création, suppression, modification d'access policies, mise à jour de tags), les opérations sur clés et secrets, et les requêtes non authentifiées qui renvoient 401. Les entrées apparaissent en moins de 10 minutes."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/howto-logging
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/logging
+  - id: kv-bicep-properties
+    kind: fact
+    front:
+      en: "Which Bicep properties on Microsoft.KeyVault/vaults control soft delete, retention, purge protection and the permission model?"
+      fr: "Quelles propriétés Bicep de Microsoft.KeyVault/vaults contrôlent soft delete, la rétention, la purge protection et le modèle de permissions ?"
+    back:
+      en: "enableSoftDelete, softDeleteRetentionInDays, enablePurgeProtection and enableRbacAuthorization. The SKU is sku.name (standard or premium) with family A."
+      fr: "enableSoftDelete, softDeleteRetentionInDays, enablePurgeProtection et enableRbacAuthorization. La SKU est sku.name (standard ou premium) avec family A."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-bicep
+  - id: mhsm-create-and-activate
+    kind: fact
+    front:
+      en: "What must you provide to create a Managed HSM, and what is needed before it is usable?"
+      fr: "Que faut-il fournir pour créer un Managed HSM, et que faut-il avant de l'utiliser ?"
+    back:
+      en: "Name, resource group, location and a list of initial administrators. Then activate it by downloading the security domain (3 to 10 RSA public keys and a quorum); until then data plane commands are disabled."
+      fr: "Nom, groupe de ressources, emplacement et liste d'administrateurs initiaux. Puis l'activer en téléchargeant le security domain (3 à 10 clés publiques RSA et un quorum) ; d'ici là, les commandes du plan de données sont désactivées."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/quick-create-cli
+  - id: mhsm-soft-delete-billing
+    kind: comparison
+    front:
+      en: "Soft-deleted standard vault vs soft-deleted Managed HSM: billing?"
+      fr: "Coffre standard soft-deleted ou Managed HSM soft-deleted : facturation ?"
+    back:
+      en: "A soft-deleted standard vault incurs no charge. A soft-deleted Managed HSM is billed at its full hourly rate until purged (its resources stay allocated), and purge protection means paying the whole retention."
+      fr: "Un coffre standard soft-deleted n'est pas facturé. Un Managed HSM soft-deleted l'est au plein tarif horaire jusqu'à sa purge (ses ressources restent allouées), et avec la purge protection on paie toute la rétention."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/soft-delete-overview
+      - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/quick-create-cli
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-cli

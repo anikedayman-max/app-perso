@@ -1,0 +1,124 @@
+lessonId: ccarf-d2-builtin-tools
+cards:
+  - id: def-glob
+    kind: definition
+    front:
+      en: What does the Glob tool do, and what does it not do?
+      fr: Que fait l'outil Glob, et que ne fait-il pas ?
+    back:
+      en: "It finds files based on name/extension pattern matching (for example **/*.test.tsx), with standard glob syntax including ** for recursive matching. It never looks at file content."
+      fr: "Il trouve des fichiers selon un motif de nom ou d'extension (par exemple **/*.test.tsx), avec la syntaxe glob standard, y compris ** pour la récursion. Il ne regarde jamais le contenu des fichiers."
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+  - id: def-grep
+    kind: definition
+    front:
+      en: What does the Grep tool do, and on what search engine is it built?
+      fr: Que fait l'outil Grep, et sur quel moteur de recherche est-il construit ?
+    back:
+      en: "It searches file contents for patterns (a function name, an error message, an import statement), built on ripgrep and using ripgrep's regex syntax, not POSIX grep."
+      fr: "Il cherche des motifs dans le contenu des fichiers (nom de fonction, message d'erreur, instruction d'import), construit sur ripgrep et utilisant sa syntaxe d'expressions régulières, pas la syntaxe POSIX grep."
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+  - id: def-edit
+    kind: definition
+    front:
+      en: What does the Edit tool do, and what kind of matching does it use?
+      fr: Que fait l'outil Edit, et quel type de correspondance utilise-t-il ?
+    back:
+      en: "It performs exact string replacement: it takes an old_string and a new_string and replaces the first with the second. It never uses regex or fuzzy matching."
+      fr: "Il effectue un remplacement de chaîne exact : il prend un old_string et un new_string et remplace le premier par le second. Il n'utilise jamais d'expression régulière ni de correspondance approximative."
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+  - id: fact-edit-three-checks
+    kind: fact
+    front:
+      en: What three checks must pass before an Edit call applies?
+      fr: Quelles trois vérifications doivent réussir pour qu'un appel Edit s'applique ?
+    back:
+      en: "(1) The file must have been read in the current conversation (a PARTIAL view read doesn't count; models newer than Claude Opus 4.6 may skip it when reading needs no permission prompt and Read is available); (2) old_string must match the file's text exactly, down to whitespace; (3) that match must be unique in the file."
+      fr: "(1) Le fichier doit avoir été lu dans la conversation en cours (une lecture partielle « PARTIAL view » ne compte pas ; les modèles plus récents que Claude Opus 4.6 peuvent s'en passer quand la lecture ne demanderait aucune autorisation et que Read est disponible) ; (2) old_string doit correspondre exactement au texte du fichier, au caractère d'espacement près ; (3) cette correspondance doit être unique dans le fichier."
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+  - id: fact-write-behavior
+    kind: fact
+    front:
+      en: What does the Write tool do to an existing file, and does it append or merge content?
+      fr: Que fait l'outil Write à un fichier existant, et ajoute-t-il ou fusionne-t-il du contenu ?
+    back:
+      en: "Write creates a new file or overwrites an existing one with the full content provided. It doesn't append or merge; for a partial change to an existing file, the docs say Claude uses Edit instead."
+      fr: "Write crée un nouveau fichier ou remplace entièrement un fichier existant par le contenu fourni. Il n'ajoute ni ne fusionne rien ; pour un changement partiel d'un fichier existant, la documentation indique qu'Edit est utilisé à la place."
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+  - id: fact-permission-split
+    kind: fact
+    front:
+      en: In Manual mode, which of Read, Grep, Glob, Write, Edit, and Bash need approval for a path inside the working directory, and which don't?
+      fr: En mode Manual, parmi Read, Grep, Glob, Write, Edit et Bash, lesquels demandent une autorisation pour un chemin situé dans le répertoire de travail, et lesquels n'en demandent pas ?
+    back:
+      en: "Read, Grep, and Glob need no approval inside the working directory. Write and Edit need approval (other modes such as acceptEdits, or allow rules, change that). Bash needs approval too, except for a built-in set of read-only commands (ls, cat, grep, read-only git forms, and others)."
+      fr: "Read, Grep et Glob ne demandent aucune autorisation dans le répertoire de travail. Write et Edit en demandent une (d'autres modes comme acceptEdits, ou des règles allow, changent cela). Bash en demande une aussi, sauf pour un ensemble intégré de commandes en lecture seule (ls, cat, grep, formes en lecture seule de git…)."
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+      - https://code.claude.com/docs/en/permissions
+  - id: trap-edit-non-unique
+    kind: trap
+    front:
+      en: What happens when Edit's old_string matches more than one place in the file, and what fallback does the exam guide name if that can't be fixed reliably?
+      fr: Que se passe-t-il quand le old_string d'Edit correspond à plus d'un endroit du fichier, et quel repli le guide d'examen donne-t-il si cela ne peut pas être corrigé de façon fiable ?
+    back:
+      en: "Edit doesn't guess: Claude must supply a longer old_string with enough surrounding context to be unique, or set replace_all: true to change every occurrence. When neither reliably targets the intended change, the exam guide's fallback is to Read the whole file and Write back its full corrected content."
+      fr: "Edit ne devine pas : Claude doit fournir un old_string plus long avec assez de contexte pour être unique, ou régler replace_all: true pour changer toutes les occurrences. Quand ni l'une ni l'autre ne cible le changement voulu de façon fiable, le repli donné par le guide d'examen est de lire tout le fichier avec Read puis de réécrire son contenu corrigé complet avec Write."
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+  - id: trap-glob-gitignore
+    kind: trap
+    front:
+      en: Does Glob respect .gitignore by default? How does this compare to Grep?
+      fr: Glob respecte-t-il .gitignore par défaut ? Comment cela se compare-t-il à Grep ?
+    back:
+      en: "No. Glob doesn't respect .gitignore by default, so it returns gitignored files alongside tracked ones. Grep is the opposite: it respects .gitignore by default and skips gitignored files."
+      fr: "Non. Glob ne respecte pas .gitignore par défaut, donc il retourne aussi les fichiers ignorés par git à côté des fichiers suivis. Grep fait l'inverse : il respecte .gitignore par défaut et ignore les fichiers ignorés."
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+  - id: trap-write-rule-not-consulted
+    kind: trap
+    front:
+      en: Does a Write(path) permission rule in settings.json actually control what Write can do?
+      fr: Une règle de permission Write(chemin) dans settings.json contrôle-t-elle réellement ce que Write peut faire ?
+    back:
+      en: "No. Claude Code checks file permissions against Edit(path) and Read(path) rules only. A Write(path) rule (like a Glob(path) or NotebookEdit(path) rule) is accepted, with a startup warning, but never consulted; use Edit(path) to gate what Write can create or overwrite at that path."
+      fr: "Non. Claude Code ne vérifie les permissions de fichiers qu'avec les règles Edit(chemin) et Read(chemin). Une règle Write(chemin) (comme une règle Glob(chemin) ou NotebookEdit(chemin)) est acceptée, avec un avertissement au démarrage, mais jamais consultée ; il faut utiliser Edit(chemin) pour contrôler ce que Write peut créer ou remplacer à ce chemin."
+    sources:
+      - https://code.claude.com/docs/en/permissions
+  - id: comparison-read-write-vs-edit
+    kind: comparison
+    front:
+      en: "Read/Write vs Edit: what changes, and how is the target found?"
+      fr: "Read/Write contre Edit : qu'est-ce qui change, et comment la cible est-elle trouvée ?"
+    back:
+      en: "Read/Write act on the whole file: Read loads it all, Write supplies all of it back, with no matching needed. Edit changes only a targeted span of text, found by an exact, unique old_string match; when that match can't be made unique (nor handled with replace_all), the exam guide's fallback is Read then Write."
+      fr: "Read/Write agissent sur le fichier entier : Read le charge en totalité, Write en fournit le contenu complet en retour, sans besoin de correspondance. Edit ne change qu'une portion de texte ciblée, repérée par une correspondance exacte et unique de old_string ; quand cette correspondance ne peut pas être rendue unique (ni traitée par replace_all), le guide d'examen prévoit Read puis Write."
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+  - id: trap-glob-grep-availability
+    kind: trap
+    front:
+      en: Are Glob and Grep always in Claude Code's tool set? How do you get them on macOS, Linux, or WSL?
+      fr: Glob et Grep sont-ils toujours dans le jeu d'outils de Claude Code ? Comment les obtenir sous macOS, Linux ou WSL ?
+    back:
+      en: "No. On macOS, Linux, and WSL, Claude Code leaves them out by default and Claude searches with find and grep through Bash. Naming them in --tools or --allowedTools (or the equivalent Agent SDK options), removing Bash from the session, or a subagent listing them without Bash brings them back; a settings.json allow rule doesn't. They're in the default set on Windows."
+      fr: "Non. Sous macOS, Linux et WSL, Claude Code les laisse de côté par défaut et Claude cherche avec find et grep via Bash. Les nommer dans --tools ou --allowedTools (ou les options équivalentes de l'Agent SDK), retirer Bash de la session, ou un subagent qui les liste sans Bash les rétablit ; une règle allow dans settings.json ne suffit pas. Sous Windows, ils font partie du jeu par défaut."
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+  - id: fact-incremental-exploration
+    kind: fact
+    front:
+      en: What incremental approach does the exam guide recommend for building understanding of an unfamiliar codebase?
+      fr: Quelle approche incrémentale le guide d'examen recommande-t-il pour comprendre un code inconnu ?
+    back:
+      en: "Start with Grep to find entry points, then use Read to follow imports and trace the flow, adding files as the investigation reveals them — rather than reading all files upfront."
+      fr: "Commencer par Grep pour trouver les points d'entrée, puis utiliser Read pour suivre les imports et tracer le flux, en ajoutant des fichiers au fur et à mesure que l'enquête les révèle — plutôt que de lire tous les fichiers d'avance."
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+      - https://code.claude.com/docs/en/how-claude-code-works

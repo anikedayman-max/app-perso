@@ -1,0 +1,328 @@
+id: sc500-d1-3-2-defender-compliance
+certId: sc-500
+kind: skill
+skillIds: [D1.3.2]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-3-1-azure-policy]
+title:
+  fr: "Évaluer la conformité réglementaire avec Microsoft Defender for Cloud"
+  en: "Assess regulatory compliance with Microsoft Defender for Cloud"
+tldr:
+  fr:
+    - "Microsoft Cloud Security Benchmark (MCSB) est activé par défaut ; des standards réglementaires supplémentaires (PCI-DSS, HIPAA, ISO 27001, NIST, etc.) s'ajoutent quand un plan payant est activé."
+    - "Le tableau de bord Regulatory compliance affiche les standards assignés à une étendue, les contrôles de conformité, et l'état des évaluations (conforme, non conforme, non évaluable)."
+    - "Chaque standard se compose de contrôles de conformité, groupes logiques de recommandations que Defender for Cloud évalue en continu ; les contrôles grisés ne peuvent pas être évalués automatiquement."
+    - "Les recommandations de sécurité sont tirées des standards de sécurité ; l'évaluation des standards contre les ressources produit les recommandations et l'état de conformité."
+    - "Permissioning : Reader pour consulter les données de conformité, Resource Policy Contributor + Security Admin minimum pour gérer les standards et les politiques."
+  en:
+    - "Microsoft Cloud Security Benchmark (MCSB) is enabled by default; additional regulatory standards (PCI-DSS, HIPAA, ISO 27001, NIST, etc.) are added when a paid plan is enabled."
+    - "The Regulatory compliance dashboard displays standards assigned to a scope, compliance controls, and evaluation status (compliant, non-compliant, unavailable)."
+    - "Each standard consists of compliance controls, logical groups of recommendations that Defender for Cloud assesses continuously; greyed-out controls cannot be automatically assessed."
+    - "Security recommendations are derived from security standards; evaluating standards against resources produces recommendations and compliance status."
+    - "Permissions: Reader to view compliance data, Resource Policy Contributor + Security Admin minimum to manage standards and policies."
+visual:
+  kind: architecture
+  direction: TB
+  caption:
+    fr: "Flux d'évaluation : des standards de sécurité vers l'état de conformité. Chaque standard contient des contrôles, chaque contrôle contient des recommandations, Defender for Cloud évalue les ressources et expose l'état."
+    en: "Assessment flow: from security standards to compliance status. Each standard contains controls, each control contains recommendations, Defender for Cloud assesses resources and surfaces status."
+  recall: true
+  nodes:
+    - id: stds
+      label: { fr: "Standards de sécurité", en: "Security standards" }
+      shape: box
+      detail:
+        fr: "MCSB (par défaut), PCI-DSS, HIPAA, ISO 27001, NIST, CIS assignés à une étendue."
+        en: "MCSB (default), PCI-DSS, HIPAA, ISO 27001, NIST, CIS assigned to a scope."
+    - id: ctrls
+      label: { fr: "Contrôles de conformité", en: "Compliance controls" }
+      shape: box
+      detail:
+        fr: "Groupes logiques de recommandations ; automatiquement ou manuellement évalués."
+        en: "Logical groups of recommendations; automatically or manually assessed."
+    - id: recs
+      label: { fr: "Recommandations", en: "Recommendations" }
+      shape: box
+      detail:
+        fr: "Actions tirées des contrôles ; automatisées ou manuelles."
+        en: "Actions from control assessment; automated or manual."
+    - id: assess
+      label: { fr: "Évaluation des ressources", en: "Resource assessment" }
+      shape: box
+      detail:
+        fr: "Defender for Cloud évalue continument ; résultats vert/rouge/grisé."
+        en: "Defender for Cloud continuously assesses; green/red/grey results."
+    - id: dash
+      label: { fr: "Tableau de bord", en: "Dashboard" }
+      shape: database
+      detail:
+        fr: "Regulatory compliance : synthèse, taux, remédiation."
+        en: "Regulatory compliance: summary, rate, remediation."
+  edges:
+    - { from: stds, to: ctrls }
+    - { from: ctrls, to: recs }
+    - { from: recs, to: assess }
+    - { from: assess, to: dash }
+  recap:
+    - title:
+        fr: Référentiel
+        en: Standards
+      nodeIds:
+        - stds
+        - ctrls
+    - title:
+        fr: Évaluation
+        en: Assessment
+      nodeIds:
+        - recs
+        - assess
+    - title:
+        fr: Résultat
+        en: Result
+      nodeIds:
+        - dash
+concepts:
+  - fr: >-
+      Microsoft Defender for Cloud évalue en continu la sécurité de votre environnement cloud contre des
+      standards de sécurité assignés à chaque étendue (abonnement Azure, compte AWS, projet GCP). Ces
+      standards définissent des contrôles de conformité, groupes logiques de recommandations, que Defender
+      for Cloud vérifie automatiquement sur vos ressources. Chaque contrôle a trois états : conforme (vert),
+      non conforme (rouge), ou non évaluable (grisé, car l'évaluation automatique n'existe pas ou n'a pas
+      de ressources pertinentes dans l'étendue).
+    en: >-
+      Microsoft Defender for Cloud continuously assesses the security of your cloud environment against
+      security standards assigned to each scope (Azure subscription, AWS account, GCP project). These
+      standards define compliance controls, logical groups of recommendations, that Defender for Cloud
+      automatically verifies on your resources. Each control has three states: compliant (green),
+      non-compliant (red), or unavailable (greyed out, because automatic assessment does not exist or
+      has no relevant resources in the scope).
+  - fr: >-
+      Le Microsoft Cloud Security Benchmark (MCSB) est un ensemble de recommandations de sécurité
+      créé par Microsoft, basé sur des cadres de référence de l'industrie (CIS, NIST, PCI-DSS). Il
+      est activé par défaut sur tout abonnement Azure, compte AWS ou projet GCP dès que Defender for
+      Cloud est activé. Il fournit une base de sécurité mutualisée, applicable à Azure et à d'autres
+      clouds, et sert de fondation pour tous les autres standards assignés.
+    en: >-
+      The Microsoft Cloud Security Benchmark (MCSB) is a set of security recommendations created by
+      Microsoft, based on industry frameworks (CIS, NIST, PCI-DSS). It is enabled by default on every
+      Azure subscription, AWS account or GCP project as soon as Defender for Cloud is enabled. It
+      provides a shared security baseline, applicable to Azure and other clouds, and serves as the
+      foundation for all other assigned standards.
+  - fr: >-
+      Les standards de conformité réglementaire (PCI-DSS, HIPAA, ISO 27001, NIST SP 800-53, etc.)
+      supplémentaires s'ajoutent au MCSB quand au moins un plan payant est activé (avant le 27 octobre
+      2026, Foundational CSPM est gratuit et activé par défaut ; après, il passe en modèle opt-in).
+      Chaque standard couvre un nombre limité d'évaluations ; certains standards ne s'affichent au
+      tableau de bord que s'il y a des ressources pertinentes dans l'étendue.
+    en: >-
+      Additional regulatory compliance standards (PCI-DSS, HIPAA, ISO 27001, NIST SP 800-53, etc.)
+      are added when at least one paid plan is enabled (before October 27, 2026, Foundational CSPM is
+      free and enabled by default; after, it becomes opt-in). Each standard covers a limited number of
+      assessments; some standards appear on the dashboard only if there are relevant resources in scope.
+  - fr: >-
+      Le tableau de bord Regulatory compliance montre les standards assignés, les contrôles de
+      conformité au sein de chaque standard, et l'état des évaluations pour chaque contrôle. Vous
+      pouvez explorer un standard pour examiner ses contrôles, accéder aux recommandations associées,
+      voir les ressources non conformes, et générer des rapports de conformité (PDF, CSV) à partager
+      avec les auditeurs. Les données de conformité s'intègrent aussi à Microsoft Purview Compliance
+      Manager pour une vision centralisée.
+    en: >-
+      The Regulatory compliance dashboard shows assigned standards, compliance controls within each
+      standard, and evaluation status for each control. You can drill into a standard to examine its
+      controls, access associated recommendations, see non-compliant resources, and generate compliance
+      reports (PDF, CSV) to share with auditors. Compliance data also integrates into Microsoft Purview
+      Compliance Manager for a centralized view.
+  - fr: >-
+      Les recommandations de sécurité peuvent être automatisées ou manuelles. Les recommandations
+      automatisées sont générées par Defender for Cloud d'après l'évaluation des ressources. Les
+      recommandations manuelles exigent une attestation par l'utilisateur : vous certifiez que vous
+      avez mis en place les contrôles ou procédures, et vous joignez des preuves. Certains contrôles
+      sont marqués « shared responsibility » (Azure gère une partie, vous gérez l'autre) ; Defender
+      for Cloud n'évalue que la part qui vous appartient.
+    en: >-
+      Security recommendations can be automated or manual. Automated recommendations are generated by
+      Defender for Cloud from resource assessment. Manual recommendations require user attestation:
+      you certify that you have implemented the controls or procedures, and attach evidence. Some
+      controls are marked 'shared responsibility' (Azure manages part, you manage part); Defender for
+      Cloud only assesses your part.
+keyPoints:
+  - id: kp-mcsb-default
+    fr: >-
+      MCSB est activé par défaut sur tout abonnement Azure, compte AWS ou projet GCP dès l'activation
+      de Defender for Cloud, sans coût supplémentaire. Il couvre les meilleures pratiques de sécurité
+      harmonisées entre les clouds.
+    en: >-
+      MCSB is enabled by default on every Azure subscription, AWS account or GCP project when Defender
+      for Cloud is enabled, at no extra cost. It covers security best practices harmonized across clouds.
+    examWeight: high
+  - id: kp-regulatory-standards-require-paid
+    fr: >-
+      Les standards réglementaires supplémentaires (PCI-DSS, HIPAA, ISO, NIST, etc.) ne sont
+      disponibles que si au moins un plan payant de Defender for Cloud est activé.
+    en: >-
+      Additional regulatory standards (PCI-DSS, HIPAA, ISO, NIST, etc.) are available only if at least
+      one Defender for Cloud paid plan is enabled.
+    examWeight: high
+  - id: kp-compliance-control-state
+    fr: >-
+      Les contrôles ont trois états au tableau de bord : vert (conforme), rouge (non conforme), grisé
+      (non évaluable, pas d'évaluation automatique disponible ou pas de ressources pertinentes). Vous
+      ne pouvez pas forcer une évaluation grisée automatiquement.
+    en: >-
+      Controls have three states on the dashboard: green (compliant), red (non-compliant), greyed out
+      (unavailable, no automatic assessment available or no relevant resources). You cannot force a
+      greyed-out control to be automatically assessed.
+    examWeight: high
+  - id: kp-standard-assignment-scope
+    fr: >-
+      Les standards s'assignent par étendue : abonnement, groupe de gestion, compte AWS ou projet GCP.
+      Un standard assigné au groupe de gestion ne s'affiche au tableau de bord d'une subscription que
+      si celle-ci en hérite explicitement. Un standard n'apparaît que s'il y a des ressources
+      pertinentes en étendue.
+    en: >-
+      Standards are assigned per scope: subscription, management group, AWS account or GCP project.
+      A standard assigned to a management group appears on a subscription's dashboard only if the
+      subscription explicitly inherits it. A standard appears only if there are relevant resources in scope.
+    examWeight: high
+  - id: kp-manual-vs-automated
+    fr: >-
+      Recommandations automatisées : Defender for Cloud les génère d'après l'évaluation des ressources,
+      toutes les ~12 heures. Recommandations manuelles : vous attestez la conformité, joignez des
+      preuves (documentation, captures d'écran, rapports d'audit).
+    en: >-
+      Automated recommendations: Defender for Cloud generates them from resource assessment, every ~12
+      hours. Manual recommendations: you attest compliance, attach evidence (documentation, screenshots,
+      audit reports).
+    examWeight: high
+  - id: kp-shared-responsibility
+    fr: >-
+      Les contrôles marqués « shared responsibility » reflètent que Microsoft gère certains aspects
+      (p. ex. infrastructure physique) et vous en gérez d'autres (configuration, gestion d'accès).
+      Defender for Cloud n'évalue que votre part.
+    en: >-
+      Controls marked 'shared responsibility' reflect that Microsoft manages some aspects (e.g., physical
+      infrastructure) and you manage others (configuration, access management). Defender for Cloud
+      assesses only your part.
+    examWeight: medium
+  - id: kp-available-standards
+    fr: >-
+      Defender for Cloud supporte 50+ standards : MCSB, PCI-DSS v4.0.1, ISO 27001:2022, NIST SP
+      800-53 R5, CIS Benchmarks, HIPAA, SOC 2, et beaucoup d'autres. La couverture varie par cloud
+      (Azure, AWS, GCP).
+    en: >-
+      Defender for Cloud supports 50+ standards: MCSB, PCI-DSS v4.0.1, ISO 27001:2022, NIST SP
+      800-53 R5, CIS Benchmarks, HIPAA, SOC 2, and many others. Coverage varies by cloud (Azure, AWS, GCP).
+    examWeight: medium
+  - id: kp-purview-integration
+    fr: >-
+      Les données de conformité de Defender for Cloud s'intègrent à Microsoft Purview Compliance Manager,
+      donnant une vue centralisée de la conformité sur tous les actifs numériques (cloud, on-premises,
+      Microsoft 365, etc.).
+    en: >-
+      Defender for Cloud compliance data integrates into Microsoft Purview Compliance Manager, providing
+      a centralized view of compliance across all digital assets (cloud, on-premises, Microsoft 365, etc.).
+    examWeight: medium
+  - id: kp-permissions-compliance
+    fr: >-
+      Reader : accès aux données de conformité. Security Reader : pas d'accès aux données. Pour gérer les
+      standards et les politiques, Resource Policy Contributor + Security Admin minimum.
+    en: >-
+      Reader: access to compliance data. Security Reader: no access to compliance data. To manage
+      standards and policies, Resource Policy Contributor + Security Admin minimum.
+    examWeight: high
+  - id: kp-foundational-cspm-changes
+    fr: >-
+      Avant le 27 octobre 2026, Foundational CSPM était gratuit et activé par défaut. À partir de cette
+      date, il passe en modèle opt-in pour les nouvelles subscriptions, mais les subscriptions existantes
+      restent activées sauf si vous le désactivez.
+    en: >-
+      Before October 27, 2026, Foundational CSPM was free and enabled by default. Starting that date, it
+      moves to opt-in for new subscriptions, but existing subscriptions stay enabled unless you turn it off.
+    examWeight: high
+  - id: kp-continuous-assessment
+    fr: >-
+      Defender for Cloud évalue les ressources en continu, environ toutes les 12 heures. Après que vous
+      ayez remedié une recommandation, il faut attendre la prochaine évaluation pour que le tableau de
+      bord se mette à jour ; il n'y a pas d'évaluation immédiate.
+    en: >-
+      Defender for Cloud continuously assesses resources, approximately every 12 hours. After you remediate
+      a recommendation, you must wait for the next assessment for the dashboard to update; there is no
+      immediate assessment.
+    examWeight: medium
+comparison:
+  title:
+    { fr: "Recommandations automatiques vs manuelles", en: "Automated vs manual recommendations" }
+  columns:
+    - { fr: "Automatisées", en: "Automated" }
+    - { fr: "Manuelles", en: "Manual" }
+  rows:
+    - label: { fr: "Génération", en: "Generation" }
+      cells:
+        - fr: "Defender for Cloud évalue les ressources et génère les recommandations"
+          en: "Defender for Cloud assesses resources and generates recommendations"
+        - fr: "L'utilisateur atteste la conformité et fournit des preuves"
+          en: "User attests compliance and provides evidence"
+    - label: { fr: "Fréquence de mise à jour", en: "Update frequency" }
+      cells:
+        - fr: "Toutes les ~12 heures lors de l'évaluation des ressources"
+          en: "Every ~12 hours during resource assessment"
+        - fr: "À la discrétion de l'utilisateur ; quand l'attestation est créée ou mise à jour"
+          en: "At user discretion; when the attestation is created or updated"
+    - label: { fr: "Cas d'usage", en: "Use cases" }
+      cells:
+        - fr: "Configurations de ressources, paramètres Azure, niveaux d'accès, chiffrement"
+          en: "Resource configurations, Azure settings, access levels, encryption"
+        - fr: "Processus opérationnels, procédures de sécurité, tests de pénétration, contrôles non automatisables"
+          en: "Operational processes, security procedures, penetration testing, non-automatable controls"
+    - label: { fr: "Remédiation visible", en: "Remediation visible" }
+      cells:
+        - fr: "Oui, après la prochaine évaluation"
+          en: "Yes, after the next assessment"
+        - fr: "Oui, immédiatement après création de l'attestation"
+          en: "Yes, immediately after attestation creation"
+decisionRules:
+  - fr: "Si vous devez conformer un abonnement Azure aux normes PCI-DSS, HIPAA ou ISO 27001 → assigner ces standards au tableau de bord une fois qu'un plan payant de Defender for Cloud est activé."
+    en: "If you must comply with PCI-DSS, HIPAA or ISO 27001 standards on an Azure subscription → assign these standards to the dashboard once a Defender for Cloud paid plan is enabled."
+  - fr: "Si l'évaluation automatique d'un contrôle n'existe pas ou n'a pas de ressources pertinentes → le contrôle est grisé, attestez-le manuellement avec preuves."
+    en: "If automatic assessment of a control does not exist or has no relevant resources → the control is greyed out, attest it manually with evidence."
+  - fr: "Si vous ne voyez pas un standard assigné au tableau de bord → vérifiez qu'il y a des ressources pertinentes en étendue (Defender for Cloud n'affiche un standard que s'il peut l'évaluer)."
+    en: "If you don't see an assigned standard on the dashboard → verify that there are relevant resources in scope (Defender for Cloud displays a standard only if it can assess it)."
+  - fr: "Si vous devez garder l'historique de conformité au-delà de 12 heures pour audit → téléchargez des rapports PDF/CSV du tableau de bord ou configurez l'export continu vers Log Analytics / Event Hubs."
+    en: "If you must retain compliance history beyond 12 hours for audit → download PDF/CSV reports from the dashboard or configure continuous export to Log Analytics / Event Hubs."
+  - fr: "Si l'équipe audit doit voir les données de conformité mais ne doit pas modifier les standards → attribuez le rôle Reader ; ne pas attribuer Security Reader car il n'accorde pas l'accès."
+    en: "If the audit team must view compliance data but must not modify standards → assign the Reader role; don't assign Security Reader as it does not grant access."
+  - fr: "Si vous devez harmoniser la conformité sur tout un management group (subscriptions multiples) → assignez les standards au niveau du management group plutôt qu'à chaque subscription."
+    en: "If you must harmonize compliance across a management group (multiple subscriptions) → assign standards at the management group level rather than each subscription."
+  - fr: "Si l'on doit centraliser la conformité cloud et on-premises dans un seul endroit → intégrer Defender for Cloud avec Microsoft Purview Compliance Manager."
+    en: "If you must centralize cloud and on-premises compliance in one place → integrate Defender for Cloud with Microsoft Purview Compliance Manager."
+examTraps:
+  - fr: "Confondre Security Standards et Regulatory Compliance Standards : MCSB est un benchmark de sécurité (activé par défaut), tandis que PCI-DSS, HIPAA, ISO sont des standards réglementaires (ajoutés sur demande)."
+    en: "Mixing up Security Standards and Regulatory Compliance Standards: MCSB is a security benchmark (enabled by default), while PCI-DSS, HIPAA, ISO are regulatory standards (added on demand)."
+  - fr: "Croire que tous les standards couvrent tous les clouds : certains sont Azure seul (FedRAMP, HIPAA avec certaines conditions). Consulter la matrice de couverture."
+    en: "Assuming all standards cover all clouds: some are Azure-only (FedRAMP, HIPAA under certain conditions). Check the coverage matrix."
+  - fr: "Ne pas savoir que Security Reader n'accorde pas l'accès aux données de conformité : utiliser Reader à la place."
+    en: "Not knowing Security Reader does not grant access to compliance data: use Reader instead."
+  - fr: "Attendre une remédiation immédiate après avoir corrigé une ressource : les évaluations tournent environ toutes les 12 heures, pas en temps réel."
+    en: "Expecting immediate remediation after fixing a resource: assessments run approximately every 12 hours, not in real time."
+  - fr: "Penser que les standards assignés au management group s'appliquent automatiquement aux subscriptions : chaque étendue a son propre ensemble de standards assignés."
+    en: "Assuming standards assigned to a management group automatically apply to subscriptions: each scope has its own assigned set of standards."
+  - fr: "Confondre Standards (MCSB, PCI-DSS…) et Recommendations (actions spécifiques à prendre) : les standards contiennent les contrôles, les contrôles produisent les recommandations."
+    en: "Confusing Standards (MCSB, PCI-DSS…) with Recommendations (specific actions to take): standards contain controls, controls produce recommendations."
+  - fr: "Ignorer les contrôles grisés : ils indiquent pas d'évaluation automatique ; vous devez les gérer manuellement ou en chercher une ailleurs si elle existe."
+    en: "Ignoring greyed-out controls: they indicate no automatic assessment; you must manage them manually or source another assessment if one exists."
+  - fr: "Croire que Foundational CSPM reste gratuit et activé par défaut après le 27 octobre 2026 : à partir de cette date, il passe en opt-in pour les nouvelles subscriptions."
+    en: "Thinking Foundational CSPM stays free and enabled by default after October 27, 2026: starting that date, it moves to opt-in for new subscriptions."
+sources:
+  - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-regulatory-compliance-standards
+  - https://learn.microsoft.com/en-us/azure/defender-for-cloud/regulatory-compliance-dashboard
+  - https://learn.microsoft.com/en-us/azure/defender-for-cloud/assign-regulatory-compliance-standards
+  - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-regulatory-compliance
+  - https://learn.microsoft.com/en-us/azure/defender-for-cloud/security-policy-concept
+  - https://learn.microsoft.com/en-us/security/benchmark/azure/introduction
+  - https://learn.microsoft.com/en-us/microsoft-365/compliance/compliance-manager
+  - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-cloud-security-posture-management
+  - https://learn.microsoft.com/en-us/azure/defender-for-cloud/foundational-cspm-opt-in
+  - https://learn.microsoft.com/en-us/azure/defender-for-cloud/permissions
+status: verified
+verifiedAt: 2026-09-27

@@ -1,0 +1,94 @@
+lessonId: ccarf-d1-workflow-enforcement
+cards:
+  - id: def-programmatic-enforcement
+    kind: definition
+    front:
+      en: What is programmatic enforcement of a workflow step, as opposed to prompt-based guidance?
+      fr: Qu'est-ce que l'application programmatique d'une étape de workflow, par opposition à une consigne dans le prompt ?
+    back:
+      en: "Application code (for example a PreToolUse hook) that inspects a tool request and can deterministically block it, independent of whether the model chose to follow a written instruction."
+      fr: "Du code applicatif (par exemple un hook PreToolUse) qui inspecte une requête d'outil et peut la bloquer de façon déterministe, indépendamment du fait que le modèle ait choisi de suivre une consigne écrite."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+  - id: def-pretooluse-hook
+    kind: definition
+    front:
+      en: What does a PreToolUse hook do?
+      fr: Que fait un hook PreToolUse ?
+    back:
+      en: 'An Agent SDK callback that fires before a matched tool call executes and returns a decision in hookSpecificOutput.permissionDecision ("allow", "deny", "ask" or "defer"), optionally with an updatedInput that rewrites the call before it runs.'
+      fr: 'Un callback de l''Agent SDK qui se déclenche avant l''exécution d''un appel d''outil correspondant et renvoie une décision dans hookSpecificOutput.permissionDecision ("allow", "deny", "ask" ou "defer"), éventuellement avec un updatedInput qui réécrit l''appel avant son exécution.'
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+  - id: fact-hooks-run-first
+    kind: fact
+    front:
+      en: In the SDK's permission evaluation order, when do hooks run relative to deny rules, the permission mode, and allow rules?
+      fr: Dans l'ordre d'évaluation des permissions du SDK, quand les hooks s'exécutent-ils par rapport aux règles deny, au mode de permission et aux règles allow ?
+    back:
+      en: "First: before deny rules, ask rules, the permission mode, and allow rules. A hook's deny still blocks the call even in bypassPermissions mode."
+      fr: "En premier : avant les règles deny, les règles ask, le mode de permission et les règles allow. Un deny de hook bloque quand même l'appel en mode bypassPermissions."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/permissions
+  - id: fact-deny-priority
+    kind: fact
+    front:
+      en: When multiple hooks fire on the same event, which decision wins if any one of them returns deny?
+      fr: Quand plusieurs hooks se déclenchent sur le même événement, quelle décision l'emporte si l'un d'eux renvoie deny ?
+    back:
+      en: "Deny always wins: if any hook returns deny, the operation is blocked regardless of what the other hooks return."
+      fr: "Le deny l'emporte toujours : si l'un des hooks renvoie deny, l'opération est bloquée quel que soit ce que renvoient les autres hooks."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+  - id: fact-parallel-tool-calls
+    kind: fact
+    front:
+      en: By default, can Claude request several tool_use blocks in a single turn, and who decides whether the app executes them concurrently?
+      fr: Par défaut, Claude peut-il demander plusieurs blocs tool_use dans un même tour, et qui décide si l'application les exécute en parallèle ?
+    back:
+      en: "Yes, by default. The application decides the execution strategy (concurrent or sequential) and must return one tool_result per tool_use, all together, in the next user message."
+      fr: "Oui, par défaut. C'est l'application qui décide de la stratégie d'exécution (parallèle ou séquentielle) et qui doit renvoyer un tool_result par tool_use, tous regroupés, dans le message user suivant."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use
+  - id: trap-prompt-alone
+    kind: trap
+    front:
+      en: Is a CLAUDE.md rule like "always verify identity before refunding" enough to guarantee that order is respected?
+      fr: Une règle CLAUDE.md comme « toujours vérifier l'identité avant de rembourser » suffit-elle à garantir que cet ordre est respecté ?
+    back:
+      en: "No. It is read by the model and usually followed, but nothing in the runtime checks it: it carries a non-zero failure rate, which is unacceptable for a safety- or compliance-critical step like identity verification before a financial operation."
+      fr: "Non. Elle est lue par le modèle et généralement suivie, mais rien dans le runtime ne la vérifie : elle conserve un taux d'échec non nul, inacceptable pour une étape critique pour la sécurité ou la conformité comme la vérification d'identité avant une opération financière."
+    sources:
+      - https://code.claude.com/docs/en/hooks-guide
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+  - id: trap-bypass-mode
+    kind: trap
+    front:
+      en: Does bypassPermissions mode defeat a PreToolUse hook that denies a prerequisite-gated tool call?
+      fr: Le mode bypassPermissions neutralise-t-il un hook PreToolUse qui refuse un appel d'outil verrouillé par un prérequis ?
+    back:
+      en: "No. Hooks are evaluated before the permission-mode step, so a hook's deny still blocks the call even in bypassPermissions mode."
+      fr: "Non. Les hooks sont évalués avant l'étape du mode de permission, si bien qu'un deny de hook bloque quand même l'appel en mode bypassPermissions."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/permissions
+  - id: trap-handoff-is-api
+    kind: trap
+    front:
+      en: Is the "structured handoff summary" (customer ID, root cause, refund amount, recommended action) a field defined by the Agent SDK or the Messages API?
+      fr: Le « résumé de transfert structuré » (identifiant client, cause racine, montant du remboursement, action recommandée) est-il un champ défini par l'Agent SDK ou l'API Messages ?
+    back:
+      en: "No. It is a design pattern the exam guide recommends for escalation; you implement it yourself, typically as the input schema of your own escalate_to_human tool."
+      fr: "Non. C'est un patron de conception recommandé par le guide d'examen pour l'escalade ; c'est vous qui l'implémentez, typiquement comme schéma d'entrée de votre propre outil escalate_to_human."
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: comparison-prompt-vs-hook
+    kind: comparison
+    front:
+      en: 'Prompt-only guidance vs a PreToolUse hook: what''s the key difference for enforcing "get_customer before process_refund"?'
+      fr: "Consigne dans le prompt ou hook PreToolUse : quelle est la différence clé pour imposer « get_customer avant process_refund » ?"
+    back:
+      en: "A prompt instruction is text the model reads and usually follows (non-zero failure rate); a PreToolUse hook is code that inspects the process_refund request and denies it deterministically whenever the prerequisite hasn't been met, regardless of what the model decided."
+      fr: "Une consigne dans le prompt est un texte que le modèle lit et suit généralement (taux d'échec non nul) ; un hook PreToolUse est du code qui inspecte la requête process_refund et la refuse de façon déterministe tant que le prérequis n'est pas rempli, indépendamment de ce que le modèle a décidé."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+      - https://code.claude.com/docs/en/agent-sdk/permissions

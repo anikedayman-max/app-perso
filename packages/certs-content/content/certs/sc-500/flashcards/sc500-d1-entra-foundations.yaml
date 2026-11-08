@@ -1,0 +1,116 @@
+lessonId: sc500-d1-entra-foundations
+cards:
+  - id: tenant-subscription
+    kind: definition
+    front:
+      en: How many Microsoft Entra tenants does an Azure subscription trust, and how many subscriptions can one tenant serve?
+      fr: Combien de tenants Microsoft Entra un abonnement Azure approuve-t-il, et combien d'abonnements un tenant peut-il servir ?
+    back:
+      en: Exactly one tenant per subscription; one tenant can be trusted by many subscriptions.
+      fr: Un seul tenant par abonnement ; un même tenant peut être approuvé par plusieurs abonnements.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/fundamentals/how-subscriptions-associated-directory
+  - id: app-vs-sp
+    kind: comparison
+    front:
+      en: Application object vs service principal?
+      fr: Objet application ou service principal ?
+    back:
+      en: The application object (App registrations) is the app's global template in its home tenant; the service principal (Enterprise applications) is its local instance in each tenant that uses it, and it holds the permissions there.
+      fr: L'objet application (App registrations) est le modèle global de l'application dans son tenant d'origine ; le service principal (Enterprise applications) en est l'instance locale dans chaque tenant qui l'utilise, et c'est lui qui porte les permissions.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/app-objects-and-service-principals
+  - id: managed-identity-types
+    kind: comparison
+    front:
+      en: System-assigned vs user-assigned managed identity?
+      fr: Managed identity attribuée par le système ou par l'utilisateur ?
+    back:
+      en: "System-assigned: tied to one resource and deleted with it. User-assigned: a standalone Azure resource that several resources can share, deleted explicitly. Both are service principals with no credential to manage."
+      fr: "Attribuée par le système : liée à une seule ressource et supprimée avec elle. Attribuée par l'utilisateur : ressource Azure autonome, partageable entre plusieurs ressources, supprimée explicitement. Ce sont des service principals sans identifiant à gérer."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview
+  - id: two-role-systems
+    kind: fact
+    front:
+      en: What access does a Microsoft Entra role assignment give on Azure resources?
+      fr: Quel accès une attribution de rôle Microsoft Entra donne-t-elle sur les ressources Azure ?
+    back:
+      en: "None. Microsoft Entra roles and Azure roles are separate systems: neither grants anything in the other, and their permissions can't be combined in one custom role."
+      fr: "Aucun. Les rôles Microsoft Entra et les rôles Azure sont deux systèmes séparés : aucun ne donne d'accès dans l'autre, et leurs permissions ne se combinent pas dans un même rôle personnalisé."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/role-based-access-control/rbac-and-directory-admin-roles
+      - https://learn.microsoft.com/en-us/azure/role-based-access-control/elevate-access-global-admin
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/custom-overview
+  - id: role-scopes
+    kind: fact
+    front:
+      en: What are the possible scopes of Microsoft Entra roles and of Azure roles?
+      fr: Quelles sont les étendues possibles des rôles Microsoft Entra et des rôles Azure ?
+    back:
+      en: "Microsoft Entra roles: tenant, administrative unit or a single object. Azure roles: management group, subscription, resource group or resource."
+      fr: "Rôles Microsoft Entra : tenant, unité administrative ou un seul objet. Rôles Azure : management group, abonnement, groupe de ressources ou ressource."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/role-based-access-control/rbac-and-directory-admin-roles
+  - id: ga-azure-access
+    kind: trap
+    front:
+      en: Does a Global Administrator have access to Azure resources by default? How do they get it?
+      fr: Un Global Administrator a-t-il accès aux ressources Azure par défaut ? Comment l'obtient-il ?
+    back:
+      en: No. Turning on Access management for Azure resources grants User Access Administrator at root scope (/) over all subscriptions and management groups. It is a per-user setting and should be turned off afterwards.
+      fr: Non. Activer Access management for Azure resources accorde User Access Administrator à l'étendue racine (/) sur tous les abonnements et management groups. Le réglage est propre à l'utilisateur et doit être désactivé ensuite.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/role-based-access-control/elevate-access-global-admin
+  - id: license-map
+    kind: fact
+    front:
+      en: Which license does Conditional Access, custom Entra roles, risk-based Conditional Access and PIM each need?
+      fr: Quelle licence faut-il pour Conditional Access, les rôles Entra personnalisés, Conditional Access basé sur le risque et PIM ?
+    back:
+      en: "Conditional Access, custom Microsoft Entra roles and role-assignable groups: P1. Risk-based Conditional Access (ID Protection): P2. PIM: P2 or Microsoft Entra ID Governance. Managed identities: no license."
+      fr: "Conditional Access, rôles Microsoft Entra personnalisés et groupes assignables à un rôle : P1. Conditional Access basé sur le risque (ID Protection) : P2. PIM : P2 ou Microsoft Entra ID Governance. Managed identities : aucune licence."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/fundamentals/licensing
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/groups-concept
+  - id: log-retention
+    kind: fact
+    front:
+      en: How long are Microsoft Entra sign-in and audit logs kept, and how do you keep them longer?
+      fr: Combien de temps les journaux de connexion et d'audit Microsoft Entra sont-ils conservés, et comment les garder plus longtemps ?
+    back:
+      en: 7 days on Free, 30 days on P1/P2. Diagnostic settings (at least Security Administrator) send them to Log Analytics, an event hub or a storage account.
+      fr: 7 jours en Free, 30 jours en P1/P2. Les diagnostic settings (au moins Security Administrator) les envoient vers Log Analytics, un event hub ou un compte de stockage.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention
+      - https://learn.microsoft.com/en-us/entra/identity/monitoring-health/howto-configure-diagnostic-settings
+  - id: least-privilege
+    kind: fact
+    front:
+      en: What three dimensions make up least privilege, and what does Microsoft recommend for Global Administrators?
+      fr: Quelles trois dimensions composent le moindre privilège, et que recommande Microsoft pour les Global Administrators ?
+    back:
+      en: Permissions, scope and duration. Fewer than five Global Administrators, fewer than ten privileged role assignments, and two cloud-only emergency access accounts.
+      fr: Permissions, étendue et durée. Moins de cinq Global Administrators, moins de dix attributions de rôles privilégiés, et deux comptes d'accès d'urgence cloud-only.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices
+  - id: b2b-guest
+    kind: definition
+    front:
+      en: What is a B2B collaboration guest in Microsoft Entra ID?
+      fr: Qu'est-ce qu'un invité de collaboration B2B dans Microsoft Entra ID ?
+    back:
+      en: "A user object with UserType Guest (UPN containing #EXT#) that signs in with its home identity provider. UserType doesn't determine which directory roles the user can hold."
+      fr: "Un objet utilisateur de type Guest (UPN contenant #EXT#) qui se connecte avec son fournisseur d'identité d'origine. Le UserType ne détermine pas quels rôles d'annuaire il peut détenir."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/external-id/user-properties
+  - id: secdefaults-vs-ca
+    kind: comparison
+    front:
+      en: Security defaults vs Conditional Access?
+      fr: Security defaults ou Conditional Access ?
+    back:
+      en: "Security defaults: free, all-or-nothing baseline. Conditional Access: customizable if-then policies, needs at least P1, and security defaults must be disabled when moving to it."
+      fr: "Security defaults : base gratuite, tout-ou-rien. Conditional Access : stratégies si-alors personnalisables, exige au moins P1, et les security defaults doivent être désactivés lors du passage."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults

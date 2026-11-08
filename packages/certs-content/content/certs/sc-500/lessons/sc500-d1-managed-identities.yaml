@@ -1,0 +1,449 @@
+id: sc500-d1-managed-identities
+certId: sc-500
+kind: skill
+skillIds: [D1.1.6]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-entra-foundations]
+title:
+  fr: "Managed identities : activation, autorisation sur Key Vault, Storage et SQL, obtention de jeton"
+  en: "Managed identities: enabling, authorizing on Key Vault, Storage and SQL, getting a token"
+tldr:
+  fr:
+    - "Activer une managed identity ne donne aucun droit : il faut ensuite l'autoriser sur chaque cible (Azure RBAC pour Key Vault et Storage, utilisateur de base de données pour Azure SQL)."
+    - "Le code demande son jeton à Azure Instance Metadata Service (IMDS, 169.254.169.254) avec l'en-tête Metadata: true ; avec plusieurs user-assigned identities, il doit préciser laquelle (client_id, object_id ou msi_res_id)."
+    - "Qui peut faire quoi est aussi régi par Azure RBAC : droit d'écriture sur la ressource, action assign sur l'identité (incluse dans Managed Identity Operator) pour attribuer une user-assigned identity, Managed Identity Contributor pour la créer ou la supprimer."
+    - "Les jetons sont mis en cache environ 24 heures par URI de ressource et ne peuvent pas être renouvelés de force : un changement de groupe ou de rôle d'application peut mettre plusieurs heures à agir."
+    - "Pour qu'une application Microsoft Entra n'ait aucun secret, la managed identity (user-assigned) sert de federated identity credential ; les assignment restrictions des user-assigned identities sont en préversion."
+  en:
+    - "Enabling a managed identity grants no access: you must then authorize it on each target (Azure RBAC for Key Vault and Storage, a database user for Azure SQL)."
+    - "Code gets its token from the Azure Instance Metadata Service (IMDS, 169.254.169.254) with the Metadata: true header; with several user-assigned identities it must say which one (client_id, object_id or msi_res_id)."
+    - "Who can do what is also governed by Azure RBAC: write access on the resource, the assign action on the identity (included in Managed Identity Operator) to assign a user-assigned identity, Managed Identity Contributor to create or delete one."
+    - "Tokens are cached for about 24 hours per resource URI and cannot be force-refreshed: a group or app role change can take several hours to take effect."
+    - "To keep a Microsoft Entra application secret-free, the (user-assigned) managed identity acts as a federated identity credential; assignment restrictions on user-assigned identities are in preview."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: "De l'activation à l'accès : l'identité est créée et rattachée à la ressource, autorisée sur la cible, puis le code obtient un jeton auprès de IMDS et l'envoie à la cible, qui décide."
+    en: "From enabling to access: the identity is created and attached to the resource, authorized on the target, then the code gets a token from IMDS and sends it to the target, which decides."
+  recall: true
+  nodes:
+    - id: enable
+      label: { fr: "Activer l'identité", en: "Enable identity" }
+      shape: stadium
+      detail:
+        fr: "Sur la ressource source (VM, App Service…), on active la system-assigned identity ou on attribue une user-assigned identity. Azure Resource Manager crée le service principal dans Microsoft Entra ID (à l'activation pour une system-assigned, à la création de l'identité pour une user-assigned)."
+        en: "On the source resource (VM, App Service…), you turn on the system-assigned identity or assign a user-assigned one. Azure Resource Manager creates the service principal in Microsoft Entra ID (at enable time for a system-assigned identity, at creation of the identity for a user-assigned one)."
+    - id: grant
+      label: { fr: "Autoriser sur la cible", en: "Authorize on target" }
+      shape: box
+      detail:
+        fr: "Étape distincte de l'activation : rôle Azure RBAC sur Key Vault ou Storage, utilisateur de base de données pour Azure SQL. L'activation seule ne donne aucun droit sur les ressources cibles."
+        en: "A separate step from enabling: an Azure RBAC role on Key Vault or Storage, a database user for Azure SQL. Enabling alone grants no access to target resources."
+    - id: request
+      label: { fr: "Le code demande un jeton", en: "Code requests a token" }
+      shape: box
+      detail:
+        fr: "Requête vers IMDS (http://169.254.169.254/metadata/identity/oauth2/token) avec api-version 2018-02-01 ou plus, resource (App ID URI de la cible) et l'en-tête Metadata: true. La bibliothèque Azure.Identity ou MSAL fait cela à la place du code."
+        en: "A request to IMDS (http://169.254.169.254/metadata/identity/oauth2/token) with api-version 2018-02-01 or later, resource (the target's App ID URI) and the Metadata: true header. The Azure.Identity library or MSAL can do this for the code."
+    - id: issue
+      label: { fr: "Entra ID émet le JWT", en: "Entra ID issues the JWT" }
+      shape: box
+      detail:
+        fr: "Microsoft Entra ID renvoie un jeton d'accès JWT de type Bearer, sans refresh token. Azure le met en cache par URI de ressource pendant environ 24 heures."
+        en: "Microsoft Entra ID returns a Bearer JWT access token, with no refresh token. Azure caches it per resource URI for about 24 hours."
+    - id: call
+      label: { fr: "Appel de la cible", en: "Call the target" }
+      shape: box
+      detail:
+        fr: "Le code envoie le jeton dans l'en-tête Authorization à un service qui accepte l'authentification Microsoft Entra (Key Vault, Storage, Azure SQL…)."
+        en: "The code sends the token in the Authorization header to a service that supports Microsoft Entra authentication (Key Vault, Storage, Azure SQL…)."
+    - id: check
+      label: { fr: "Droit accordé ?", en: "Access granted?" }
+      shape: decision
+      detail:
+        fr: "La cible évalue son propre modèle d'autorisation : Azure RBAC pour Key Vault et Storage, principaux de la base pour Azure SQL."
+        en: "The target evaluates its own authorization model: Azure RBAC for Key Vault and Storage, database principals for Azure SQL."
+    - id: allowed
+      label: { fr: "Accès accordé", en: "Access granted" }
+      shape: round
+      detail:
+        fr: "Le code lit le secret, le blob ou les données SQL sans qu'aucun mot de passe, clé d'accès ou certificat ne soit géré."
+        en: "The code reads the secret, blob or SQL data without any password, access key or certificate to manage."
+    - id: denied
+      label: { fr: "Accès refusé", en: "Access denied" }
+      shape: round
+      detail:
+        fr: "L'identité s'authentifie mais n'est pas autorisée : rôle manquant, mauvaise étendue, rôle de plan de contrôle au lieu d'un rôle de données, ou utilisateur SQL non créé."
+        en: "The identity authenticates but is not authorized: missing role, wrong scope, a control plane role instead of a data role, or no SQL user created."
+  edges:
+    - { from: enable, to: grant }
+    - { from: grant, to: request }
+    - { from: request, to: issue, label: { fr: "IMDS", en: "IMDS" } }
+    - { from: issue, to: call, label: { fr: "jeton Bearer", en: "Bearer token" } }
+    - { from: call, to: check }
+    - { from: check, to: allowed, label: { fr: "oui", en: "yes" } }
+    - { from: check, to: denied, label: { fr: "non", en: "no" } }
+  recap:
+    - title:
+        fr: Activer
+        en: Enable
+      nodeIds:
+        - enable
+    - title:
+        fr: Autoriser
+        en: Authorize
+      nodeIds:
+        - grant
+    - title:
+        fr: Obtenir un jeton
+        en: Get a token
+      nodeIds:
+        - request
+        - issue
+    - title:
+        fr: Appeler la cible
+        en: Call the target
+      nodeIds:
+        - call
+        - check
+    - title:
+        fr: Accorder ou refuser
+        en: Allow or deny
+      nodeIds:
+        - allowed
+        - denied
+concepts:
+  - fr: >-
+      La configuration commence sur la ressource source. Une system-assigned identity s'active pour
+      une seule ressource ; une user-assigned identity se crée comme ressource autonome, puis
+      s'attribue à une ou plusieurs ressources, et une ressource peut porter les deux types à la
+      fois. Dans le portail Azure, cela se fait sur la page Identity de la ressource ; en Azure CLI,
+      par exemple avec az vm identity assign ou az webapp identity assign. Les droits nécessaires
+      relèvent eux aussi d'Azure RBAC : écriture sur la ressource, action assign sur l'identité
+      (incluse dans Managed Identity Operator) pour attribuer une user-assigned identity, Managed
+      Identity Contributor pour la créer ou la supprimer.
+    en: >-
+      Configuration starts on the source resource. A system-assigned identity is turned on for one
+      resource only; a user-assigned identity is created as a standalone resource, then assigned to
+      one or more resources, and a resource can carry both types at once. In the Azure portal this
+      is the resource's Identity page; in Azure CLI, for example, az vm identity assign or az webapp
+      identity assign. The rights needed are themselves governed by Azure RBAC: write access on the
+      resource, the assign action on the identity (included in Managed Identity Operator) to assign
+      a user-assigned identity, Managed Identity Contributor to create or delete one.
+  - fr: >-
+      Les identifiants de l'identité n'arrivent jamais dans le code. Sur une VM, le code interroge
+      Azure Instance Metadata Service (IMDS), joignable uniquement depuis la VM, en fournissant la
+      ressource visée (l'App ID URI de la cible, qui devient la revendication aud), une api-version
+      2018-02-01 ou plus et l'en-tête Metadata: true, mesure contre les attaques SSRF. Avec plusieurs
+      user-assigned identities, client_id, object_id ou msi_res_id désigne celle à utiliser. La
+      bibliothèque Azure.Identity est la voie recommandée ; la réponse ne contient aucun refresh
+      token.
+    en: >-
+      The identity's credentials never reach your code. On a VM, the code queries the Azure Instance
+      Metadata Service (IMDS), reachable only from inside the VM, and supplies the target resource
+      (the target's App ID URI, which becomes the aud claim), an api-version of 2018-02-01 or later
+      and the Metadata: true header, a mitigation against SSRF attacks. With several user-assigned
+      identities, client_id, object_id or msi_res_id picks the one to use. The Azure.Identity
+      library is the recommended route; the response contains no refresh token.
+  - fr: >-
+      Activer l'identité ne donne aucun droit : il faut l'autoriser sur chaque cible. L'accès aux
+      données d'un coffre Key Vault passe par Azure RBAC (les access policies sont l'ancien modèle) :
+      Key Vault Secrets User lit le contenu des secrets, alors que Key Vault Contributor gère
+      seulement le coffre, sans accès aux données. On attribue de préférence les rôles à l'étendue du
+      coffre. Pour les blobs, un rôle de données comme Storage Blob Data Reader s'attribue
+      explicitement (abonnement, groupe de ressources, compte de stockage ou conteneur) et peut
+      demander jusqu'à 10 minutes pour s'appliquer.
+    en: >-
+      Enabling the identity grants no access: you must authorize it on each target. Data access to a
+      Key Vault goes through Azure RBAC (access policies are the legacy model): Key Vault Secrets
+      User reads secret contents, whereas Key Vault Contributor only manages the vault, with no
+      data access. Roles are best assigned at the vault scope. For blobs, a data role such as
+      Storage Blob Data Reader must be assigned explicitly (subscription, resource group, storage
+      account or container) and can take up to 10 minutes to apply.
+  - fr: >-
+      Azure SQL fait exception : l'authentification Microsoft Entra pour Azure SQL ne s'intègre pas à
+      Azure RBAC. Il faut définir un administrateur Microsoft Entra sur le serveur (« Active Directory admin »
+      dans le portail), puis, connecté en tant que cet administrateur, créer dans la base un
+      utilisateur contenu avec CREATE USER [nom] FROM EXTERNAL PROVIDER, où le nom est le nom
+      d'affichage de l'identité (pour une system-assigned, celui de la ressource), et l'ajouter à un
+      rôle de base comme db_datareader. SQL Server Contributor et SQL DB Contributor ne couvrent que
+      les opérations de gestion.
+    en: >-
+      Azure SQL is the exception: Microsoft Entra authentication for Azure SQL does not integrate
+      with Azure RBAC. You set a Microsoft Entra admin on the server ("Active Directory admin" in
+      the portal), then, connected as that admin, create a contained database user with
+      CREATE USER [name] FROM EXTERNAL PROVIDER, where the name is the identity's display name (for a
+      system-assigned identity, the resource's name), and add it to a database role such as
+      db_datareader. SQL Server Contributor and SQL DB Contributor only cover management operations.
+  - fr: >-
+      Comportements que l'examen aime. Azure met les jetons en cache par URI de ressource pendant
+      environ 24 heures, sans renouvellement forcé possible : un changement d'appartenance à un
+      groupe ou à un rôle d'application peut prendre plusieurs heures ; Microsoft recommande donc
+      d'appliquer les permissions directement à une user-assigned identity pour un effet rapide. La frontière de sécurité est la
+      ressource : tout code qui s'y exécute peut demander les jetons. Supprimer une identité ne
+      supprime pas ses attributions de rôle. Pour une application Microsoft Entra sans secret,
+      la managed identity sert de federated identity credential.
+    en: >-
+      Behaviours the exam likes. Azure caches tokens per resource URI for about 24 hours, with no
+      way to force a refresh: a change in group or app role membership can take several hours, so
+      Microsoft recommends applying permissions directly to a user-assigned identity for a fast
+      effect. The security
+      boundary is the resource: any code running on it can request the tokens. Deleting an identity
+      does not delete its role assignments. For a secret-free Microsoft Entra application, the
+      managed identity acts as a federated identity credential.
+keyPoints:
+  - id: kp-enable-permissions
+    fr: >-
+      Activer une system-assigned identity exige un droit d'écriture sur la ressource (par exemple
+      Microsoft.Compute/virtualMachines/write, inclus dans Virtual Machine Contributor). Attribuer
+      une user-assigned identity exige en plus l'action assign sur l'identité (incluse dans Managed
+      Identity Operator) ; la créer ou
+      la supprimer exige Managed Identity Contributor ; attribuer des rôles à une identité exige Owner
+      ou User Access Administrator sur la cible. Aucun rôle d'annuaire Microsoft Entra n'est requis
+      pour activer ou attribuer.
+    en: >-
+      Turning on a system-assigned identity needs write permission on the resource (for example
+      Microsoft.Compute/virtualMachines/write, included in Virtual Machine Contributor). Assigning a
+      user-assigned identity additionally needs the assign action on the identity (included in
+      Managed Identity Operator); creating or deleting one needs Managed Identity Contributor; granting roles to an identity needs Owner or
+      User Access Administrator on the target. No Microsoft Entra directory role is required to
+      enable or assign.
+    examWeight: high
+  - id: kp-imds-request
+    fr: >-
+      Jeton depuis une VM : GET http://169.254.169.254/metadata/identity/oauth2/token avec
+      api-version 2018-02-01 ou plus, resource (App ID URI de la cible, repris dans la revendication
+      aud) et l'en-tête Metadata: true en minuscules, protection contre les attaques SSRF. La réponse
+      est un jeton Bearer ; le champ refresh_token n'est pas utilisé.
+    en: >-
+      Token from a VM: GET http://169.254.169.254/metadata/identity/oauth2/token with api-version
+      2018-02-01 or later, resource (the target's App ID URI, reflected in the aud claim) and the
+      Metadata: true header in lower case, a protection against SSRF attacks. The response is a
+      Bearer token; the refresh_token field is not used.
+    examWeight: high
+  - id: kp-default-identity
+    fr: >-
+      Sans identité précisée, IMDS utilise la system-assigned identity si elle est activée ; sinon,
+      s'il n'existe qu'une seule user-assigned identity, celle-ci. Dès qu'une seconde user-assigned
+      identity est attribuée, les requêtes sans client_id, object_id ou msi_res_id échouent
+      (Multiple user assigned identities exist…). Microsoft recommande de toujours préciser l'identité.
+    en: >-
+      With no identity specified, IMDS uses the system-assigned identity if enabled; otherwise, if
+      only one user-assigned identity exists, that one. As soon as a second user-assigned identity is
+      attached, requests without client_id, object_id or msi_res_id fail (Multiple user assigned
+      identities exist…). Microsoft recommends always naming the identity.
+    examWeight: high
+  - id: kp-security-boundary
+    fr: >-
+      La frontière de sécurité d'une managed identity est la ressource à laquelle elle est rattachée :
+      tout code qui s'exécute sur la VM peut demander les jetons de toutes ses identités. Attribuer
+      une identité à une ressource met ses permissions à la disposition de quiconque peut y exécuter
+      du code ou attribuer l'identité à une autre ressource.
+    en: >-
+      A managed identity's security boundary is the resource it is attached to: any code running on
+      the VM can request tokens for every identity attached to it. Assigning an identity to a
+      resource makes its permissions available to anyone who can run code there or who can assign the
+      identity to another resource.
+    examWeight: high
+  - id: kp-keyvault-rbac
+    fr: >-
+      Key Vault distingue plan de contrôle (Azure RBAC) et plan de données (Azure RBAC ou access
+      policy, ancien modèle). Key Vault Secrets User lit le contenu des secrets ; Key Vault Reader ne
+      lit que les métadonnées ; Key Vault Contributor ne gère que le coffre, sans accès aux données.
+      Passer un coffre au modèle Azure RBAC invalide toutes ses access policies. Depuis l'API 2026-02-01, Azure RBAC est le modèle par défaut des nouveaux coffres.
+    en: >-
+      Key Vault separates the control plane (Azure RBAC) from the data plane (Azure RBAC or access
+      policy, the legacy model). Key Vault Secrets User reads secret contents; Key Vault Reader reads
+      metadata only; Key Vault Contributor only manages the vault, with no data access. Switching a
+      vault to the Azure RBAC model invalidates all its access policies. Starting with API version 2026-02-01, Azure RBAC is the default model for new vaults.
+    examWeight: high
+  - id: kp-storage-data-role
+    fr: >-
+      Les droits d'accès aux données Storage ne sont pas donnés automatiquement : il faut attribuer
+      un rôle de données (Storage Blob Data Reader ou Storage Blob Data Contributor) à l'identité, à
+      l'étendue abonnement, groupe de ressources, compte de stockage ou conteneur. La prise en compte
+      peut demander jusqu'à 10 minutes.
+    en: >-
+      Data access to Storage is not given automatically: assign a data role (Storage Blob Data Reader
+      or Storage Blob Data Contributor) to the identity at subscription, resource group, storage
+      account or container scope. It can take up to 10 minutes to take effect.
+    examWeight: medium
+  - id: kp-sql-contained-user
+    fr: >-
+      Azure SQL : l'authentification Microsoft Entra ne s'intègre pas à Azure RBAC. Créer dans la base
+      un utilisateur contenu avec CREATE USER [nom] FROM EXTERNAL PROVIDER (nom d'affichage de
+      l'identité, unique dans Microsoft Entra ID), puis lui donner des rôles de base. La chaîne de
+      connexion utilise Authentication=Active Directory Managed Identity. Retirer l'administrateur
+      Microsoft Entra du serveur désactive toutes les connexions Microsoft Entra, même celles des
+      utilisateurs existants.
+    en: >-
+      Azure SQL: Microsoft Entra authentication does not integrate with Azure RBAC. Create a contained
+      database user with CREATE USER [name] FROM EXTERNAL PROVIDER (the identity's display name,
+      unique in Microsoft Entra ID), then give it database roles. The connection string uses
+      Authentication=Active Directory Managed Identity. Removing the server's Microsoft Entra admin
+      disables all Microsoft Entra connections, even for existing users.
+    examWeight: high
+  - id: kp-token-cache
+    fr: >-
+      Azure met en cache les jetons des managed identities par URI de ressource pendant environ 24
+      heures, et on ne peut pas forcer leur renouvellement. Un changement d'appartenance à un groupe
+      ou à un rôle d'application peut donc mettre plusieurs heures à agir. Pour un effet rapide,
+      regrouper les ressources derrière une user-assigned identity dotée de permissions directes.
+    en: >-
+      Azure caches managed identity tokens per resource URI for about 24 hours, and a refresh cannot
+      be forced. A group or app role membership change can therefore take several hours to take
+      effect. For a fast effect, group resources behind a user-assigned identity that has permissions
+      applied directly.
+    examWeight: high
+  - id: kp-fic
+    fr: >-
+      Une managed identity peut servir de federated identity credential sur une application Microsoft
+      Entra, voie recommandée pour se passer de secret. Seules les user-assigned identities sont
+      utilisables. issuer = https://login.microsoftonline.com/{tenant}/v2.0, subject = Object
+      (principal) ID de l'identité (sensible à la casse, sans caractère générique), audience =
+      api://AzureADTokenExchange dans le cloud global. Maximum 20 federated identity credentials par
+      application.
+    en: >-
+      A managed identity can act as a federated identity credential on a Microsoft Entra application,
+      the recommended way to go secret-free. Only user-assigned identities can be used. issuer =
+      https://login.microsoftonline.com/{tenant}/v2.0, subject = the identity's Object (principal) ID
+      (case-sensitive, no wildcard), audience = api://AzureADTokenExchange in the global cloud. Maximum
+      20 federated identity credentials per application.
+    examWeight: high
+  - id: kp-assignment-restriction
+    fr: >-
+      Préversion : l'assignment restriction d'une user-assigned identity limite les fournisseurs de
+      ressources (par exemple Microsoft.Storage) auxquels elle peut être attribuée. Elle porte sur la
+      ressource source, pas sur la cible. Par défaut, elle est vide : aucune limite. En Azure CLI ou
+      IaC, on indique l'espace de noms seul (Microsoft.Storage, pas Microsoft.Storage/*).
+    en: >-
+      Preview: assignment restriction on a user-assigned identity limits the resource providers (for
+      example Microsoft.Storage) it can be assigned to. It applies to the source resource, not the
+      target. By default it is empty: no limit. In Azure CLI or IaC, give the namespace alone
+      (Microsoft.Storage, not Microsoft.Storage/*).
+    examWeight: low
+comparison:
+  title:
+    fr: "Autoriser une managed identity selon la cible"
+    en: "Authorizing a managed identity, by target"
+  columns:
+    - "Key Vault"
+    - "Azure Storage (blobs)"
+    - "Azure SQL Database"
+  rows:
+    - label: { fr: "Mécanisme d'autorisation", en: "Authorization mechanism" }
+      cells:
+        - fr: "Azure RBAC sur le plan de données (l'access policy est l'ancien modèle)"
+          en: "Azure RBAC on the data plane (access policy is the legacy model)"
+        - fr: "Azure RBAC, rôles de données"
+          en: "Azure RBAC, data roles"
+        - fr: "Utilisateur de base de données ; pas d'intégration à Azure RBAC"
+          en: "Database user; no Azure RBAC integration"
+    - label: { fr: "Ce qu'on accorde", en: "What you grant" }
+      cells:
+        - fr: "Par exemple Key Vault Secrets User pour lire les secrets"
+          en: "For example Key Vault Secrets User to read secrets"
+        - fr: "Par exemple Storage Blob Data Reader"
+          en: "For example Storage Blob Data Reader"
+        - fr: "CREATE USER [nom] FROM EXTERNAL PROVIDER, puis un rôle de base comme db_datareader"
+          en: "CREATE USER [name] FROM EXTERNAL PROVIDER, then a database role such as db_datareader"
+    - label: { fr: "Étendue", en: "Scope" }
+      cells:
+        - fr: "De préférence le coffre ; secrets, clés ou certificats individuels seulement dans des cas limités"
+          en: "Preferably the vault; individual secrets, keys or certificates only in limited cases"
+        - fr: "Abonnement, groupe de ressources, compte de stockage ou conteneur"
+          en: "Subscription, resource group, storage account or container"
+        - fr: "La base de données"
+          en: "The database"
+    - label: { fr: "Piège", en: "Pitfall" }
+      cells:
+        - fr: "Key Vault Contributor ne donne aucun accès aux données"
+          en: "Key Vault Contributor gives no data access"
+        - fr: "Le rôle de données doit être attribué explicitement ; jusqu'à 10 minutes de délai"
+          en: "The data role must be assigned explicitly; up to 10 minutes delay"
+        - fr: "SQL Server Contributor et SQL DB Contributor ne couvrent que la gestion"
+          en: "SQL Server Contributor and SQL DB Contributor cover management only"
+decisionRules:
+  - fr: "Si plusieurs ressources (VM, App Service…) ont besoin du même accès → une user-assigned identity partagée, avec un seul jeu d'attributions de rôle."
+    en: "If several resources (VMs, App Service…) need the same access → one shared user-assigned identity, with a single set of role assignments."
+  - fr: "Si l'accès est nécessaire avant le déploiement de la ressource, si les ressources sont créées et supprimées vite, ou si la création d'identités passe par un processus d'approbation → user-assigned identity (préexistante)."
+    en: "If access is needed before the resource is deployed, if resources are created and deleted rapidly, or if identity creation goes through an approval process → a (pre-existing) user-assigned identity."
+  - fr: "Si les permissions doivent disparaître avec la ressource, ou si l'audit doit indiquer quelle ressource a agi (et non quelle identité) → system-assigned identity."
+    en: "If permissions must disappear with the resource, or if auditing must show which resource acted (rather than which identity) → system-assigned identity."
+  - fr: "Si un changement de permissions doit agir vite → attribuer les rôles directement à une user-assigned identity, pas via l'appartenance à un groupe ou à un rôle d'application (revendications du jeton, cache d'environ 24 h)."
+    en: "If a permission change must take effect quickly → assign roles directly to a user-assigned identity, not via group or app role membership (token claims, cache of about 24 h)."
+  - fr: "Si une application doit lire des secrets Key Vault (modèle Azure RBAC) avec le moindre privilège → Key Vault Secrets User, à l'étendue du coffre."
+    en: "If an application must read Key Vault secrets (Azure RBAC model) with least privilege → Key Vault Secrets User, at vault scope."
+  - fr: "Si la charge de travail doit lire des blobs → Storage Blob Data Reader sur le compte de stockage ou le conteneur, jamais un rôle de gestion."
+    en: "If the workload must read blobs → Storage Blob Data Reader on the storage account or container, never a management role."
+  - fr: "Si la cible est Azure SQL Database → utilisateur de base créé avec FROM EXTERNAL PROVIDER, pas un rôle Azure RBAC."
+    en: "If the target is Azure SQL Database → a database user created with FROM EXTERNAL PROVIDER, not an Azure RBAC role."
+  - fr: "Si un service cible n'accepte pas l'authentification Microsoft Entra → stocker ses identifiants dans Key Vault et les lire avec la managed identity."
+    en: "If a target service does not support Microsoft Entra authentication → store its credentials in Key Vault and read them with the managed identity."
+  - fr: "Si une application Microsoft Entra doit s'authentifier sans secret depuis une ressource Azure → federated identity credential qui fait confiance à une user-assigned identity."
+    en: "If a Microsoft Entra application must authenticate without a secret from an Azure resource → a federated identity credential that trusts a user-assigned identity."
+  - fr: "Si l'on veut empêcher la création de user-assigned identities → Azure Policy avec effet deny sur le type Microsoft.ManagedIdentity/userAssignedIdentities."
+    en: "If you want to block creation of user-assigned identities → Azure Policy with a deny effect on the Microsoft.ManagedIdentity/userAssignedIdentities type."
+examTraps:
+  - fr: "Croire que l'activation suffit : sans attribution de rôle (ou utilisateur de base pour SQL) sur la cible, l'identité existe mais n'a aucun droit sur ses ressources."
+    en: "Believing that enabling is enough: without a role assignment (or a database user for SQL) on the target, the identity exists but has no rights on its resources."
+  - fr: "Confondre plan de contrôle et plan de données : Key Vault Contributor, SQL Server Contributor et SQL DB Contributor gèrent la ressource mais ne lisent ni secrets ni données de base."
+    en: "Mixing up control plane and data plane: Key Vault Contributor, SQL Server Contributor and SQL DB Contributor manage the resource but read neither secrets nor database data."
+  - fr: "Ajouter la managed identity à un groupe Microsoft Entra qui a les droits : le groupe est une revendication du jeton, mis en cache environ 24 h et non renouvelable de force. Un accès qui « ne marche toujours pas » quelques heures après l'ajout n'est pas forcément un bogue."
+    en: "Adding the managed identity to a Microsoft Entra group that holds the rights: group membership is a token claim, cached for about 24 h and impossible to force-refresh. Access that still 'does not work' hours after adding is not necessarily a bug."
+  - fr: "Oublier client_id, object_id ou msi_res_id quand plusieurs user-assigned identities sont attribuées : IMDS répond par une erreur. Un cas piège : la VM n'en avait qu'une et tout marchait, puis une seconde est ajoutée et le code tombe en panne."
+    en: "Forgetting client_id, object_id or msi_res_id when several user-assigned identities are attached: IMDS returns an error. A classic trap: the VM had only one and everything worked, then a second one is added and the code breaks."
+  - fr: "Chercher l'application object d'une managed identity ou lui donner des permissions Microsoft Graph via une app registration : une managed identity n'a qu'un service principal, sans application object. Les permissions Microsoft Graph se donnent directement au service principal."
+    en: "Looking for a managed identity's application object or giving it Microsoft Graph permissions through an app registration: a managed identity has only a service principal, no application object. Microsoft Graph permissions are granted directly to the service principal."
+  - fr: "Supprimer l'identité et croire que tout est nettoyé : les attributions de rôle subsistent (affichées Identity not found, ObjectType Unknown) et comptent dans la limite d'attributions par abonnement ; les jetons déjà émis restent valables jusqu'à leur expiration, et Azure RBAC les accepte. Une user-assigned identity ne disparaît jamais seule."
+    en: "Deleting the identity and assuming everything is cleaned up: role assignments remain (shown as Identity not found, ObjectType Unknown) and count toward the per-subscription assignment limit; tokens already issued stay valid until they expire, and Azure RBAC accepts them. A user-assigned identity never disappears on its own."
+  - fr: "Compter sur une managed identity seule pour accéder à une ressource d'un autre tenant, ou croire qu'un déplacement d'abonnement vers un autre annuaire recrée les identités : les managed identities ne gèrent pas les scénarios inter-annuaires, et après un déplacement il faut les recréer et rattribuer les rôles (system-assigned : désactiver puis réactiver). Déplacer une user-assigned identity vers un autre groupe de ressources n'est pas pris en charge."
+    en: "Counting on a managed identity alone to reach a resource in another tenant, or believing a subscription move to another directory recreates identities: managed identities do not support cross-directory scenarios, and after a move you must re-create them and grant roles again (system-assigned: disable then re-enable). Moving a user-assigned identity to another resource group is not supported."
+  - fr: "Federated identity credential : une erreur d'issuer, de subject ou d'audience est acceptée à la création et n'apparaît qu'à l'échange de jeton. Le subject est l'Object (principal) ID, pas le client ID ; les caractères génériques sont refusés ; l'accès à un autre cloud échoue ; l'accès à des ressources d'un autre tenant est possible avec une application multi-tenant."
+    en: "Federated identity credential: a wrong issuer, subject or audience is accepted at creation and only fails at token exchange. The subject is the Object (principal) ID, not the client ID; wildcards are not supported; access to another cloud fails; access to resources in another tenant is possible with a multitenant app."
+  - fr: "Atteindre la limite d'objets du tenant : la création d'une managed identity est bloquée quand elle porterait l'usage des objets d'annuaire à 98 % du quota ; les identités existantes continuent d'obtenir des jetons."
+    en: "Hitting the tenant object limit: creating a managed identity is blocked when it would bring directory object usage to 98% of the quota; existing identities keep getting tokens."
+miniLab:
+  goal:
+    fr: "Activer la system-assigned identity d'une VM, lui donner la lecture des blobs d'un compte de stockage, puis demander un jeton pour Storage depuis la VM."
+    en: "Enable a VM's system-assigned identity, give it read access to a storage account's blobs, then request a token for Storage from the VM."
+  language: azcli
+  code: |
+    # 1. Enable the system-assigned identity and read its principalId
+    az vm identity assign --resource-group myResourceGroup --name myVM
+    spID=$(az vm show --resource-group myResourceGroup --name myVM --query identity.principalId --out tsv)
+
+    # 2. Authorize it on the target: a data role at storage-account scope
+    az role assignment create \
+        --role "Storage Blob Data Reader" \
+        --assignee-object-id "$spID" \
+        --assignee-principal-type ServicePrincipal \
+        --scope "/subscriptions/<subscription-id>/resourceGroups/<resource-group-name>/providers/Microsoft.Storage/storageAccounts/<storage-account-name>"
+
+    # 3. From inside the VM: request a token from IMDS (add &client_id=<id> with several user-assigned identities)
+    curl 'http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https%3A%2F%2Fstorage.azure.com%2F' -H Metadata:true
+  notes:
+    fr: "Les étapes 1 et 2 s'exécutent depuis un poste ou Cloud Shell, l'étape 3 uniquement depuis la VM. Les données du compte de stockage n'obéissent au nouveau rôle qu'après une propagation pouvant atteindre 10 minutes. --assignee-principal-type ServicePrincipal est recommandé par Microsoft quand on attribue un rôle à une identité toute neuve : sans lui, un délai de réplication peut faire échouer l'attribution."
+    en: "Steps 1 and 2 run from a workstation or Cloud Shell, step 3 only from inside the VM. Storage data access follows the new role only after propagation of up to 10 minutes. --assignee-principal-type ServicePrincipal is what Microsoft recommends when assigning a role to a brand-new identity: without it, a replication delay can make the assignment fail."
+sources:
+  - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview
+  - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-managed-identities-work-vm
+  - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-to-use-vm-token
+  - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-to-configure-managed-identities
+  - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identity-best-practice-recommendations
+  - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identities-faq
+  - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identities-assignment-restriction
+  - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/tutorial-windows-vm-access-nonaad
+  - https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-config-app-trust-managed-identity
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - https://learn.microsoft.com/en-us/azure/storage/blobs/assign-azure-role-data-access
+  - https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-cli
+  - https://learn.microsoft.com/en-us/azure/app-service/overview-managed-identity
+  - https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-overview
+  - https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-configure
+status: verified
+verifiedAt: 2026-09-27
+needsHumanReview: false
+previewFeature: true

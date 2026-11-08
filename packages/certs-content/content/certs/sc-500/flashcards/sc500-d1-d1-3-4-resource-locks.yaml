@@ -1,0 +1,112 @@
+lessonId: sc500-d1-d1-3-4-resource-locks
+cards:
+  - id: lock-definition
+    kind: definition
+    front:
+      en: What is an Azure resource lock and how does it relate to RBAC?
+      fr: Qu'est-ce qu'un verrou de ressource Azure, et quel est son rapport au RBAC ?
+    back:
+      en: "A resource lock is a management-level control on the control plane (management.azure.com) that prevents deletion or modification regardless of RBAC roles. Unlike RBAC, which grants permissions to identities, a lock restricts what anyone can do, including Owners."
+      fr: "Un verrou de ressource est un contrôle au niveau du plan de gestion (management.azure.com) qui prévient la suppression ou la modification indépendamment des rôles RBAC. Contrairement au RBAC qui accorde des permissions à une identité, un verrou redéfinit ce que tout le monde peut faire, y compris les Propriétaires."
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources
+  - id: lock-types
+    kind: comparison
+    front:
+      en: CanNotDelete vs ReadOnly locks?
+      fr: Verrous CanNotDelete ou ReadOnly ?
+    back:
+      en: "CanNotDelete allows authorized users to read and modify but forbids deletion. ReadOnly restricts to read-only access (equivalent to Reader role). ReadOnly on App Service blocks scaling; on storage account blocks container creation and key listing (POST ops)."
+      fr: "CanNotDelete autorise la lecture et modification par les utilisateurs autorisés, mais interdit la suppression. ReadOnly restreint à la lecture seulement (équivalent au rôle Lecteur). ReadOnly sur une App Service empêche le redimensionnement ; sur un compte de stockage empêche la création de conteneur et l'affichage des clés (opérations POST)."
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#lock-your-azure-resources-to-protect-your-infrastructure
+  - id: scope-levels
+    kind: fact
+    front:
+      en: At how many scope levels can locks be applied?
+      fr: À combien de niveaux de scope les verrous peuvent-ils s'appliquer ?
+    back:
+      en: "Three: individual resource, resource group (all members inherit), or subscription (all groups and resources inherit). Child resources inherit from parent; most restrictive lock in the chain wins. A CanNotDelete on a group blocks deletion of the entire group."
+      fr: "Trois : ressource individuelle, groupe de ressources (tous les membres héritent), ou abonnement (tous les groupes et ressources héritent). Les enfants héritent du parent ; le verrou le plus restrictif de la chaîne s'applique. Un CanNotDelete sur un groupe empêche la suppression du groupe entier."
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#lock-inheritance
+  - id: lock-inheritance
+    kind: trap
+    front:
+      en: What happens to locks when new resources are created in a locked group?
+      fr: Que se passe-t-il quand on crée de nouvelles ressources dans un groupe verrouillé ?
+    back:
+      en: "Child resources automatically inherit the parent lock, even if created after the lock. A CanNotDelete on a child resource prevents deletion of the parent group. If a lock exists on a group and you try to delete the group, the entire operation blocks."
+      fr: "Les ressources enfants héritent automatiquement du verrou parent, même si elles sont créées après. Un CanNotDelete sur une enfant empêche la suppression du groupe parent. Si un verrou existe sur un groupe et qu'on tente de supprimer le groupe, l'opération entière est bloquée."
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#lock-inheritance
+  - id: who-can-create
+    kind: fact
+    front:
+      en: Which Azure roles can create or delete resource locks?
+      fr: Quels rôles Azure peuvent créer ou supprimer des verrous de ressource ?
+    back:
+      en: "Only Owner and User Access Administrator roles have the Microsoft.Authorization/locks/* permission. Some specialized security roles (e.g., Microsoft Defender Security Admin) also inherit this permission. You cannot create locks on management groups."
+      fr: "Seuls les rôles Owner et User Access Administrator ont la permission Microsoft.Authorization/locks/*. Certains rôles de sécurité spécialisés (par ex., Microsoft Defender Security Admin) héritent aussi de cette permission. On ne peut pas créer de verrous sur les groupes d'administration."
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#who-can-create-or-delete-locks
+  - id: control-vs-data-plane
+    kind: trap
+    front:
+      en: Does a ReadOnly lock on a SQL database prevent data modifications (INSERT, UPDATE, DELETE)?
+      fr: Un verrou ReadOnly sur une base de données SQL empêche-t-il les modifications de données (INSERT, UPDATE, DELETE) ?
+    back:
+      en: "No. Locks apply only to control plane operations (management.azure.com). Data modifications are data plane operations (T-SQL sent directly to the database) and are not blocked. A ReadOnly lock blocks structural changes (schema, server properties) but not data DML."
+      fr: "Non. Les verrous s'appliquent uniquement aux opérations du plan de contrôle (management.azure.com). Les modifications de données sont des opérations du plan de données (T-SQL envoyé directement à la base) et ne sont pas bloquées. Un verrou ReadOnly bloque les modifications structurelles (schéma, propriétés du serveur) mais pas les opérations DML sur les données."
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#understand-scope-of-locks
+  - id: storage-lock-data
+    kind: trap
+    front:
+      en: Does a CanNotDelete lock on a storage account protect blobs from deletion?
+      fr: Un verrou CanNotDelete sur un compte de stockage protège-t-il les blobs contre la suppression ?
+    back:
+      en: "No. The lock blocks deletion or modification of the storage account itself (control plane). Blobs are deleted via Azure Storage data plane APIs (storageservices), which bypass the lock. Always pair locks with RBAC and encryption for data protection."
+      fr: "Non. Le verrou bloque la suppression ou modification du compte de stockage lui-même (plan de contrôle). Les blobs se suppriment via les APIs du plan de données d'Azure Storage (storageservices), qui contournent le verrou. Combinez toujours les verrous avec le RBAC et le chiffrement pour protéger les données."
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#understand-scope-of-locks
+  - id: lock-managed-services
+    kind: fact
+    front:
+      en: Can you delete a lock on an Azure managed service like Azure Databricks?
+      fr: Peut-on supprimer un verrou sur un service géré Azure comme Azure Databricks ?
+    back:
+      en: "Managed services create locked infrastructure owned by Microsoft. You cannot delete the lock via the normal path; you must delete the service to delete the locked infrastructure. Dedicated security teams retain access via Microsoft.Authorization/locks/* to delete such locks if needed."
+      fr: "Les services gérés créent une infrastructure verrouillée de Microsoft. On ne peut pas supprimer le verrou par la voie normale ; il faut supprimer le service pour supprimer l'infrastructure verrouillée. Les équipes de sécurité dédiées conservent l'accès via Microsoft.Authorization/locks/* pour supprimer ces verrous si nécessaire."
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#managed-applications-and-locks
+  - id: lock-app-service
+    kind: fact
+    front:
+      en: What happens if you apply a ReadOnly lock to an App Service plan?
+      fr: Que se passe-t-il si on applique un verrou ReadOnly à un plan App Service ?
+    back:
+      en: "The App Service becomes read-only: users cannot scale the plan up or down. Scaling requires POST operations to the control plane, which are blocked by ReadOnly. CanNotDelete would allow scaling but prevent plan deletion."
+      fr: "L'App Service devient en lecture seule : les utilisateurs ne peuvent pas redimensionner le plan. Le redimensionnement exige des opérations POST au plan de contrôle, bloquées par ReadOnly. CanNotDelete autoriserait le redimensionnement mais empêcherait la suppression du plan."
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#considerations-before-applying-your-locks
+  - id: lock-deployment-history
+    kind: fact
+    front:
+      en: Can a CanNotDelete lock on a resource group cause deployment failures?
+      fr: Un verrou CanNotDelete sur un groupe de ressources peut-il causer des échecs de déploiement ?
+    back:
+      en: "Yes. Resource Manager auto-deletes old deployments (up to 800 allowed). A CanNotDelete lock prevents this cleanup. If you reach 800 deployments, future deployments fail. Remove or replace the lock before hitting the limit, or manually delete old deployment records."
+      fr: "Oui. Resource Manager supprime automatiquement les anciens déploiements (800 maximum autorisés). Un verrou CanNotDelete empêche ce nettoyage. Si vous atteindrez 800 déploiements, les nouveaux échouent. Supprimez ou remplacez le verrou avant la limite, ou supprimez manuellement les anciens enregistrements de déploiement."
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#considerations-before-applying-your-locks
+  - id: lock-backup-azure
+    kind: trap
+    front:
+      en: What happens if you apply a CanNotDelete lock on a resource group managed by Azure Backup Service?
+      fr: Que se passe-t-il si on applique un verrou CanNotDelete sur un groupe de ressources géré par Azure Backup Service ?
+    back:
+      en: "Backups fail. Azure Backup needs to clean up restore points (max 18). A CanNotDelete lock prevents this cleanup. Remove the lock before enabling backup, or ensure the backup service has a way to bypass it (usually by assigning the Data Purger role)."
+      fr: "Les sauvegardes échouent. Azure Backup doit nettoyer les points de restauration (18 max). Un verrou CanNotDelete empêche ce nettoyage. Supprimez le verrou avant d'activer la sauvegarde, ou assurez-vous que le service de sauvegarde peut le contourner (généralement en attribuant le rôle Data Purger)."
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#considerations-before-applying-your-locks

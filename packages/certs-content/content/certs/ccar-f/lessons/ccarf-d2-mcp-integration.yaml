@@ -1,0 +1,407 @@
+id: ccarf-d2-mcp-integration
+certId: ccar-f
+kind: skill
+skillIds: [D2.1.4]
+estMinutes: 14
+level: core
+title:
+  fr: "Intégrer des serveurs MCP : scopes, variables d'environnement et accès multi-serveurs"
+  en: "Integrating MCP servers: scopes, environment variables, and multi-server access"
+tldr:
+  fr:
+    - "Claude Code connaît trois scopes pour un serveur MCP : local (par défaut, dans ~/.claude.json, propre au projet courant, jamais partagé), project (.mcp.json à la racine du dépôt, partagé via le contrôle de version) et user (~/.claude.json, valable sur tous les projets, personnel)."
+    - "Dans .mcp.json, ${VAR} et ${VAR:-default} s'étendent dans command, args, env, url et headers ; pour les serveurs distants, certaines variables de credentials (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN…) se lisent toujours vides dans url et headers, même avec un :-default, par protection de sécurité."
+    - "Un serveur project-scoped déclenche un prompt d'approbation en session interactive ; claude -p, une session Agent SDK ou une session cloud le chargent sans ce prompt."
+    - "Chaque outil MCP est nommé mcp__<serveur>__<outil> ; les outils de tous les serveurs connectés à un instant donné rejoignent la même liste que les outils intégrés, et Claude choisit parmi cette liste à chaque tour."
+    - "Les ressources et les prompts MCP sont deux capacités distinctes des outils : Claude Code peut aussi lister et lire des ressources (contenu en lecture, appliqué par l'application) et lister et récupérer des prompts (modèles déclenchés par l'utilisateur)."
+  en:
+    - "Claude Code has three MCP server scopes: local (default, in ~/.claude.json, tied to the current project, never shared), project (.mcp.json at the repo root, shared through version control), and user (~/.claude.json, applies to every project, personal)."
+    - "In .mcp.json, ${VAR} and ${VAR:-default} expand inside command, args, env, url, and headers; for remote servers, certain credential variables (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN…) always read as empty in url and headers, even with a :-default, as a security protection."
+    - "A project-scoped server triggers an approval prompt in an interactive session; claude -p, an Agent SDK session, or a cloud session load it without that prompt."
+    - "Every MCP tool is named mcp__<server>__<tool>; the tools of every server connected at a given moment join the same list as the built-in tools, and Claude picks from that list on every turn."
+    - "MCP resources and prompts are capabilities distinct from tools: Claude Code can also list and read resources (read-only content, handled by the application) and list and retrieve prompts (user-triggered templates)."
+visual:
+  kind: architecture
+  direction: TB
+  caption:
+    fr: "Les serveurs configurés en scope local, project et user alimentent tous la même liste d'outils mcp__<serveur>__<outil>, à laquelle Claude accède aux côtés des outils intégrés ; un serveur project-scoped passe d'abord par une approbation en session interactive. Les ressources et les prompts MCP suivent des chemins séparés : l'application les liste et les lit ou les récupère pour Claude, sans passer par un appel d'outil."
+    en: "Servers configured at local, project, and user scope all feed the same mcp__<server>__<tool> list, which Claude accesses alongside the built-in tools; a project-scoped server first goes through approval in an interactive session. MCP resources and prompts follow separate paths: the application lists and reads or retrieves them for Claude, without a tool call."
+  recall: true
+  nodes:
+    - id: localScope
+      label: { fr: "Scope local", en: "Local scope" }
+      shape: box
+      detail:
+        fr: "Défaut de claude mcp add ; stocké dans ~/.claude.json sous le chemin du projet ; ne se partage jamais avec l'équipe."
+        en: "Default of claude mcp add; stored in ~/.claude.json under the project's path; never shared with the team."
+    - id: projectScope
+      label: { fr: "Scope project (.mcp.json)", en: "Project scope (.mcp.json)" }
+      shape: box
+      detail:
+        fr: "Fichier .mcp.json à la racine du projet, versionné et partagé avec toute l'équipe."
+        en: "A .mcp.json file at the project root, versioned and shared with the whole team."
+    - id: userScope
+      label: { fr: "Scope user", en: "User scope" }
+      shape: box
+      detail:
+        fr: "Stocké dans ~/.claude.json, s'applique à tous les projets de la personne, jamais partagé."
+        en: "Stored in ~/.claude.json, applies to all of the person's projects, never shared."
+    - id: approvalGate
+      label: { fr: "Session interactive ?", en: "Interactive session?" }
+      shape: decision
+      detail:
+        fr: "Un serveur project-scoped demande une approbation avant sa première utilisation dans une session interactive."
+        en: "A project-scoped server asks for approval before its first use in an interactive session."
+    - id: mergedTools
+      label: { fr: "Outils mcp__<serveur>__<outil>", en: "mcp__<server>__<tool> tools" }
+      shape: box
+      detail:
+        fr: "Les outils de chaque serveur connecté à cet instant s'ajoutent à la même liste, aux côtés de Read, Grep, Bash, etc."
+        en: "The tools of each server connected at that moment join the same list, alongside Read, Grep, Bash, and so on."
+    - id: claudeChooses
+      label: { fr: "Claude choisit un outil", en: "Claude picks a tool" }
+      shape: decision
+      detail:
+        fr: "À chaque tour, Claude choisit l'outil à appeler dans la liste fusionnée, d'après son nom et sa description."
+        en: "On every turn, Claude picks which tool to call from the merged list, based on its name and description."
+    - id: resourceCatalog
+      label: { fr: "Ressources MCP", en: "MCP resources" }
+      shape: database
+      detail:
+        fr: "Contenu en lecture (schéma, catalogue de tickets, hiérarchie de docs) que l'application liste et lit pour Claude."
+        en: "Read-only content (a schema, an issue catalog, a docs hierarchy) that the application lists and reads for Claude."
+    - id: promptTemplates
+      label: { fr: "Prompts MCP", en: "MCP prompts" }
+      shape: box
+      detail:
+        fr: "Modèles d'instructions déclenchés explicitement par la personne, pas par Claude."
+        en: "Instruction templates explicitly triggered by the person, not by Claude."
+  edges:
+    - { from: localScope, to: mergedTools }
+    - { from: projectScope, to: approvalGate }
+    - { from: approvalGate, to: mergedTools, label: { fr: "approuvé", en: "approved" } }
+    - { from: userScope, to: mergedTools }
+    - { from: mergedTools, to: claudeChooses }
+    - { from: resourceCatalog, to: claudeChooses, label: { fr: "contexte", en: "context" } }
+    - {
+        from: promptTemplates,
+        to: claudeChooses,
+        label: { fr: "modèle choisi", en: "chosen template" },
+      }
+  recap:
+    - title:
+        fr: Configurer la portée
+        en: Configure scope
+      nodeIds:
+        - localScope
+        - projectScope
+        - userScope
+        - approvalGate
+    - title:
+        fr: Exposer les outils
+        en: Expose tools
+      nodeIds:
+        - mergedTools
+    - title:
+        fr: Fournir du contexte
+        en: Provide context
+      nodeIds:
+        - resourceCatalog
+        - promptTemplates
+    - title:
+        fr: Utiliser
+        en: Use
+      nodeIds:
+        - claudeChooses
+concepts:
+  - fr: >-
+      Intégrer un serveur MCP dans Claude Code, c'est décider où sa configuration vit. Trois scopes
+      existent : local (le défaut de claude mcp add, dans ~/.claude.json sous le chemin du projet
+      courant, jamais partagé), project (un fichier .mcp.json à la racine du dépôt, prévu pour être
+      commité et partagé via le contrôle de version) et user (dans ~/.claude.json, valable sur tous
+      les projets de la personne, jamais partagé). Quand un même nom de serveur existe à plusieurs
+      niveaux, Claude Code résout dans cet ordre : local, puis project, puis user, puis les serveurs
+      fournis par un plugin, puis les connecteurs claude.ai.
+    en: >-
+      Integrating an MCP server into Claude Code means deciding where its configuration lives. Three
+      scopes exist: local (claude mcp add's default, in ~/.claude.json under the current project's
+      path, never shared), project (a .mcp.json file at the repo root, meant to be committed and
+      shared through version control), and user (in ~/.claude.json, applying to every project the
+      person works on, never shared). When the same server name exists at more than one level, Claude
+      Code resolves in this order: local, then project, then user, then plugin-provided servers, then
+      claude.ai connectors.
+  - fr: >-
+      Un fichier .mcp.json prend la forme { "mcpServers": { "<nom>": { ... } } }, avec pour chaque
+      serveur soit command/args/env (un process local, en stdio), soit type: "http" ou "sse" avec url
+      et headers (un serveur distant). Deux syntaxes s'y étendent au chargement : ${VAR} prend la
+      valeur de la variable d'environnement, ${VAR:-default} retombe sur default si VAR n'est pas
+      définie ; l'expansion s'applique dans command, args, env, url et headers, ce qui permet de
+      committer .mcp.json sans jamais y écrire un secret en clair. Pour les serveurs distants,
+      certaines variables liées aux credentials de Claude Code elles-mêmes (ANTHROPIC_API_KEY,
+      ANTHROPIC_AUTH_TOKEN, AWS_BEARER_TOKEN_BEDROCK, HTTPS_PROXY, NPM_TOKEN) se lisent toujours vides
+      dans url et headers, et un :-default posé sur elles est ignoré : c'est une protection délibérée,
+      pas un défaut d'expansion. Si une variable sans valeur par défaut n'est pas définie, Claude Code
+      le signale dans claude mcp list et /mcp, et charge le serveur avec le texte ${VAR} tel quel, non
+      étendu.
+    en: >-
+      A .mcp.json file takes the shape { "mcpServers": { "<name>": { ... } } }, with each server
+      carrying either command/args/env (a local stdio process) or type: "http" or "sse" with url and
+      headers (a remote server). Two syntaxes expand at load time: ${VAR} takes the environment
+      variable's value, ${VAR:-default} falls back to default when VAR is unset; expansion applies
+      inside command, args, env, url, and headers, which lets .mcp.json be committed without ever
+      writing a secret into it in plain text. For remote servers, certain variables tied to Claude
+      Code's own credentials (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, AWS_BEARER_TOKEN_BEDROCK,
+      HTTPS_PROXY, NPM_TOKEN) always read as empty in url and headers, and a :-default placed on them
+      is ignored: that is a deliberate protection, not an expansion bug. If a variable with no default
+      is unset, Claude Code flags it in claude mcp list and /mcp, and loads the server with the literal
+      ${VAR} text, unexpanded.
+  - fr: >-
+      Un serveur project-scoped touche tout le monde qui clone le dépôt, donc Claude Code demande une
+      approbation avant sa première utilisation, mais seulement en session interactive ; claude -p, une
+      session Agent SDK ou une session cloud le chargent directement, sans ce prompt. claude mcp
+      reset-project-choices efface les approbations déjà données. Une fois un serveur connecté, chacun
+      de ses outils prend le nom mcp__<nom-du-serveur>__<nom-de-l'outil> (par exemple mcp__github__list_issues
+      pour un serveur "github") ; un serveur fourni par un plugin ajoute le préfixe du plugin :
+      mcp__plugin_<nom-du-plugin>_<nom-du-serveur>__<nom-de-l'outil>. Les outils de chaque serveur
+      connecté à un instant donné rejoignent la même liste que les outils intégrés (Read, Grep,
+      Bash…) : c'est l'accès multi-serveurs simultané, et c'est cette liste commune dans laquelle
+      Claude choisit, à chaque tour, quel outil appeler.
+    en: >-
+      A project-scoped server affects everyone who clones the repo, so Claude Code asks for approval
+      before its first use, but only in an interactive session; claude -p, an Agent SDK session, or a
+      cloud session load it directly, without that prompt. claude mcp reset-project-choices clears
+      approvals already given. Once a server is connected, each of its tools takes the name
+      mcp__<server-name>__<tool-name> (for example mcp__github__list_issues for a server named
+      "github"); a plugin-provided server adds the plugin's prefix:
+      mcp__plugin_<plugin-name>_<server-name>__<tool-name>. The tools of every server connected at a
+      given moment join the same list as the built-in tools (Read, Grep, Bash…): that is simultaneous
+      multi-server access, and it is this shared list that Claude picks from, on every turn, when
+      deciding which tool to call.
+  - fr: >-
+      MCP ne se limite pas aux outils. Un serveur peut aussi exposer des ressources : du contenu en
+      lecture (un schéma de base de données, un catalogue de tickets, une hiérarchie de documentation),
+      identifié par une URI, que l'application liste (resources/list) et lit (resources/read) elle-même
+      pour construire le contexte de Claude, sans que le modèle ait besoin de l'appeler comme un outil.
+      Un serveur peut aussi exposer des prompts : des modèles d'instructions préconçus, déclenchés
+      explicitement par la personne (prompts/list, prompts/get), pas par Claude. Claude Code sait
+      lister et lire les ressources d'un serveur connecté, et lister et récupérer ses prompts, avec une
+      mise à jour automatique via les notifications list_changed quand le serveur en déclare le
+      support.
+    en: >-
+      MCP is not limited to tools. A server can also expose resources: read-only content (a database
+      schema, an issue catalog, a documentation hierarchy), identified by a URI, that the application
+      itself lists (resources/list) and reads (resources/read) to build Claude's context, without the
+      model needing to call it like a tool. A server can also expose prompts: pre-built instruction
+      templates, explicitly triggered by the person (prompts/list, prompts/get), not by Claude. Claude
+      Code can list and read a connected server's resources, and list and retrieve its prompts, with
+      automatic refresh through list_changed notifications when the server declares support for them.
+  - fr: >-
+      L'Agent SDK configure les serveurs MCP avec les mêmes champs que .mcp.json, mais via l'option
+      mcpServers de query() (mcp_servers de ClaudeAgentOptions en Python), ou en laissant un .mcp.json
+      du projet se charger quand la source de settings "project" est active (activée par défaut). Il
+      ajoute un type de serveur propre au SDK : un serveur "SDK MCP", défini dans le code de
+      l'application et exécuté dans le même process, sans lancer de process séparé. allowedTools avec
+      un joker (mcp__<serveur>__*) autorise tous les outils d'un serveur sans prompt ; permissionMode:
+      "acceptEdits" n'autorise pas les outils MCP (seulement les modifications de fichiers et certaines
+      commandes Bash), alors que "bypassPermissions" les autorise mais désactive aussi la plupart des
+      autres invites de sécurité.
+    en: >-
+      The Agent SDK configures MCP servers with the same fields as .mcp.json, but through query()'s
+      mcpServers option (ClaudeAgentOptions' mcp_servers in Python), or by letting a project's
+      .mcp.json load when the "project" setting source is active (on by default). It adds a server
+      type of its own: an "SDK MCP" server, defined in the application's own code and run in the same
+      process, with no separate process started. allowedTools with a wildcard (mcp__<server>__*)
+      grants every tool from a server with no prompt; permissionMode: "acceptEdits" does not grant MCP
+      tools (only file edits and certain Bash commands), while "bypassPermissions" does grant them but
+      also disables most other safety prompts.
+keyPoints:
+  - id: kp-three-scopes
+    fr: >-
+      Trois scopes : local (défaut, ~/.claude.json, projet courant, jamais partagé), project
+      (.mcp.json à la racine, partagé via le contrôle de version) et user (~/.claude.json, tous les
+      projets de la personne, jamais partagé).
+    en: >-
+      Three scopes: local (default, ~/.claude.json, current project, never shared), project
+      (.mcp.json at the root, shared through version control), and user (~/.claude.json, all of the
+      person's projects, never shared).
+    examWeight: high
+  - id: kp-scope-precedence
+    fr: >-
+      Quand un même nom de serveur existe à plusieurs niveaux, Claude Code résout dans cet ordre :
+      local, project, user, serveurs fournis par un plugin, puis connecteurs claude.ai.
+    en: >-
+      When the same server name exists at more than one level, Claude Code resolves in this order:
+      local, project, user, plugin-provided servers, then claude.ai connectors.
+    examWeight: medium
+  - id: kp-env-expansion-syntax
+    fr: >-
+      Dans .mcp.json, ${VAR} et ${VAR:-default} s'étendent dans command, args, env, url et headers,
+      ce qui permet de committer le fichier sans y écrire un secret en clair.
+    en: >-
+      In .mcp.json, ${VAR} and ${VAR:-default} expand inside command, args, env, url, and headers,
+      which lets the file be committed without writing a secret into it in plain text.
+    examWeight: high
+  - id: kp-credential-vars-empty
+    fr: >-
+      Pour un serveur distant, certaines variables de credentials de Claude Code (ANTHROPIC_API_KEY,
+      ANTHROPIC_AUTH_TOKEN, AWS_BEARER_TOKEN_BEDROCK, HTTPS_PROXY, NPM_TOKEN) se lisent toujours vides
+      dans url et headers ; un :-default posé sur elles est ignoré, par protection de sécurité.
+    en: >-
+      For a remote server, certain Claude Code credential variables (ANTHROPIC_API_KEY,
+      ANTHROPIC_AUTH_TOKEN, AWS_BEARER_TOKEN_BEDROCK, HTTPS_PROXY, NPM_TOKEN) always read as empty in
+      url and headers; a :-default placed on them is ignored, as a security protection.
+    examWeight: high
+  - id: kp-project-approval
+    fr: >-
+      Un serveur project-scoped demande une approbation avant sa première utilisation, mais
+      uniquement en session interactive ; claude -p, une session Agent SDK ou une session cloud le
+      chargent sans prompt. claude mcp reset-project-choices efface les approbations données.
+    en: >-
+      A project-scoped server asks for approval before its first use, but only in an interactive
+      session; claude -p, an Agent SDK session, or a cloud session load it without that prompt.
+      claude mcp reset-project-choices clears approvals already given.
+    examWeight: high
+  - id: kp-tool-naming
+    fr: >-
+      Un outil MCP se nomme mcp__<serveur>__<outil> (par exemple mcp__github__list_issues) ; un
+      serveur fourni par un plugin ajoute le préfixe du plugin : mcp__plugin_<plugin>_<serveur>__<outil>.
+    en: >-
+      An MCP tool is named mcp__<server>__<tool> (for example mcp__github__list_issues); a
+      plugin-provided server adds the plugin's prefix: mcp__plugin_<plugin>_<server>__<tool>.
+    examWeight: high
+  - id: kp-simultaneous-access
+    fr: >-
+      Les outils de chaque serveur MCP connecté à un instant donné rejoignent la même liste que les
+      outils intégrés (Read, Grep, Bash…), et Claude choisit dans cette liste fusionnée à chaque tour
+      : c'est l'accès multi-serveurs simultané.
+    en: >-
+      The tools of every MCP server connected at a given moment join the same list as the built-in
+      tools (Read, Grep, Bash…), and Claude picks from that merged list on every turn: this is
+      simultaneous multi-server access.
+    examWeight: high
+  - id: kp-resources-vs-tools
+    fr: >-
+      Une ressource MCP est un contenu en lecture identifié par une URI, listé (resources/list) et
+      lu (resources/read) par l'application ; un outil MCP est une action que le modèle décide
+      d'appeler (tools/call). Claude Code sait aussi lister et récupérer les prompts d'un serveur.
+    en: >-
+      An MCP resource is read-only content identified by a URI, listed (resources/list) and read
+      (resources/read) by the application; an MCP tool is an action the model decides to call
+      (tools/call). Claude Code can also list and retrieve a server's prompts.
+    examWeight: high
+  - id: kp-agent-sdk-config
+    fr: >-
+      L'Agent SDK configure les mêmes champs que .mcp.json via l'option mcpServers de query() (ou en
+      laissant charger un .mcp.json de projet), ajoute les serveurs SDK MCP exécutés dans le process
+      de l'application, et autorise les outils avec allowedTools (jokers mcp__<serveur>__*).
+    en: >-
+      The Agent SDK configures the same fields as .mcp.json through query()'s mcpServers option (or
+      by letting a project's .mcp.json load), adds SDK MCP servers that run inside the application's
+      own process, and grants tools with allowedTools (mcp__<server>__* wildcards).
+    examWeight: high
+  - id: kp-permission-mode-caveat
+    fr: >-
+      permissionMode: "acceptEdits" n'autorise pas les outils MCP (seulement les modifications de
+      fichiers et certaines commandes Bash) ; "bypassPermissions" les autorise mais désactive aussi
+      la plupart des autres invites de sécurité.
+    en: >-
+      permissionMode: "acceptEdits" does not grant MCP tools (only file edits and certain Bash
+      commands); "bypassPermissions" does grant them but also disables most other safety prompts.
+    examWeight: medium
+comparison:
+  title:
+    {
+      fr: "Configurer des serveurs MCP : Claude Code interactif vs Agent SDK",
+      en: "Configuring MCP servers: interactive Claude Code vs the Agent SDK",
+    }
+  columns:
+    - { fr: "Claude Code (session interactive)", en: "Claude Code (interactive session)" }
+    - { fr: "Agent SDK", en: "Agent SDK" }
+  rows:
+    - label: { fr: "Où la configuration vit", en: "Where the configuration lives" }
+      cells:
+        - fr: "claude mcp add avec --scope local/project/user, écrit dans ~/.claude.json ou .mcp.json"
+          en: "claude mcp add with --scope local/project/user, written to ~/.claude.json or .mcp.json"
+        - fr: "L'option mcpServers passée à query() dans le code, ou un .mcp.json de projet chargé via settingSources"
+          en: "The mcpServers option passed to query() in code, or a project's .mcp.json loaded via settingSources"
+    - label: { fr: "Comment un serveur est autorisé", en: "How a server gets approved" }
+      cells:
+        - fr: "Prompt d'approbation pour un serveur project-scoped, à sa première utilisation"
+          en: "An approval prompt for a project-scoped server, on its first use"
+        - fr: "Aucun prompt interactif ; allowedTools (jokers mcp__<serveur>__*) ou permissionMode décident"
+          en: "No interactive prompt; allowedTools (mcp__<server>__* wildcards) or permissionMode decide"
+    - label: { fr: "Types de serveur possibles", en: "Possible server types" }
+      cells:
+        - fr: "stdio (command/args/env) ou distant (type http/sse, url, headers)"
+          en: "stdio (command/args/env) or remote (type http/sse, url, headers)"
+        - fr: "stdio, distant, ou serveur SDK MCP défini dans le code de l'application, sans process séparé"
+          en: "stdio, remote, or an SDK MCP server defined in the application's own code, with no separate process"
+decisionRules:
+  - fr: "Si un serveur doit être utilisable par toute l'équipe qui clone le dépôt → le configurer en scope project (.mcp.json commité), pas en scope local ou user."
+    en: "If a server must be usable by the whole team that clones the repo → configure it at project scope (a committed .mcp.json), not local or user scope."
+  - fr: "Si un serveur porte des credentials personnels ou expérimentaux que l'équipe ne doit pas hériter → le configurer en scope user (~/.claude.json), pas en scope project."
+    en: "If a server carries personal or experimental credentials the team should not inherit → configure it at user scope (~/.claude.json), not project scope."
+  - fr: "Si un secret ne doit jamais être commité → le référencer comme ${VAR} (ou ${VAR:-default}) dans command, args, env, url ou headers de .mcp.json, et ne définir sa vraie valeur que dans l'environnement."
+    en: "If a secret must never be committed → reference it as ${VAR} (or ${VAR:-default}) inside .mcp.json's command, args, env, url, or headers, and set its real value only in the environment."
+  - fr: "Si l'on configure une variable de credentials propre à Claude Code (par exemple ANTHROPIC_API_KEY) dans l'url ou les headers d'un serveur distant → ne pas compter sur ${VAR:-default} : elle se lira vide par protection de sécurité, quel que soit le default posé."
+    en: "If configuring a Claude Code credential variable (for example ANTHROPIC_API_KEY) in a remote server's url or headers → do not rely on ${VAR:-default}: it will read as empty as a security protection, whatever default is set."
+  - fr: "Si un pipeline CI lance claude -p avec un .mcp.json de projet → ne pas prévoir de prompt d'approbation : ce cas de figure charge les serveurs project-scoped directement, sans interaction."
+    en: "If a CI pipeline runs claude -p with a project .mcp.json → do not expect an approval prompt: that case loads project-scoped servers directly, with no interaction."
+  - fr: "Si Claude continue d'appeler Grep pour une tâche qu'un outil MCP connecté ferait mieux → réécrire la description de cet outil avec le même niveau de détail que pour un nouveau collègue, en nommant sa capacité et la forme de sa sortie, plutôt que de supposer que le nom suffit."
+    en: "If Claude keeps calling Grep for a task a connected MCP tool would do better → rewrite that tool's description with the same level of detail you'd give a new teammate, naming its capability and output shape, rather than assuming the name is enough."
+  - fr: "Si une intégration standard (Jira, GitHub, Slack, une base de données) a déjà un serveur MCP communautaire maintenu → s'y connecter plutôt que d'écrire un serveur custom ; réserver le développement custom aux workflows propres à l'équipe."
+    en: "If a standard integration (Jira, GitHub, Slack, a database) already has a maintained community MCP server → connect to it instead of writing a custom server; reserve custom development for workflows specific to the team."
+  - fr: "Si l'on veut que Claude voie un catalogue de contenu (tickets, hiérarchie de documentation, schéma de base) sans dépenser un appel d'outil pour l'explorer à chaque tour → l'exposer comme ressource MCP, pas comme un outil que Claude doit rappeler."
+    en: "If Claude should see a content catalog (issues, a docs hierarchy, a database schema) without spending a tool call to explore it every turn → expose it as an MCP resource, not as a tool Claude must call repeatedly."
+  - fr: "Si l'on configure des serveurs MCP dans l'Agent SDK → passer mcpServers dans les options de query() (ou charger un .mcp.json de projet) et autoriser l'accès avec des jokers allowedTools (mcp__<serveur>__*), car permissionMode seul (hors bypassPermissions) n'autorise pas les outils MCP."
+    en: "If configuring MCP servers in the Agent SDK → pass mcpServers in query()'s options (or load a project .mcp.json) and grant access with allowedTools wildcards (mcp__<server>__*), since permissionMode alone (other than bypassPermissions) does not grant MCP tools."
+examTraps:
+  - fr: "Croire que ${VAR:-default} protège toujours : pour les variables de credentials de Claude Code lui-même (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, AWS_BEARER_TOKEN_BEDROCK, HTTPS_PROXY, NPM_TOKEN) dans l'url ou les headers d'un serveur distant, la valeur se lit toujours vide et le default est ignoré."
+    en: "Assuming ${VAR:-default} always protects you: for Claude Code's own credential variables (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, AWS_BEARER_TOKEN_BEDROCK, HTTPS_PROXY, NPM_TOKEN) in a remote server's url or headers, the value always reads as empty and the default is ignored."
+  - fr: "Confondre scope project et scope user : project (.mcp.json) est fait pour être commité et partagé avec l'équipe ; user (~/.claude.json) est personnel et ne se partage jamais, même si les deux peuvent porter des credentials via l'expansion de variables."
+    en: "Confusing project scope with user scope: project (.mcp.json) is meant to be committed and shared with the team; user (~/.claude.json) is personal and never shared, even though both can carry credentials through variable expansion."
+  - fr: "Penser qu'un serveur project-scoped demande toujours un prompt : seule une session interactive l'affiche ; claude -p, une session Agent SDK ou une session cloud chargent le serveur sans interaction."
+    en: "Thinking a project-scoped server always shows a prompt: only an interactive session displays it; claude -p, an Agent SDK session, or a cloud session load the server with no interaction."
+  - fr: "Se tromper sur le nommage des outils fournis par un plugin : c'est mcp__plugin_<plugin>_<serveur>__<outil>, pas mcp__<serveur>__<outil> seul."
+    en: "Misreading the naming of plugin-provided tools: it is mcp__plugin_<plugin>_<server>__<tool>, not mcp__<server>__<tool> alone."
+  - fr: 'Croire que permissionMode: "acceptEdits" autorise les outils MCP : il ne couvre que les modifications de fichiers et certaines commandes Bash ; "bypassPermissions" les autorise mais désactive aussi la plupart des autres invites de sécurité.'
+    en: 'Believing permissionMode: "acceptEdits" grants MCP tools: it only covers file edits and certain Bash commands; "bypassPermissions" does grant them but also disables most other safety prompts.'
+  - fr: "Traiter une ressource MCP comme un outil que Claude appellerait : elle est listée et lue par l'application (resources/list, resources/read), pas invoquée par le modèle comme un tools/call."
+    en: "Treating an MCP resource as something Claude would call: it is listed and read by the application (resources/list, resources/read), not invoked by the model like a tools/call."
+  - fr: "Supposer qu'ajouter des serveurs MCP n'a aucun coût : les outils de tous les serveurs connectés rejoignent la même liste que les outils intégrés, donc des descriptions vagues ou qui se recoupent peuvent pousser Claude à préférer un outil intégré déjà familier plutôt que l'outil MCP mieux adapté."
+    en: "Assuming adding MCP servers has no cost: the tools of every connected server join the same list as the built-in tools, so vague or overlapping descriptions can push Claude toward a familiar built-in tool instead of the better-suited MCP one."
+miniLab:
+  goal:
+    fr: "Écrire un .mcp.json de projet avec deux serveurs (un stdio, un distant) démontrant l'expansion de variables et l'accès multi-serveurs simultané."
+    en: "Write a project .mcp.json with two servers (one stdio, one remote) demonstrating variable expansion and simultaneous multi-server access."
+  language: json
+  code: |
+    {
+      "mcpServers": {
+        "postgres": {
+          "command": "npx",
+          "args": ["-y", "@bytebase/dbhub", "--dsn", "${DATABASE_URL}"]
+        },
+        "github": {
+          "type": "http",
+          "url": "${GITHUB_MCP_URL:-https://api.githubcopilot.com/mcp/}",
+          "headers": {
+            "Authorization": "Bearer ${GITHUB_TOKEN}"
+          },
+          "timeout": 600000
+        }
+      }
+    }
+  notes:
+    fr: "Committer ce fichier ne divulgue aucun secret : DATABASE_URL et GITHUB_TOKEN restent à définir dans l'environnement de chaque personne ou de la CI. Une fois les deux serveurs connectés, leurs outils apparaissent ensemble sous mcp__postgres__... et mcp__github__... dans la même liste que Read, Grep ou Bash. timeout (ici 600000 ms) borne le temps d'exécution d'un appel d'outil pour ce serveur."
+    en: "Committing this file leaks no secret: DATABASE_URL and GITHUB_TOKEN stay to be set in each person's environment or in CI. Once both servers connect, their tools show up together as mcp__postgres__... and mcp__github__... in the same list as Read, Grep, or Bash. timeout (here 600000 ms) bounds how long a tool call may run for that server."
+sources:
+  - https://code.claude.com/docs/en/mcp
+  - https://code.claude.com/docs/en/agent-sdk/mcp
+  - https://modelcontextprotocol.io/docs/learn/server-concepts
+  - https://modelcontextprotocol.io/docs/concepts/resources
+  - https://modelcontextprotocol.io/docs/concepts/prompts
+  - https://www.anthropic.com/engineering/writing-tools-for-agents
+status: draft
+previewFeature: false
+needsHumanReview: false

@@ -1,0 +1,199 @@
+lessonId: sc500-d1-app-identity-consent
+cards:
+  - id: delegated-vs-application
+    kind: comparison
+    front:
+      en: Delegated vs application permissions in Microsoft Entra ID?
+      fr: Permissions déléguées ou permissions d'application dans Microsoft Entra ID ?
+    back:
+      en: "Delegated: the app acts on behalf of a signed-in user, never beyond that user's rights; the user can consent for their own data, an admin for all users. Application (app roles): the app acts without a user; only an admin can consent."
+      fr: "Déléguées : l'application agit au nom d'un utilisateur connecté, sans dépasser ses droits ; l'utilisateur peut consentir pour ses données, un admin pour tous. D'application (app roles) : l'application agit sans utilisateur ; seul un admin peut consentir."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview
+  - id: consent-result-objects
+    kind: fact
+    front:
+      en: Which Microsoft Graph object records a granted delegated permission, and which one a granted application permission?
+      fr: Quel objet Microsoft Graph enregistre une permission déléguée accordée, et lequel une permission d'application ?
+    back:
+      en: Delegated permission grant = OAuth2PermissionGrant. Application permission (app role) = appRoleAssignment.
+      fr: Permission déléguée accordée = OAuth2PermissionGrant. Permission d'application (app role) = appRoleAssignment.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview
+  - id: user-consent-options
+    kind: fact
+    front:
+      en: What are the three built-in options of User consent for applications listed in the user and admin consent overview?
+      fr: Quelles sont les trois options intégrées du réglage User consent for applications listées dans la vue d'ensemble du consentement ?
+    back:
+      en: 'Disable user consent; allow consent for apps from verified publishers or registered in the tenant, only for permissions classified low impact; allow consent to any permission that does not require an admin, for any app. (The policies page also names "Let Microsoft manage your consent settings", a Microsoft-managed policy and the default for a new tenant.)'
+      fr: "Désactiver le consentement utilisateur ; l'autoriser pour les applications d'éditeurs vérifiés ou enregistrées dans le tenant, uniquement pour les permissions classées low impact ; l'autoriser pour toute permission qui n'exige pas un admin, pour toute application. (La page sur les politiques cite aussi « Let Microsoft manage your consent settings », politique gérée par Microsoft et défaut d'un nouveau tenant.)"
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/user-admin-consent-overview
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies
+  - id: user-consent-future-only
+    kind: trap
+    front:
+      en: You disable user consent. What happens to consents users already granted?
+      fr: Le consentement utilisateur est désactivé. Que deviennent les consentements déjà accordés ?
+    back:
+      en: They remain. Changes to user consent settings only affect future consent operations; existing grants stay until they are revoked.
+      fr: Ils restent en vigueur. Les modifications du réglage n'affectent que les consentements futurs ; les permissions déjà accordées restent jusqu'à révocation.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent
+  - id: user-consent-config-role
+    kind: fact
+    front:
+      en: Which role is needed to configure user consent, and when is Global Administrator required?
+      fr: Quel rôle faut-il pour configurer le consentement utilisateur, et quand faut-il Global Administrator ?
+    back:
+      en: Privileged Role Administrator at least. Global Administrator is only required when using the Microsoft Entra admin center.
+      fr: Au minimum Privileged Role Administrator. Global Administrator n'est requis que dans le Microsoft Entra admin center.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent
+  - id: permission-classifications
+    kind: fact
+    front:
+      en: What can be classified with permission classifications, and which levels exist?
+      fr: Que peut-on classer avec les permission classifications, et quels niveaux existent-ils ?
+    back:
+      en: Only delegated permissions that do not require admin consent. Levels Low, Medium (preview) and High (preview). Low impact classification is what the verified-publisher consent option relies on.
+      fr: Seulement les permissions déléguées qui n'exigent pas de consentement administrateur. Niveaux Low, Medium (preview) et High (preview). La classification low impact sert à l'option de consentement pour les éditeurs vérifiés.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-permission-classifications
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/user-admin-consent-overview
+  - id: app-consent-policy-logic
+    kind: definition
+    front:
+      en: How does an app consent policy decide whether consent is allowed?
+      fr: Comment une app consent policy décide-t-elle si le consentement est autorisé ?
+    back:
+      en: The request must match at least one include condition set and no exclude set; inside a set, all conditions must be met. Custom policies are attached to custom roles or chosen as the users' default policy.
+      fr: La demande doit correspondre à au moins un ensemble d'inclusion et à aucun d'exclusion ; dans un ensemble, toutes les conditions doivent être remplies. Les politiques personnalisées se rattachent à des rôles personnalisés ou se choisissent comme politique par défaut des utilisateurs.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/custom-consent-permissions
+  - id: admin-consent-roles
+    kind: fact
+    front:
+      en: Which roles can directly grant tenant-wide admin consent?
+      fr: Quels rôles peuvent accorder directement un consentement administrateur pour tout le tenant ?
+    back:
+      en: "Privileged Role Administrator for any permission of any API. Cloud Application Administrator, AI Administrator or Application Administrator for any permission except Microsoft Graph app roles. Or a custom directory role that can grant permissions to applications. (Direct consent; for approving workflow requests on Graph app roles, the workflow page names only Global Administrators.)"
+      fr: "Privileged Role Administrator pour toute permission de toute API. Cloud Application Administrator, AI Administrator ou Application Administrator pour toute permission sauf les app roles de Microsoft Graph. Ou un rôle personnalisé pouvant accorder des permissions aux applications. (Consentement direct ; pour approuver les demandes du workflow sur des app roles Graph, la page du workflow ne cite que les Global Administrators.)"
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-admin-consent-workflow
+  - id: admin-consent-assignment
+    kind: trap
+    front:
+      en: Tenant-wide admin consent was granted. Can every user use the app?
+      fr: Un consentement administrateur a été accordé pour le tenant. Tous les utilisateurs peuvent-ils utiliser l'application ?
+    back:
+      en: By default yes, unless restricted. Set Assignment required to Yes and assign users or groups to limit access. A Global Administrator can sign in regardless of that setting.
+      fr: Par défaut oui, sauf restriction. Mettre Assignment required à Yes et affecter des utilisateurs ou groupes pour limiter l'accès. Un Global Administrator peut se connecter quel que soit ce réglage.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/application-properties
+  - id: admin-consent-workflow-enable
+    kind: fact
+    front:
+      en: Who can enable the admin consent workflow, and what do reviewers need?
+      fr: Qui peut activer l'admin consent workflow, et de quoi les reviewers ont-ils besoin ?
+    back:
+      en: A Global Administrator enables it (it can take up to an hour to take effect). Designating a reviewer does not raise privileges; to approve, the reviewer must have the permissions required to grant admin consent for that app.
+      fr: Un Global Administrator l'active (jusqu'à une heure avant d'être effectif). Désigner un reviewer n'élève pas ses droits ; pour approuver, il doit avoir les permissions nécessaires pour accorder le consentement pour cette application.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-admin-consent-workflow
+  - id: deny-vs-block
+    kind: comparison
+    front:
+      en: Deny vs Block on an admin consent request?
+      fr: Deny ou Block sur une demande de consentement administrateur ?
+    back:
+      en: "Deny: requestors are refused but can ask again later. Block: creates the app's service principal in a disabled state and users cannot request admin consent for it again. Approve: grants admin consent for the tenant."
+      fr: "Deny : les demandeurs sont refusés mais peuvent redemander plus tard. Block : crée le service principal de l'application à l'état désactivé et les utilisateurs ne peuvent plus demander de consentement pour elle. Approve : accorde le consentement pour le tenant."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/review-admin-consent-requests
+  - id: revoke-user-consent
+    kind: trap
+    front:
+      en: Can you revoke a user consent from the Enterprise apps Permissions blade?
+      fr: Peut-on révoquer un consentement utilisateur dans le volet Permissions des Enterprise apps ?
+    back:
+      en: No. The portal revokes admin-granted permissions (Admin consent tab); user consents shown in the User consent tab are revoked with Microsoft Graph API calls or PowerShell cmdlets.
+      fr: Non. Le portail révoque les permissions accordées par un admin (onglet Admin consent) ; les consentements utilisateur de l'onglet User consent se révoquent par Microsoft Graph ou PowerShell.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-application-permissions
+  - id: revoke-not-permanent
+    kind: trap
+    front:
+      en: After revoking a granted permission, can users consent again?
+      fr: Après révocation d'une permission accordée, les utilisateurs peuvent-ils reconsentir ?
+    back:
+      en: Yes. Revoking does not stop re-consent. Stop the application from requesting the permission (dynamic consent), or block user consent altogether.
+      fr: Oui. Révoquer n'empêche pas de reconsentir. Il faut que l'application cesse de demander la permission (consentement dynamique), ou bloquer complètement le consentement utilisateur.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-application-permissions
+  - id: enterprise-app-properties
+    kind: comparison
+    front:
+      en: Enabled for users to sign in vs Assignment required vs Visible to users?
+      fr: Enabled for users to sign in, Assignment required ou Visible to users ?
+    back:
+      en: "Enabled for users to sign in = No stops all tokens, including application-permission access by service principals. Assignment required = Yes limits tokens to assigned users and apps. Visible to users only controls display in My Apps and the Microsoft 365 launcher."
+      fr: "Enabled for users to sign in = No bloque tous les jetons, y compris l'accès par permissions d'application des service principals. Assignment required = Yes limite les jetons aux utilisateurs et applications affectés. Visible to users ne règle que l'affichage dans My Apps et le lanceur Microsoft 365."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/application-properties
+  - id: new-registration-hidden
+    kind: fact
+    front:
+      en: Who can register applications by default, and are new app registrations visible in My Apps?
+      fr: Qui peut enregistrer des applications par défaut, et une nouvelle app registration est-elle visible dans My Apps ?
+    back:
+      en: By default all users can register applications (turn off with Users can register applications = No in User settings). New app registrations are hidden from users by default; set Visible to users to Yes on the enterprise application to show them.
+      fr: Par défaut tous les utilisateurs peuvent enregistrer des applications (désactivable via Users can register applications = No dans User settings). Une nouvelle app registration est masquée par défaut ; mettre Visible to users à Yes sur l'enterprise application pour l'afficher.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/how-applications-are-added
+      - https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app
+  - id: managed-identity-vs-app-registration
+    kind: fact
+    front:
+      en: When should a managed identity be used instead of an app registration?
+      fr: Quand utiliser une managed identity plutôt qu'une app registration ?
+    back:
+      en: "When all four are true: the service runs in Azure, does not sign in users, does not act as the resource in a token flow (not a web API) and does not operate in multiple tenants."
+      fr: "Quand les quatre conditions sont vraies : le service tourne dans Azure, ne connecte pas d'utilisateurs, n'agit pas comme ressource dans un flux de jeton (pas une API web) et ne fonctionne pas dans plusieurs tenants."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/security-best-practices-for-app-registration
+  - id: app-credentials-order
+    kind: fact
+    front:
+      en: What is the preferred order of credentials for an app registration?
+      fr: Quel est l'ordre de préférence des identifiants d'une app registration ?
+    back:
+      en: "Managed identity (or a trusted platform identity via federation) first; otherwise a certificate stored in Key Vault, from a trusted CA rather than self-signed; do not use password secrets. Public clients: no credentials on the application object."
+      fr: "Managed identity (ou identité d'une plateforme de confiance par fédération) d'abord ; sinon un certificat stocké dans Key Vault, émis par une autorité de confiance plutôt qu'auto-signé ; pas de secrets. Clients publics : aucun identifiant sur l'application object."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/security-best-practices-for-app-registration
+  - id: app-hardening
+    kind: fact
+    front:
+      en: Which app registration properties does Microsoft advise hardening?
+      fr: Quelles propriétés d'une app registration Microsoft conseille-t-il de durcir ?
+    back:
+      en: "Redirect URIs (own them all, no wildcards, no http or URN schemes), implicit flow (use the authorization code flow instead), Application ID URI (api://<appId> recommended, unique, no trailing slash), app instance property lock, minimal reviewed owners, least-privilege permissions (delegated over app-only)."
+      fr: "Redirect URIs (toutes maîtrisées, sans wildcard, ni http ni URN), flux implicite (préférer le code d'autorisation), Application ID URI (api://<appId> recommandé, unique, sans slash final), app instance property lock, propriétaires peu nombreux et revus, permissions au moindre privilège (délégué plutôt qu'app-only)."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/security-best-practices-for-app-registration
+  - id: admin-consent-url
+    kind: fact
+    front:
+      en: What is the tenant-wide admin consent URL format?
+      fr: Quel est le format de l'URL de consentement administrateur pour le tenant ?
+    back:
+      en: "https://login.microsoftonline.com/{organization}/adminconsent?client_id={client-id}, where organization is the tenant ID or a verified domain (or organizations for the signed-in user's home tenant)."
+      fr: "https://login.microsoftonline.com/{organization}/adminconsent?client_id={client-id}, où organization est l'ID du tenant ou un domaine vérifié (ou organizations pour le tenant d'origine de l'utilisateur connecté)."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent

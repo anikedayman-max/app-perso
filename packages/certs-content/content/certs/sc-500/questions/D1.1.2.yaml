@@ -1,0 +1,297 @@
+questions:
+  - id: sc500-q-0009
+    certId: sc-500
+    skillIds:
+      - D1.1.2
+    type: single
+    difficulty: 1
+    stem:
+      fr: Un utilisateur se connecte à une application qu'aucune stratégie Conditional Access ne cible, et les security defaults sont désactivés. Que se passe-t-il ?
+      en: A user signs in to an app that no Conditional Access policy targets, and security defaults are off. What happens?
+    options:
+      - id: a
+        fr: "Un jeton est émis : l'accès est accordé"
+        en: "A token is issued: access is granted"
+        correct: true
+        why:
+          fr: Conditional Access ne refuse pas par défaut.
+          en: Conditional Access isn't deny-by-default.
+      - id: b
+        fr: L'accès est bloqué
+        en: Access is blocked
+        correct: false
+        why:
+          fr: Bloquer exige une stratégie Block explicite.
+          en: Blocking requires an explicit Block policy.
+      - id: c
+        fr: L'utilisateur reçoit une invite MFA par défaut
+        en: The user is prompted for MFA by default
+        correct: false
+        why:
+          fr: Sans stratégie applicable, Conditional Access n'impose aucune invite MFA.
+          en: With no applicable policy, Conditional Access imposes no MFA prompt.
+    explanation:
+      fr: Sans stratégie applicable, un jeton est émis par défaut.
+      en: When no policy applies, a token is issued by default.
+    lessonId: sc500-d1-conditional-access
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policies
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0010
+    certId: sc-500
+    skillIds:
+      - D1.1.2
+    type: single
+    difficulty: 2
+    stem:
+      fr: Un utilisateur est visé par une stratégie qui bloque l'accès et par une autre qui exige la MFA. Il réussit la MFA. Quel est le résultat ?
+      en: A user matches a policy that blocks access and another policy that requires MFA. The user completes MFA. What is the result?
+    options:
+      - id: a
+        fr: L'accès est bloqué
+        en: Access is blocked
+        correct: true
+        why:
+          fr: Block est la décision la plus restrictive et l'emporte sur tout octroi.
+          en: Block is the most restrictive decision and wins over any grant.
+      - id: b
+        fr: L'accès est accordé
+        en: Access is granted
+        correct: false
+        why:
+          fr: Réussir la MFA ne lève pas un contrôle Block.
+          en: Completing MFA doesn't override a Block control.
+      - id: c
+        fr: La stratégie créée le plus récemment l'emporte
+        en: The most recently created policy wins
+        correct: false
+        why:
+          fr: Les stratégies ne sont pas ordonnées par date de création ; toutes les stratégies applicables sont évaluées.
+          en: Policies aren't ordered by creation date; all applicable policies are evaluated.
+    explanation:
+      fr: Si une stratégie applicable et activée utilise Block, l'évaluation s'arrête et la connexion est bloquée.
+      en: If any applicable, enabled policy uses Block, enforcement stops and the sign-in is blocked.
+    lessonId: sc500-d1-conditional-access
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policies
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0011
+    certId: sc-500
+    skillIds:
+      - D1.1.2
+    type: single
+    difficulty: 2
+    stem:
+      fr: Seul le groupe Finance doit accéder à l'application Paie. Quelle conception est correcte ?
+      en: Only the Finance group may access the Payroll app. Which design is correct?
+    options:
+      - id: a
+        fr: Une stratégie d'octroi pour Finance, plus une stratégie Block qui inclut All users et exclut Finance
+        en: A grant policy for Finance, plus a Block policy that includes All users and excludes Finance
+        correct: true
+        why:
+          fr: L'accès étant accordé par défaut, les non-membres doivent être bloqués explicitement.
+          en: Because access is granted by default, non-members must be blocked explicitly.
+      - id: b
+        fr: Une seule stratégie qui inclut uniquement Finance et accorde l'accès
+        en: A single policy that includes only Finance and grants access
+        correct: false
+        why:
+          fr: Les utilisateurs hors Finance ne sont pas ciblés et obtiennent donc quand même un jeton.
+          en: Users outside Finance aren't targeted, so they still get a token.
+      - id: c
+        fr: Une stratégie qui inclut All users et exige la MFA
+        en: A policy that includes All users and requires MFA
+        correct: false
+        why:
+          fr: La MFA ne réserve pas l'application à un groupe.
+          en: MFA doesn't restrict the app to one group.
+    explanation:
+      fr: "Pour tenir les non-membres à l'écart, ajouter une stratégie Block : inclure All users, exclure le groupe autorisé."
+      en: "To keep non-members out of an app, add a Block policy: include All users, exclude the allowed group."
+    lessonId: sc500-d1-conditional-access
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policies
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-users-groups
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0012
+    certId: sc-500
+    skillIds:
+      - D1.1.2
+    type: single
+    difficulty: 1
+    stem:
+      fr: Quelle licence exigent les conditions de risque de connexion et de risque utilisateur de Conditional Access ?
+      en: Which license is required for the sign-in risk and user risk conditions in Conditional Access?
+    options:
+      - id: a
+        fr: Microsoft Entra ID P2
+        en: Microsoft Entra ID P2
+        correct: true
+        why:
+          fr: Les conditions de risque reposent sur Microsoft Entra ID Protection, fonctionnalité P2.
+          en: Risk conditions rely on Microsoft Entra ID Protection, a P2 feature.
+      - id: b
+        fr: Microsoft Entra ID P1
+        en: Microsoft Entra ID P1
+        correct: false
+        why:
+          fr: P1 couvre Conditional Access en général mais pas les conditions de risque.
+          en: P1 covers Conditional Access in general but not the risk conditions.
+      - id: c
+        fr: Microsoft Entra ID Free
+        en: Microsoft Entra ID Free
+        correct: false
+        why:
+          fr: Conditional Access exige au moins P1.
+          en: Conditional Access needs at least P1.
+    explanation:
+      fr: Conditional Access exige P1 ; les conditions de risque de connexion et d'utilisateur exigent P2.
+      en: Conditional Access needs P1; sign-in risk and user risk conditions need P2.
+    lessonId: sc500-d1-conditional-access
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-risk-based-sign-in
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0013
+    certId: sc-500
+    skillIds:
+      - D1.1.2
+    type: multi
+    difficulty: 2
+    stem:
+      fr: Quelles affirmations sur le mode Report-only sont vraies ? (Choisir deux réponses.)
+      en: Which statements about Report-only mode are true? (Select two.)
+    options:
+      - id: a
+        fr: La stratégie est évaluée à la connexion sans être appliquée
+        en: The policy is evaluated at sign-in without being enforced
+        correct: true
+        why:
+          fr: Report-only mesure l'impact sans gêner les utilisateurs.
+          en: Report-only measures impact without disrupting users.
+      - id: b
+        fr: Le résultat est consigné dans l'onglet Report-only des journaux de connexion
+        en: The outcome is logged in the Report-only tab of the sign-in logs
+        correct: true
+        why:
+          fr: Cet onglet montre ce qui se serait passé.
+          en: That tab shows what would have happened.
+      - id: c
+        fr: Les utilisateurs reçoivent une invite MFA si la stratégie l'exigerait
+        en: Users are prompted for MFA if the policy would require it
+        correct: false
+        why:
+          fr: "Report-only n'impose aucun contrôle : ni invite MFA ni blocage."
+          en: "Report-only enforces no control: no MFA prompt and no block."
+      - id: d
+        fr: Il prend en charge l'étendue User Actions
+        en: It supports the User Actions scope
+        correct: false
+        why:
+          fr: Report-only ne couvre pas les actions utilisateur.
+          en: Report-only doesn't cover user actions.
+    explanation:
+      fr: Report-only évalue une stratégie et consigne le résultat sans l'appliquer ; il ne couvre pas les actions utilisateur.
+      en: Report-only evaluates a policy and logs the result without enforcing it; it doesn't cover user actions.
+    lessonId: sc500-d1-conditional-access
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-report-only
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/what-if-tool
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0014
+    certId: sc-500
+    skillIds:
+      - D1.1.2
+    type: single
+    difficulty: 1
+    stem:
+      fr: Un locataire n'a que Microsoft Entra ID Free et doit imposer la MFA et bloquer l'authentification héritée. Que faut-il utiliser ?
+      en: A tenant only has Microsoft Entra ID Free and must enforce MFA and block legacy authentication. What should you use?
+    options:
+      - id: a
+        fr: Les security defaults
+        en: Security defaults
+        correct: true
+        why:
+          fr: Ils sont gratuits et apportent ces protections sous forme de base tout-ou-rien.
+          en: They are free and provide these protections as an on-or-off baseline.
+      - id: b
+        fr: Des stratégies Conditional Access
+        en: Conditional Access policies
+        correct: false
+        why:
+          fr: Conditional Access exige au moins Microsoft Entra ID P1.
+          en: Conditional Access requires at least Microsoft Entra ID P1.
+      - id: c
+        fr: Une attribution PIM éligible
+        en: A PIM eligible assignment
+        correct: false
+        why:
+          fr: PIM gère l'accès aux rôles privilégiés ; il n'impose pas la MFA à tous ni ne bloque l'authentification héritée.
+          en: PIM manages privileged role access; it does not enforce MFA for all users or block legacy authentication.
+    explanation:
+      fr: Les security defaults sont la base gratuite ; Conditional Access exige P1 et ne se combine pas avec eux.
+      en: Security defaults are the free baseline; Conditional Access needs P1 and doesn't combine with them.
+    lessonId: sc500-d1-conditional-access
+    sources:
+      - https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/plan-conditional-access
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0015
+    certId: sc-500
+    skillIds:
+      - D1.1.2
+    type: single
+    difficulty: 2
+    stem:
+      fr: Vous allez appliquer une stratégie Block visant All users et All resources. Que faire d'abord pour ne pas verrouiller les administrateurs ?
+      en: You are about to enforce a Block policy that targets All users and All resources. What must you do first to avoid locking administrators out?
+    options:
+      - id: a
+        fr: Exclure au moins deux comptes d'accès d'urgence, idéalement via un groupe dédié
+        en: Exclude at least two emergency access accounts, ideally through a dedicated group
+        correct: true
+        why:
+          fr: Les comptes d'accès d'urgence doivent rester utilisables en cas de mauvaise stratégie.
+          en: Emergency access accounts must stay usable when policies misfire.
+      - id: b
+        fr: S'appuyer sur le modèle, qui exclut tous les administrateurs
+        en: Rely on the template, which excludes all administrators
+        correct: false
+        why:
+          fr: Les modèles n'excluent que l'administrateur qui crée la stratégie.
+          en: Templates only exclude the admin who creates the policy.
+      - id: c
+        fr: "Rien : les exclusions ne sont pas nécessaires pour les stratégies Block"
+        en: "Nothing: exclusions are not needed for Block policies"
+        correct: false
+        why:
+          fr: Bloquer tout le monde peut verrouiller tout le locataire.
+          en: Blocking everyone can lock the whole tenant out.
+    explanation:
+      fr: Conserver au moins deux comptes d'accès d'urgence cloud-only exclus des stratégies qui bloquent ou restreignent la connexion.
+      en: Keep at least two cloud-only emergency access accounts excluded from policies that block or restrict sign-in.
+    lessonId: sc500-d1-conditional-access
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/security-emergency-access
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/plan-conditional-access
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-common
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27

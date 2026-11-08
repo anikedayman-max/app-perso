@@ -1,0 +1,209 @@
+id: sc500-d1-3-1-azure-policy
+certId: sc-500
+kind: skill
+sectionIds: [D1.3]
+skillIds: [D1.3.1]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-entra-foundations]
+title:
+  fr: "Implémenter et configurer les contrôles de sécurité avec Azure Policy"
+  en: "Implement and configure security controls with Azure Policy"
+tldr:
+  fr:
+    - "Azure Policy applique des règles de gouvernance (définitions) à des ressources dans un scope (souscription, groupe de gestion). Une assignation lie une définition à un scope avec un effet qui détermine le résultat : Audit signale la non-conformité, Deny la bloque, Modify la corrige, DeployIfNotExists la répare."
+    - "Les définitions intégrées (built-in, fournies par Microsoft) couvrent des centaines de scénarios ; les définitions personnalisées (custom) s'écrivent en JSON avec des conditions et des effets, paramétrables pour réutiliser une même logique."
+    - "Les cinq effets clés : Audit (journalise sans action), Deny (bloque la création/mise à jour), Append/Modify (ajoutent ou changent les propriétés), DeployIfNotExists (corrige la non-conformité avec un déploiement). L'ordre d'évaluation (Disabled → Append/Modify → Deny → Audit) prévient les doublons de journalisation."
+    - "Le compliance reporting montre l'état de chaque ressource (Compliant, Non-compliant, Exempt) ; les exemptions (waivers) exclus les ressources temporairement ou pour cause validée ; les exemptions existantes sans durée d'expiration doivent être révisées régulièrement."
+    - "Pièges critiques : une Policy n'affecte que les ressources futures (sauf Modify/DeployIfNotExists qui corrigent aussi les existantes), les conditions portent sur les propriétés ARM (plan de contrôle), et les exemptions exigent une permission supplémentaire (exempt/Action) qu'un rôle classique n'accorde pas toujours."
+  en:
+    - "Azure Policy enforces governance rules (definitions) on resources in a scope (subscription, management group). An assignment binds a definition to a scope with an effect that determines the outcome: Audit logs non-compliance, Deny blocks it, Modify fixes it, DeployIfNotExists remedies it."
+    - "Built-in definitions (provided by Microsoft) cover hundreds of scenarios; custom definitions are written in JSON with conditions and effects, parameterizable to reuse the same logic."
+    - "The five key effects: Audit (logs without action), Deny (blocks create/update), Append/Modify (add or change properties), DeployIfNotExists (fixes non-compliance with a deployment). Evaluation order (Disabled → Append/Modify → Deny → Audit) prevents duplicate logging."
+    - "Compliance reporting shows each resource's state (Compliant, Non-compliant, Exempt); exemptions (waivers) exclude resources temporarily or for a validated reason; existing exemptions without expiration must be reviewed regularly."
+    - "Critical traps: a Policy only affects future resources (except Modify/DeployIfNotExists which also fix existing ones), conditions operate on ARM properties (control plane), and exemptions require an extra permission (exempt/Action) that a standard role may not grant."
+visual:
+  kind: architecture
+  direction: TB
+  caption:
+    fr: "Un administrateur crée une définition (built-in ou custom), l'assigne à un scope avec un effet, puis Azure Policy évalue chaque création/mise à jour selon l'ordre d'évaluation ; en cas de non-conformité, l'effet détermine l'action."
+    en: "An administrator creates a definition (built-in or custom), assigns it to a scope with an effect, then Azure Policy evaluates each create/update per evaluation order; on non-compliance, the effect determines the action."
+  recall: true
+  nodes:
+    - id: admin
+      label: { fr: "Administrateur", en: "Administrator" }
+      shape: box
+      detail:
+        fr: "Crée, assigne et gère les définitions de politique et les exemptions dans le portail, CLI ou ARM."
+        en: "Creates, assigns and manages policy definitions and exemptions in portal, CLI or ARM."
+    - id: builtin
+      label: { fr: "Définitions intégrées", en: "Built-in definitions" }
+      shape: round
+      detail:
+        fr: "Fournies par Microsoft, paramétrables, couvrent les meilleures pratiques de sécurité (MFA requise, stockage sans accès public, tags obligatoires)."
+        en: "Provided by Microsoft, parameterizable, cover security best practices (MFA required, storage no public access, required tags)."
+    - id: custom
+      label: { fr: "Définitions personnalisées", en: "Custom definitions" }
+      shape: round
+      detail:
+        fr: "Écrites en JSON (conditions, effet), adaptées à la politique interne ; moins maintenables mais complètement pilotables."
+        en: "Written in JSON (conditions, effect), tailored to internal policy; less maintainable but fully controllable."
+    - id: assign
+      label: { fr: "Assignation", en: "Assignment" }
+      shape: box
+      detail:
+        fr: "Lie une définition à un scope (sous-groupe de gestion, abonnement, groupe de ressources) avec un effet (Audit, Deny, Modify, DeployIfNotExists, Append) et optionnellement des exemptions."
+        en: "Binds a definition to a scope (management group, subscription, resource group) with an effect (Audit, Deny, Modify, DeployIfNotExists, Append) and optionally exemptions."
+    - id: eval
+      label: { fr: "Évaluation", en: "Evaluation" }
+      shape: decision
+      detail:
+        fr: "Lors de chaque création ou mise à jour, Azure Policy applique l'ordre d'évaluation : Disabled → Append/Modify → Deny → Audit → Manual → AuditIfNotExists → DenyAction."
+        en: "On each create or update, Azure Policy applies evaluation order: Disabled → Append/Modify → Deny → Audit → Manual → AuditIfNotExists → DenyAction."
+    - id: audit
+      label: { fr: "Effet Audit", en: "Audit effect" }
+      shape: box
+      detail:
+        fr: "Journalise la non-conformité sans bloquer ni modifier la ressource ; bon point de départ avant Deny."
+        en: "Logs non-compliance without blocking or modifying; good starting point before Deny."
+    - id: deny
+      label: { fr: "Effet Deny", en: "Deny effect" }
+      shape: box
+      detail:
+        fr: "Bloque la création ou la mise à jour de ressources non-conformes ; n'affecte pas les ressources existantes."
+        en: "Blocks creation or update of non-compliant resources; doesn't affect existing ones."
+    - id: modify
+      label: { fr: "Effet Modify/Append", en: "Modify/Append effect" }
+      shape: box
+      detail:
+        fr: "Ajoute ou change les propriétés (tags, champs) ; peut corriger les ressources existantes (Modify) ou nouvelles (Append)."
+        en: "Adds or changes properties (tags, fields); can fix existing resources (Modify) or new ones (Append)."
+    - id: deploy
+      label: { fr: "Effet DeployIfNotExists", en: "DeployIfNotExists effect" }
+      shape: box
+      detail:
+        fr: "Déploie une ressource complémentaire ou lance une remédiation ; exige une managed identity avec les permissions de déployer."
+        en: "Deploys a complementary resource or triggers remediation; requires a managed identity with deployment permissions."
+    - id: compliance
+      label: { fr: "Compliance report", en: "Compliance report" }
+      shape: database
+      detail:
+        fr: "Affiche l'état de chaque ressource : Compliant (satisfait la condition), Non-compliant (ne satisfait pas), Exempt (exemption active), Conflict (plusieurs policies conflictuelles)."
+        en: "Shows each resource's state: Compliant (meets condition), Non-compliant (doesn't), Exempt (exemption active), Conflict (multiple conflicting policies)."
+  edges:
+    - { from: admin, to: builtin, label: { fr: "choisit", en: "chooses" } }
+    - { from: admin, to: custom, label: { fr: "crée", en: "creates" } }
+    - { from: builtin, to: assign, label: { fr: "assigne", en: "assigns" } }
+    - { from: custom, to: assign, label: { fr: "assigne", en: "assigns" } }
+    - {
+        from: assign,
+        to: eval,
+        label: { fr: "déclenche à chaque création/MÀJ", en: "triggers on each create/update" },
+      }
+    - { from: eval, to: audit, label: { fr: "si Audit", en: "if Audit" } }
+    - { from: eval, to: deny, label: { fr: "si Deny", en: "if Deny" } }
+    - { from: eval, to: modify, label: { fr: "si Modify/Append", en: "if Modify/Append" } }
+    - { from: eval, to: deploy, label: { fr: "si DeployIfNotExists", en: "if DeployIfNotExists" } }
+    - { from: audit, to: compliance, label: { fr: "rapporte", en: "reports" } }
+    - { from: deny, to: compliance, label: { fr: "rapporte", en: "reports" } }
+    - { from: modify, to: compliance, label: { fr: "rapporte", en: "reports" } }
+    - { from: deploy, to: compliance, label: { fr: "rapporte", en: "reports" } }
+  recap:
+    - title:
+        fr: Définir
+        en: Define
+      nodeIds:
+        - admin
+        - builtin
+        - custom
+    - title:
+        fr: Assigner
+        en: Assign
+      nodeIds:
+        - assign
+    - title:
+        fr: Évaluer
+        en: Evaluate
+      nodeIds:
+        - eval
+    - title:
+        fr: Appliquer l’effet
+        en: Apply the effect
+      nodeIds:
+        - audit
+        - deny
+        - modify
+        - deploy
+    - title:
+        fr: Suivre
+        en: Monitor
+      nodeIds:
+        - compliance
+concepts:
+  - fr: "Azure Policy est un service de gouvernance qui applique des règles de conformité. Une définition de politique (policy definition) est un ensemble de conditions (évaluées contre les propriétés de la ressource) et un effet (action à prendre si la condition est vraie). L'administrateur crée ou choisit une définition, la lie à un scope (groupe de gestion, souscription, groupe de ressources) via une assignation (assignment) et paramètre l'effet. Chaque fois qu'une ressource est créée ou mise à jour dans ce scope, Azure Policy évalue la condition ; si elle match, l'effet s'exécute."
+    en: "Azure Policy is a governance service that enforces compliance rules. A policy definition is a set of conditions (evaluated against resource properties) and an effect (action if the condition is true). The administrator creates or selects a definition, binds it to a scope (management group, subscription, resource group) via an assignment and configures the effect. Every time a resource is created or updated in that scope, Azure Policy evaluates the condition; if it matches, the effect runs."
+  - fr: "Microsoft fournit des centaines de définitions intégrées (built-in policies) qui couvrent les meilleures pratiques Azure (sécurité, conformité, audit). Les définitions intégrées sont versionnées, testées et maintenues ; elles sont paramétrables (on change l'effet, les paramètres de la condition sans changer la logique). Les définitions personnalisées (custom policies) s'écrivent en JSON avec une structure standard (displayName, description, mode, parameters, policyRule) ; elles offrent la flexibilité complète mais exigent une maintenance et une vérification de l'exactitude."
+    en: "Microsoft provides hundreds of built-in policy definitions covering Azure best practices (security, compliance, audit). Built-in policies are versioned, tested and maintained; they are parameterizable (change the effect, condition parameters without changing logic). Custom policies are written in JSON with a standard structure (displayName, description, mode, parameters, policyRule); they offer full flexibility but require maintenance and correctness verification."
+  - fr: "L'ordre d'évaluation des effets est crucial : 1) Disabled est vérifié en premier (sort de l'évaluation si true) ; 2) Append et Modify sont évalués ensuite (peuvent altérer la requête) ; 3) Deny est évalué (pour éviter un double log si la condition est remplie) ; 4) Audit ; 5) Manual ; 6) AuditIfNotExists ; 7) DenyAction en dernier. Cette ordre empêche Audit de journaliser une ressource que Deny aurait rejetée."
+    en: "The evaluation order of effects is critical: 1) Disabled is checked first (skip evaluation if true); 2) Append and Modify are evaluated next (may alter the request); 3) Deny is evaluated (to avoid double logging if the condition matches); 4) Audit; 5) Manual; 6) AuditIfNotExists; 7) DenyAction last. This order prevents Audit from logging a resource that Deny would reject."
+  - fr: "Les cinq effets les plus importants pour SC-500 sont : Audit (log la non-conformité, bon point de départ), Deny (bloque la création/MÀJ, n'affecte pas les ressources existantes, exige attention au scope), Append (ajoute des propriétés, par ex. des tags, uniquement aux ressources créées), Modify (modifie des propriétés sur les ressources créées ET existantes, exige une managed identity), DeployIfNotExists (lance un déploiement complémentaire ou une remédiation si la ressource n'existe pas ou est non-conforme, exige une managed identity avec droits de déploiement)."
+    en: "The five most important effects for SC-500 are: Audit (logs non-compliance, good starting point), Deny (blocks create/update, doesn't affect existing resources, requires scope awareness), Append (adds properties, e.g. tags, only to new resources), Modify (modifies properties on new AND existing resources, requires a managed identity), DeployIfNotExists (triggers a complementary deployment or remediation if the resource doesn't exist or is non-compliant, requires a managed identity with deployment rights)."
+  - fr: "Le compliance reporting affiche quatre états : Compliant (la ressource satisfait la condition de la police, pas d'action), Non-compliant (la condition n'est pas satisfaite), Exempt (une exemption active exclut la ressource de l'évaluation, elle s'affiche comme Exempt avec un motif de waiver ou mitigation), Conflict (deux ou plusieurs policies assignées au même scope ont des conditions contradictoires et l'une au moins a l'effet Deny). Les exemptions peuvent être assorties d'une date d'expiration ; les administrateurs doivent les revoir régulièrement (audit de conformité). Sans exemption, une ressource non-conforme reste visible dans les rapports."
+    en: "Compliance reporting shows four states: Compliant (the resource meets the policy condition, no action), Non-compliant (the condition isn't met), Exempt (an active exemption excludes the resource from evaluation, shown as Exempt with a waiver or mitigation reason), Conflict (two or more policies assigned to the same scope have contradicting conditions and at least one has Deny effect). Exemptions can have an expiration date; administrators must review them regularly (compliance audit). Without an exemption, a non-compliant resource remains visible in reports."
+
+keyPoints:
+  - id: kp-policy-definition
+    fr: "Une définition de politique est JSON structuré : displayName, description, mode (Indexed ou All), parameters, policyRule (if/then). La condition (if) évalue les propriétés ARM ; l'effet (then) exécute une action. Les paramètres rendent la définition réutilisable (changer l'effet, les emplacements autorisés, etc. sans dupliquer la logique)."
+    en: "A policy definition is structured JSON: displayName, description, mode (Indexed or All), parameters, policyRule (if/then). The condition (if) evaluates ARM properties; the effect (then) performs an action. Parameters make the definition reusable (change effect, allowed locations, etc. without duplicating logic)."
+    examWeight: high
+  - id: kp-builtin-vs-custom
+    fr: "Built-in : fournies par Microsoft, versionnées, testées, paramétrables. Custom : écrites par l'organisation en JSON, complètement contrôlables mais exigent maintenance et vérification. Choisir built-in si elle couvre le besoin (maintenance réduite), sinon custom."
+    en: "Built-in: provided by Microsoft, versioned, tested, parameterizable. Custom: written by the organization in JSON, fully controllable but require maintenance and verification. Choose built-in if it covers the need (low maintenance), else custom."
+    examWeight: high
+  - id: kp-effects-comparison
+    fr: "Audit (journalise), Deny (bloque), Append/Modify (ajoutent/changent des propriétés), DeployIfNotExists (corrige avec un déploiement). Audit est le point de départ sûr ; Deny est restrictif et bloque les déploiements non-conformes ; Modify/DeployIfNotExists peuvent corriger les ressources existantes."
+    en: "Audit (logs), Deny (blocks), Append/Modify (add/change properties), DeployIfNotExists (fixes with deployment). Audit is the safe starting point; Deny is restrictive and blocks non-compliant deployments; Modify/DeployIfNotExists can fix existing resources."
+    examWeight: high
+  - id: kp-evaluation-order
+    fr: "Ordre d'évaluation des effets : Disabled → Append/Modify → Deny → Audit → Manual → AuditIfNotExists → DenyAction. Cette ordre empêche Audit de journaliser une ressource que Deny bloquerait, et elle permet à Append/Modify de modifier la requête avant Deny la rejette."
+    en: "Evaluation order of effects: Disabled → Append/Modify → Deny → Audit → Manual → AuditIfNotExists → DenyAction. This order prevents Audit from logging a resource that Deny would reject, and allows Append/Modify to modify the request before Deny rejects it."
+    examWeight: high
+  - id: kp-new-resources-only
+    fr: "Attention : une politique Deny bloque les CRÉATIONS et MISES À JOUR, mais n'affecte pas les ressources existantes. Modify et DeployIfNotExists peuvent corriger les existantes via une remédiation planifiée. Si vous avez des ressources non-conformes à nettoyer, utilisez Modify ou déployez une remédiation manuelle."
+    en: "Caution: a Deny policy blocks CREATE and UPDATE, but doesn't affect existing resources. Modify and DeployIfNotExists can fix existing ones via scheduled remediation. If you have non-compliant resources to clean up, use Modify or deploy manual remediation."
+    examWeight: high
+  - id: kp-compliance-states
+    fr: "Compliant (satisfait), Non-compliant (ne satisfait pas), Exempt (exemption active), Conflict (contradictions). Les exemptions s'assorissent de catégories (Waiver = dérogation temporelle, Mitigated = risque mitigé autrement) et de durées d'expiration. Audit régulièrement."
+    en: "Compliant (meets), Non-compliant (doesn't), Exempt (exemption active), Conflict (contradictions). Exemptions come with categories (Waiver = time-bound waiver, Mitigated = risk mitigated otherwise) and expiration dates. Audit regularly."
+    examWeight: medium
+  - id: kp-scope-and-assignment
+    fr: "L'assignation lie une définition à un scope (groupe de gestion, abonnement, groupe de ressources, ressource). L'effet s'applique à ce scope et tous les enfants (héritage). Plusieurs assignations du même scope s'évaluent indépendamment (cumulative most restrictive)."
+    en: "An assignment binds a definition to a scope (management group, subscription, resource group, resource). The effect applies to that scope and all children (inheritance). Multiple assignments to the same scope evaluate independently (cumulative most restrictive)."
+    examWeight: high
+  - id: kp-exemption-permission
+    fr: "Créer une exemption exige non seulement Microsoft.Authorization/policyExemptions/write sur la ressource mais aussi exempt/Action sur l'assignation cible. Un rôle classique (Contributor, Resource Policy Contributor) l'accorde rarement ; Resource Policy Contributor + Security Admin + Policy Insights Data Writer le couvrent."
+    en: "Creating an exemption requires not only Microsoft.Authorization/policyExemptions/write on the resource but also exempt/Action on the target assignment. A standard role (Contributor, Resource Policy Contributor) rarely grants it; Resource Policy Contributor + Security Admin + Policy Insights Data Writer covers it."
+    examWeight: medium
+  - id: kp-managed-identity-remediation
+    fr: "Modify et DeployIfNotExists exigent une managed identity avec les permissions de modifier ou déployer des ressources. Sans identité, l'effet ne peut pas s'exécuter. Configurer l'identité dans la définition ou l'assignation, sinon vous constaterez des déploiements qui échouent silencieusement."
+    en: "Modify and DeployIfNotExists require a managed identity with permissions to modify or deploy resources. Without it, the effect can't run. Configure the identity in the definition or assignment, or you'll see silent deployment failures."
+    examWeight: medium
+  - id: kp-security-examples
+    fr: "Cas d'usage SC-500 courants : exiger MFA/Conditional Access pour les administrateurs (custom condition), rejeter le stockage avec accès public (Deny + condition location), ajouter des tags de conformité à toutes les ressources (Modify), déployer Defender pour chaque compte de stockage (DeployIfNotExists), auditer les rôles personnalisés (Audit + condition roleType)."
+    en: "Common SC-500 use cases: require MFA/Conditional Access for admins (custom condition), reject public storage (Deny + location condition), add compliance tags to all resources (Modify), deploy Defender to every storage account (DeployIfNotExists), audit custom roles (Audit + roleType condition)."
+    examWeight: medium
+
+sources:
+  - https://learn.microsoft.com/en-us/azure/governance/policy/overview
+  - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/definition-structure-basics
+  - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-basics
+  - https://learn.microsoft.com/en-us/azure/governance/policy/samples/built-in-policies
+  - https://learn.microsoft.com/en-us/azure/governance/policy/tutorials/create-custom-policy-definition
+  - https://learn.microsoft.com/en-us/azure/governance/policy/assign-policy-portal
+  - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/scope
+  - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/compliance-states
+  - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/exemption-structure
+  - https://learn.microsoft.com/en-us/azure/governance/policy/how-to/policy-safe-deployment-practices
+
+status: verified
+verifiedAt: 2026-09-27

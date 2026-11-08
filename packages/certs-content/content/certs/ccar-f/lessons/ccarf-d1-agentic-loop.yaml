@@ -1,0 +1,412 @@
+id: ccarf-d1-agentic-loop
+certId: ccar-f
+kind: skill
+skillIds: [D1.1.1]
+estMinutes: 13
+level: core
+title:
+  fr: "La boucle agentique : stop_reason, tool_use et flux de contrôle"
+  en: "The agentic loop: stop_reason, tool_use, and control flow"
+tldr:
+  fr:
+    - "Une boucle agentique répète un cycle simple : envoyer une requête à Claude, inspecter stop_reason, exécuter les outils demandés, renvoyer leurs résultats, jusqu'à ce que Claude produise une réponse finale."
+    - 'stop_reason: "tool_use" signifie que Claude demande un ou plusieurs appels d''outils et qu''il faut continuer la boucle ; stop_reason: "end_turn" signifie que Claude a terminé et qu''il faut arrêter.'
+    - "Chaque tool_result (identifié par tool_use_id) s'ajoute à l'historique des messages, juste après le tool_use correspondant, pour que Claude raisonne sur la nouvelle information au tour suivant."
+    - "Claude choisit lui-même le prochain outil à appeler à partir du contexte (model-driven) ; ce n'est pas un arbre de décision ni une séquence d'outils pré-configurée par le développeur."
+    - "Anti-patterns à éviter : analyser le texte en langage naturel pour détecter la fin, utiliser un plafond d'itérations arbitraire comme mécanisme d'arrêt principal, ou vérifier la présence de texte dans la réponse de l'assistant comme indicateur de complétion."
+  en:
+    - "An agentic loop repeats a simple cycle: send a request to Claude, inspect stop_reason, execute the requested tools, return their results, until Claude produces a final response."
+    - 'stop_reason: "tool_use" means Claude is requesting one or more tool calls and the loop must continue; stop_reason: "end_turn" means Claude is done and the loop should stop.'
+    - "Each tool_result (matched by tool_use_id) is appended to the message history right after its tool_use block, so Claude can reason over the new information on the next turn."
+    - "Claude decides which tool to call next from the conversation context (model-driven); it is not a decision tree or tool sequence pre-configured by the developer."
+    - "Anti-patterns to avoid: parsing natural-language text to detect completion, using an arbitrary iteration cap as the primary stopping mechanism, or checking for assistant text content as a completion indicator."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: 'Le cycle de la boucle agentique : la requête part vers Claude, la réponse est inspectée via stop_reason, et seule la valeur "tool_use" déclenche l''exécution d''outils côté client puis une nouvelle requête ; toute autre valeur fait sortir de la boucle d''outils et se traite selon sa signification ("end_turn" : réponse finale).'
+    en: 'The agentic loop cycle: the request goes to Claude, the response is inspected via stop_reason, and only the value "tool_use" triggers client-side tool execution and a new request; any other value exits the tool loop and is handled according to its meaning ("end_turn": final answer).'
+  recall: true
+  nodes:
+    - id: userPrompt
+      label: { fr: "Requête initiale", en: "Initial request" }
+      shape: stadium
+      detail:
+        fr: "L'application envoie une requête Messages API avec les messages et le tableau tools."
+        en: "The application sends a Messages API request with the messages and the tools array."
+    - id: assistantResponse
+      label: { fr: "Réponse de Claude", en: "Claude's response" }
+      shape: box
+      detail:
+        fr: "La réponse porte un tableau content (blocs text et/ou tool_use) et un champ stop_reason."
+        en: "The response carries a content array (text and/or tool_use blocks) and a stop_reason field."
+    - id: checkStopReason
+      label: { fr: "Lire stop_reason", en: "Read stop_reason" }
+      shape: decision
+      detail:
+        fr: "L'application lit stop_reason pour décider de la suite ; c'est le seul signal fiable de continuation ou d'arrêt."
+        en: "The application reads stop_reason to decide what happens next; it is the only reliable continue-or-stop signal."
+    - id: executeTools
+      label: { fr: "Exécuter les outils", en: "Execute tools" }
+      shape: box
+      detail:
+        fr: "Pour chaque bloc tool_use, l'application lance le code correspondant avec l'input fourni."
+        en: "For each tool_use block, the application runs the matching code with the given input."
+    - id: appendToolResult
+      label: { fr: "Ajouter les tool_result", en: "Append tool_result" }
+      shape: box
+      detail:
+        fr: "Chaque résultat devient un bloc tool_result (tool_use_id, content, is_error éventuel), placé juste après le tool_use, en tête du message user suivant."
+        en: "Each result becomes a tool_result block (tool_use_id, content, optional is_error), placed right after its tool_use, first in the next user message."
+    - id: nextRequest
+      label: { fr: "Nouvelle requête", en: "Next request" }
+      shape: stadium
+      detail:
+        fr: "L'historique complet (messages d'origine, réponse assistant, nouveau message user) repart vers Claude."
+        en: "The full history (original messages, assistant response, new user message) goes back to Claude."
+    - id: endTurn
+      label: { fr: "Réponse finale", en: "Final answer" }
+      shape: round
+      detail:
+        fr: 'stop_reason: "end_turn" : Claude n''a demandé aucun outil ; la boucle s''arrête et la réponse est renvoyée à l''appelant.'
+        en: 'stop_reason: "end_turn": Claude requested no tool; the loop stops and the answer goes back to the caller.'
+    - id: otherStop
+      label: { fr: "Autre stop_reason", en: "Other stop_reason" }
+      shape: box
+      detail:
+        fr: "max_tokens (réponse tronquée), stop_sequence (une stop_sequence fournie est apparue), pause_turn (boucle serveur à relancer), refusal ou model_context_window_exceeded : chacun a son propre traitement, aucun ne relance une exécution d'outil côté client."
+        en: "max_tokens (truncated response), stop_sequence (one of your stop_sequences fired), pause_turn (server loop to resume), refusal or model_context_window_exceeded: each needs its own handling, none of them triggers a client-side tool execution."
+  edges:
+    - { from: userPrompt, to: assistantResponse }
+    - { from: assistantResponse, to: checkStopReason }
+    - { from: checkStopReason, to: executeTools, label: { fr: "tool_use", en: "tool_use" } }
+    - { from: checkStopReason, to: endTurn, label: { fr: "end_turn", en: "end_turn" } }
+    - { from: checkStopReason, to: otherStop, label: { fr: "autre", en: "other" } }
+    - { from: executeTools, to: appendToolResult }
+    - { from: appendToolResult, to: nextRequest }
+    - { from: nextRequest, to: assistantResponse, label: { fr: "boucle", en: "loop back" } }
+  recap:
+    - title:
+        fr: Demander et inspecter
+        en: Request and inspect
+      nodeIds:
+        - userPrompt
+        - assistantResponse
+        - checkStopReason
+    - title:
+        fr: Exécuter et renvoyer
+        en: Execute and return
+      nodeIds:
+        - executeTools
+        - appendToolResult
+        - nextRequest
+    - title:
+        fr: Terminer ou traiter l’arrêt
+        en: Finish or handle the stop
+      nodeIds:
+        - endTurn
+        - otherStop
+concepts:
+  - fr: >-
+      Chaque appel à l'API Messages renvoie un objet avec un tableau content (notamment des blocs
+      text et/ou tool_use) et un champ stop_reason. Une boucle agentique est le code applicatif qui
+      pilote ce va-et-vient : envoyer les messages et le tableau tools, lire la réponse, décider quoi
+      faire selon stop_reason, puis répéter. Pour les outils client (ceux que vous définissez), le
+      modèle n'exécute rien lui-même : c'est l'application qui lit les blocs tool_use et lance le
+      code correspondant. Seuls les outils serveur d'Anthropic (web_search, web_fetch,
+      code_execution…) s'exécutent côté API, dans leur propre boucle serveur.
+    en: >-
+      Every call to the Messages API returns an object with a content array (text and/or tool_use
+      blocks, among others) and a stop_reason field. An agentic loop is the application code that
+      drives this back-and-forth: send the messages and the tools array, read the response, decide
+      what to do based on stop_reason, then repeat. For client tools (the ones you define), the model
+      executes nothing itself: the application reads the tool_use blocks and runs the matching code.
+      Only Anthropic's server tools (web_search, web_fetch, code_execution, and so on) run on the API
+      side, inside their own server-side loop.
+  - fr: >-
+      stop_reason indique pourquoi Claude a arrêté de générer, pas s'il y a eu une erreur : c'est un
+      champ d'une réponse HTTP 200 réussie. "tool_use" signale un ou plusieurs blocs tool_use à
+      exécuter ; "end_turn" signale une réponse finale sans nouvel appel d'outil ; "max_tokens"
+      signale une réponse tronquée par la limite de tokens ; "pause_turn" signale qu'une boucle
+      côté serveur (par exemple web_search) a atteint sa limite d'itérations et qu'il faut renvoyer
+      la conversation pour qu'elle continue ; "refusal" signale que Claude a refusé de répondre.
+    en: >-
+      stop_reason indicates why Claude stopped generating, not whether an error occurred: it is a
+      field on a successful HTTP 200 response. "tool_use" signals one or more tool_use blocks to
+      execute; "end_turn" signals a final answer with no further tool call; "max_tokens" signals a
+      response truncated by the token limit; "pause_turn" signals that a server-side loop (for
+      example web_search) hit its iteration cap and the conversation must be resent to continue;
+      "refusal" signals that Claude declined to respond.
+  - fr: >-
+      Pour chaque bloc tool_use, l'application exécute l'outil puis renvoie un bloc tool_result
+      portant le même tool_use_id, un content optionnel (chaîne ou blocs) et, en cas d'erreur,
+      is_error: true.
+      Ce tool_result doit suivre immédiatement son tool_use dans l'historique et venir en premier
+      dans le tableau content du message user. La requête suivante porte donc les messages d'origine,
+      la réponse de l'assistant (avec ses tool_use) et ce nouveau message user (avec ses
+      tool_result) : l'historique grossit à chaque itération et porte toute l'information dont
+      Claude a besoin pour raisonner sur la suite.
+    en: >-
+      For each tool_use block, the application executes the tool and returns a tool_result block
+      carrying the same tool_use_id, an optional content (string or blocks), and, on failure,
+      is_error: true.
+      That tool_result must immediately follow its tool_use in the history and come first in the
+      user message's content array. The next request therefore carries the original messages, the
+      assistant's response (with its tool_use blocks), and this new user message (with its
+      tool_result blocks): the history grows with every iteration and carries all the information
+      Claude needs to reason about what comes next.
+  - fr: >-
+      La boucle agentique laisse Claude choisir, à chaque tour, quel outil appeler et avec quels
+      arguments, en fonction de ce qu'il a appris au tour précédent : c'est une décision
+      model-driven, pas un arbre de décision ni une séquence d'outils figée à l'avance par le
+      développeur. L'Agent SDK illustre le même principe : Claude « évalue l'état courant et
+      détermine comment procéder », en enchaînant des appels d'outils jusqu'à produire une réponse
+      sans appel d'outil. Un plafond comme max_turns borne la boucle par sécurité ; il ne remplace
+      jamais cette décision.
+    en: >-
+      The agentic loop lets Claude choose, on every turn, which tool to call and with which
+      arguments, based on what it learned on the previous turn: this is a model-driven decision, not
+      a decision tree or a tool sequence fixed in advance by the developer. The Agent SDK shows the
+      same principle: Claude "evaluates the current state and determines how to proceed," chaining
+      tool calls until it produces a response with no tool calls. A cap such as max_turns bounds the
+      loop for safety; it never replaces that decision.
+  - fr: >-
+      Trois raccourcis cassent cette boucle : analyser le texte de l'assistant à la recherche de mots
+      comme « terminé » au lieu de lire stop_reason ; s'arrêter dès qu'un bloc text apparaît, alors
+      qu'un même tour peut contenir du texte et un tool_use ensemble ; ou fixer un nombre maximal
+      d'itérations et le traiter comme le signal d'arrêt normal, alors qu'un plafond ne sert qu'à
+      interrompre une boucle qui s'emballe. Le seul signal fiable de fin de tâche est
+      stop_reason: "end_turn".
+    en: >-
+      Three shortcuts break this loop: parsing the assistant's text for words like "done" instead of
+      reading stop_reason; stopping as soon as a text block appears, even though a single turn can
+      carry text and a tool_use block together; or fixing a maximum number of iterations and treating
+      it as the normal stop signal, when a cap only exists to interrupt a runaway loop. The only
+      reliable signal that a task is finished is stop_reason: "end_turn".
+keyPoints:
+  - id: kp-stop-reason-tool-use
+    fr: >-
+      stop_reason: "tool_use" signifie que la réponse contient un ou plusieurs blocs tool_use que
+      l'application doit exécuter avant de continuer la boucle.
+    en: >-
+      stop_reason: "tool_use" means the response contains one or more tool_use blocks that the
+      application must execute before continuing the loop.
+    examWeight: high
+  - id: kp-stop-reason-end-turn
+    fr: >-
+      stop_reason: "end_turn" signifie que Claude a produit une réponse finale sans demander
+      d'outil ; c'est le signal qui termine la boucle et renvoie la réponse à l'appelant.
+    en: >-
+      stop_reason: "end_turn" means Claude produced a final response with no tool request; it is
+      the signal that ends the loop and returns the answer to the caller.
+    examWeight: high
+  - id: kp-other-stop-reasons
+    fr: >-
+      Autres valeurs de stop_reason : "max_tokens" (réponse tronquée par la limite de tokens,
+      pas une tâche terminée), "stop_sequence" (une des stop_sequences fournies est apparue),
+      "pause_turn" (boucle serveur à relancer en renvoyant la conversation), "refusal" (Claude a
+      refusé de répondre) et "model_context_window_exceeded" (réponse remplie par la fenêtre de
+      contexte, à traiter comme tronquée).
+    en: >-
+      Other stop_reason values: "max_tokens" (response truncated by the token limit, not a
+      finished task), "stop_sequence" (one of the provided stop_sequences fired), "pause_turn" (a
+      server-side loop to resume by resending the conversation), "refusal" (Claude declined to
+      respond) and "model_context_window_exceeded" (response filled the context window, treat as
+      truncated).
+    examWeight: high
+  - id: kp-tool-result-format
+    fr: >-
+      Un bloc tool_result porte tool_use_id (l'id du tool_use qu'il complète), un content
+      optionnel (chaîne, ou blocs text/image/document/search_result) et un is_error optionnel mis
+      à true en cas d'échec de l'outil.
+    en: >-
+      A tool_result block carries tool_use_id (the id of the tool_use it answers), an optional
+      content (string, or text/image/document/search_result blocks) and an optional is_error set to
+      true when the tool execution failed.
+    examWeight: high
+  - id: kp-tool-result-ordering
+    fr: >-
+      Un tool_result doit suivre immédiatement son tool_use dans l'historique et venir en premier
+      dans le tableau content du message user. Un texte placé avant un tool_result provoque une
+      erreur 400 ; un tool_use sans tool_result juste après est rejeté avec l'erreur « tool_use
+      ids were found without tool_result blocks immediately after ».
+    en: >-
+      A tool_result must immediately follow its tool_use in the history and come first in the
+      user message's content array. Text placed before a tool_result causes a 400 error; a
+      tool_use with no tool_result right after it is rejected with the error "tool_use ids were
+      found without tool_result blocks immediately after".
+    examWeight: medium
+  - id: kp-append-history
+    fr: >-
+      À chaque itération, l'application ajoute la réponse de l'assistant (avec ses tool_use) puis
+      un message user portant les tool_result à l'historique envoyé au tour suivant : l'historique
+      grossit et porte toute l'information nécessaire au raisonnement de Claude.
+    en: >-
+      On every iteration, the application appends the assistant's response (with its tool_use
+      blocks) and then a user message carrying the tool_result blocks to the history sent on the
+      next turn: the history grows and carries all the information Claude needs to reason.
+    examWeight: medium
+  - id: kp-model-driven
+    fr: >-
+      La décision de quel outil appeler ensuite est model-driven : Claude la prend à chaque tour à
+      partir du contexte accumulé, par opposition à un arbre de décision ou une séquence d'outils
+      pré-configurée et figée par le développeur.
+    en: >-
+      The decision of which tool to call next is model-driven: Claude makes it on every turn from
+      the accumulated context, as opposed to a decision tree or a tool sequence pre-configured and
+      fixed by the developer.
+    examWeight: high
+  - id: kp-anti-pattern-nl
+    fr: >-
+      Anti-pattern : analyser le texte en langage naturel de l'assistant (mots-clés comme
+      « terminé ») pour décider d'arrêter la boucle, au lieu de lire le champ stop_reason.
+    en: >-
+      Anti-pattern: parsing the assistant's natural-language text (keywords like "done") to decide
+      when to stop the loop, instead of reading the stop_reason field.
+    examWeight: high
+  - id: kp-anti-pattern-cap
+    fr: >-
+      Anti-pattern : utiliser un plafond d'itérations arbitraire comme mécanisme d'arrêt principal.
+      Un plafond (comme max_turns / max_budget_usd côté Agent SDK) est un filet de sécurité contre
+      une boucle qui s'emballe, pas la logique normale de fin de tâche.
+    en: >-
+      Anti-pattern: using an arbitrary iteration cap as the primary stopping mechanism. A cap (such
+      as max_turns / max_budget_usd in the Agent SDK) is a safety net against a runaway loop, not the
+      normal task-completion logic.
+    examWeight: high
+  - id: kp-anti-pattern-text-content
+    fr: >-
+      Anti-pattern : vérifier la présence de texte dans le content de la réponse comme indicateur
+      de complétion. Un même tour peut contenir un bloc text et un bloc tool_use avec
+      stop_reason: "tool_use" ; seul stop_reason renseigne fiablement l'état de la boucle.
+    en: >-
+      Anti-pattern: checking for the presence of text content in the response as a completion
+      indicator. A single turn can carry a text block and a tool_use block together with
+      stop_reason: "tool_use"; only stop_reason reliably reports the loop's state.
+    examWeight: high
+comparison:
+  title:
+    {
+      fr: "Boucle model-driven ou arbre de décision pré-configuré",
+      en: "Model-driven loop vs pre-configured decision tree",
+    }
+  columns:
+    - { fr: "Boucle model-driven (agentique)", en: "Model-driven loop (agentic)" }
+    - { fr: "Arbre de décision pré-configuré", en: "Pre-configured decision tree" }
+  rows:
+    - label: { fr: "Qui choisit le prochain outil", en: "Who chooses the next tool" }
+      cells:
+        - fr: "Claude, à partir du contexte accumulé dans l'historique et les tool_result"
+          en: "Claude, from the context accumulated in the history and tool_result blocks"
+        - fr: "Le développeur, via un enchaînement if/else ou un workflow écrit à l'avance"
+          en: "The developer, via a fixed if/else chain or a workflow written in advance"
+    - label: { fr: "Comment la boucle s'arrête", en: "How the loop stops" }
+      cells:
+        - fr: 'stop_reason: "end_turn" renvoyé par l''API'
+          en: 'stop_reason: "end_turn" returned by the API'
+        - fr: "Un nombre d'étapes codé en dur ou un mot-clé détecté dans le script"
+          en: "A hardcoded step count or a keyword matched in the script"
+    - label: { fr: "S'adapter en cours de tâche", en: "Adapting mid-task" }
+      cells:
+        - fr: "Claude peut choisir un autre outil si un tool_result révèle une information nouvelle"
+          en: "Claude can pick a different tool if a tool_result reveals new information"
+        - fr: "La séquence ne change pas, sauf si le développeur modifie le code"
+          en: "The sequence cannot change unless the developer edits the code"
+    - label: { fr: "Quand l'utiliser", en: "When it fits" }
+      cells:
+        - fr: "Tâches ouvertes dont le nombre d'étapes et le chemin ne peuvent pas être prévus : c'est l'objet de l'énoncé de tâche 1.1"
+          en: "Open-ended tasks whose number of steps and path cannot be predicted: what task statement 1.1 is about"
+        - fr: "Tâches bien définies où l'on veut prévisibilité et régularité (un workflow, selon Anthropic) ; mauvais choix quand l'étape suivante dépend de ce que révèlent les résultats"
+          en: "Well-defined tasks where predictability and consistency matter (a workflow, in Anthropic's terms); the wrong choice when the next step depends on what results reveal"
+decisionRules:
+  - fr: 'Si le code applicatif doit décider de continuer la boucle → lire stop_reason et continuer tant qu''il vaut "tool_use".'
+    en: 'If the application must decide whether to continue the loop → read stop_reason and keep looping while it is "tool_use".'
+  - fr: 'Si stop_reason vaut "end_turn" → renvoyer la réponse finale à l''appelant, sans nouvelle requête.'
+    en: 'If stop_reason is "end_turn" → return the final response to the caller, with no further request.'
+  - fr: 'Si stop_reason vaut "max_tokens" → ne pas considérer la tâche terminée : augmenter max_tokens ou renvoyer une requête pour continuer la génération ; si un bloc tool_use a été coupé, relancer la requête avec un max_tokens plus élevé.'
+    en: 'If stop_reason is "max_tokens" → do not treat the task as finished: raise max_tokens or send a follow-up request to continue generating; if a tool_use block was cut off, retry the request with a higher max_tokens.'
+  - fr: 'Si stop_reason vaut "pause_turn" → renvoyer la conversation, y compris la réponse mise en pause, pour laisser la boucle serveur continuer.'
+    en: 'If stop_reason is "pause_turn" → resend the conversation, including the paused response, to let the server-side loop continue.'
+  - fr: "Si l'on veut borner une boucle qui s'emballe → ajouter un plafond de tours ou de budget (par exemple max_turns / max_budget_usd côté Agent SDK) comme filet de sécurité, jamais comme mécanisme d'arrêt principal."
+    en: "If you need to bound a runaway loop → add a turn or budget cap (for example max_turns / max_budget_usd in the Agent SDK) as a safety net, never as the primary stopping mechanism."
+  - fr: "Si l'on doit déterminer si la tâche est finie → vérifier stop_reason, jamais chercher des mots-clés dans le texte produit par Claude."
+    en: "If you must determine whether the task is finished → check stop_reason, never search for keywords in Claude's generated text."
+  - fr: "Si les étapes sont connues d'avance et ne varient pas → un workflow pré-configuré est plus simple et plus prévisible ; si l'étape suivante dépend de ce que révèle chaque résultat → boucle agentique model-driven."
+    en: "If the steps are known in advance and never vary → a pre-configured workflow is simpler and more predictable; if the next step depends on what each result reveals → a model-driven agentic loop."
+  - fr: 'Si un tour contient à la fois du texte et un tool_use → continuer la boucle quand même : seul stop_reason: "end_turn" signale la fin.'
+    en: 'If a turn contains both text and a tool_use block → keep looping regardless: only stop_reason: "end_turn" signals completion.'
+examTraps:
+  - fr: 'Croire que du texte dans la réponse signale la fin de la tâche : un tour peut contenir du texte explicatif et un tool_use dans le même tableau content, avec stop_reason: "tool_use".'
+    en: 'Assuming text in the response signals task completion: a turn can carry explanatory text and a tool_use block in the same content array, with stop_reason: "tool_use".'
+  - fr: "Utiliser un compteur d'itérations comme condition d'arrêt principale au lieu de stop_reason : un plafond protège contre une boucle qui s'emballe, il ne remplace pas la vérification de fin de tâche."
+    en: "Using an iteration counter as the primary stop condition instead of stop_reason: a cap guards against a runaway loop, it does not replace checking for task completion."
+  - fr: "Analyser le texte de Claude à la recherche de formulations comme « j'ai terminé » pour décider d'arrêter : ce signal n'est ni fiable ni documenté ; seul le champ stop_reason l'est."
+    en: "Parsing Claude's text for phrases like 'I'm done' to decide when to stop: this signal is neither reliable nor documented; only the stop_reason field is."
+  - fr: 'Confondre stop_reason: "max_tokens" avec une tâche terminée : la réponse est tronquée, pas achevée ; il faut relancer la génération.'
+    en: 'Confusing stop_reason: "max_tokens" with a finished task: the response is truncated, not complete; the generation must be continued.'
+  - fr: "Oublier que tool_result doit suivre immédiatement son tool_use et venir en premier dans le tableau content : l'API rejette la requête (erreur 400 pour un texte placé avant, erreur « tool_use ids were found without tool_result blocks immediately after » pour un tool_result manquant ou mal placé)."
+    en: 'Forgetting that tool_result must immediately follow its tool_use and come first in the content array: the API rejects the request (a 400 error for text placed before it, the error "tool_use ids were found without tool_result blocks immediately after" for a missing or misplaced tool_result).'
+  - fr: "Décrire la boucle comme un arbre de décision pré-configuré : c'est Claude qui choisit l'outil suivant à partir du contexte à chaque tour, pas un script figé écrit par l'application."
+    en: "Describing the loop as a pre-configured decision tree: Claude chooses the next tool from context on every turn; it is not a fixed script written by the application."
+miniLab:
+  goal:
+    fr: 'Écrire la boucle agentique minimale correcte : continuer tant que stop_reason vaut "tool_use", exécuter les outils, renvoyer les tool_result, puis lire la réponse finale.'
+    en: 'Write the minimal correct agentic loop: keep going while stop_reason is "tool_use", execute the tools, send back the tool_result blocks, then read the final response.'
+  language: python
+  code: |
+    import anthropic
+
+    client = anthropic.Anthropic()
+    tools = [...]  # your tool schemas
+    messages = [{"role": "user", "content": "..."}]
+
+    response = client.messages.create(
+        model="claude-opus-5-5",
+        max_tokens=1024,
+        tools=tools,
+        messages=messages,
+    )
+
+    # The agentic loop: keep going only while Claude is requesting a tool.
+    while response.stop_reason == "tool_use":
+        messages.append({"role": "assistant", "content": response.content})
+
+        tool_results = []
+        for block in response.content:
+            if block.type == "tool_use":
+                output = run_tool(block.name, block.input)  # your dispatch code
+                tool_results.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": output,
+                })
+
+        # tool_result blocks must come first in this user message's content.
+        messages.append({"role": "user", "content": tool_results})
+
+        response = client.messages.create(
+            model="claude-opus-5-5",
+            max_tokens=1024,
+            tools=tools,
+            messages=messages,
+        )
+
+    # response.stop_reason is now "end_turn" (or another value to handle).
+    for block in response.content:
+        if block.type == "text":
+            print(block.text)
+  notes:
+    fr: "Omis pour rester minimal : la gestion d'is_error, des appels d'outils parallèles dans un même tour, et le traitement des autres valeurs de stop_reason (max_tokens, pause_turn, refusal). Un code de production doit gérer chacune explicitement plutôt que de sortir de la boucle par défaut."
+    en: "Omitted to stay minimal: is_error handling, parallel tool calls within one turn, and the other stop_reason values (max_tokens, pause_turn, refusal). Production code must handle each of them explicitly rather than falling out of the loop by default."
+sources:
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+  - https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons
+  - https://code.claude.com/docs/en/agent-sdk/agent-loop
+  - https://code.claude.com/docs/en/how-claude-code-works
+  - https://www.anthropic.com/engineering/building-effective-agents
+status: verified
+verifiedAt: "2026-09-27"
+previewFeature: false
+needsHumanReview: false

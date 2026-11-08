@@ -1,0 +1,119 @@
+lessonId: ccarf-d2-tool-interfaces
+cards:
+  - id: def-tool-description-role
+    kind: definition
+    front:
+      en: What role does a tool's description field play in an agentic loop?
+      fr: Quel rôle joue le champ description d'un outil dans une boucle agentique ?
+    back:
+      en: "It is the main free-text signal Claude uses, alongside name and input_schema, to decide whether to call a tool and which one; the docs treat it as the factor that weighs most on selection reliability."
+      fr: "C'est le principal signal en texte libre que Claude utilise, avec name et input_schema, pour décider s'il appelle un outil et lequel ; la documentation le présente comme le facteur qui pèse le plus sur la fiabilité de la sélection."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+  - id: def-mcp-tool-vs-resource
+    kind: definition
+    front:
+      en: How does MCP distinguish a tool from a resource?
+      fr: Comment MCP distingue-t-il un tool d'une resource ?
+    back:
+      en: "Tools are model-controlled: the model discovers them and decides to invoke them (tools/call) to take an action. Resources are application-driven: the server exposes content or reference data (discovered with resources/list, read with resources/read) and the host application decides how to bring it into context."
+      fr: "Les tools sont pilotés par le modèle : le modèle les découvre et décide de les invoquer (tools/call) pour agir. Les resources sont pilotées par l'application : le serveur expose du contenu ou une donnée de référence (découverts via resources/list, lus via resources/read) et l'application hôte décide comment les intégrer au contexte."
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/resources
+  - id: fact-tool-definition-fields
+    kind: fact
+    front:
+      en: What are the core fields of a user-defined tool for the Claude API?
+      fr: Quels sont les champs de base d'un outil défini par le développeur pour l'API Claude ?
+    back:
+      en: "name (matches ^[a-zA-Z0-9_-]{1,128}$), description (detailed plaintext), input_schema (a JSON Schema object), and the optional input_examples (an array of example input objects). Other optional properties, such as strict or cache_control, are listed in the tool reference."
+      fr: "name (respecte ^[a-zA-Z0-9_-]{1,128}$), description (texte libre détaillé), input_schema (un objet JSON Schema), et l'optionnel input_examples (un tableau d'exemples d'entrées). D'autres propriétés optionnelles, comme strict ou cache_control, figurent dans la référence des outils."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+  - id: fact-good-description-content
+    kind: fact
+    front:
+      en: What should a detailed tool description cover, and how long should it be?
+      fr: Que doit couvrir une description d'outil détaillée, et quelle longueur viser ?
+    back:
+      en: "What the tool does, when it should (and shouldn't) be used, what each parameter means, and important caveats or limitations. The docs recommend at least 3-4 sentences per tool, more for a complex one."
+      fr: "Ce que fait l'outil, quand l'utiliser (et ne pas l'utiliser), ce que signifie chaque paramètre, et les limites ou mises en garde importantes. La documentation recommande au moins 3 à 4 phrases par outil, davantage s'il est complexe."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+  - id: fact-consolidation-example
+    kind: fact
+    front:
+      en: What example does the documentation give for consolidating tools?
+      fr: Quel exemple la documentation donne-t-elle pour la consolidation d'outils ?
+    back:
+      en: "The define-tools page replaces create_pr/review_pr/merge_pr with one tool that takes an action parameter; Anthropic's engineering article replaces list_users, list_events, and create_event with a single schedule_event tool that finds availability and schedules the event."
+      fr: "La page define-tools remplace create_pr/review_pr/merge_pr par un seul outil avec un paramètre action ; l'article d'ingénierie d'Anthropic remplace list_users, list_events et create_event par un seul outil schedule_event qui trouve une disponibilité et planifie l'événement."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+      - https://www.anthropic.com/engineering/writing-tools-for-agents
+  - id: fact-split-example
+    kind: fact
+    front:
+      en: What example does the exam guide give for splitting a generic tool?
+      fr: Quel exemple le guide d'examen donne-t-il pour séparer un outil générique ?
+    back:
+      en: "Splitting a generic analyze_document tool into extract_data_points, summarize_content, and verify_claim_against_source, each with its own input/output contract."
+      fr: "Séparer un outil générique analyze_document en extract_data_points, summarize_content et verify_claim_against_source, chacun avec son propre contrat d'entrée/sortie."
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: trap-rename-without-rewrite
+    kind: trap
+    front:
+      en: Does renaming a tool fix ambiguity with a similar tool, without changing its description?
+      fr: Renommer un outil suffit-il à lever l'ambiguïté avec un outil voisin, sans changer sa description ?
+    back:
+      en: "No. The guide's fix renames analyze_content to extract_web_results AND rewrites the description to be web-specific. The name change alone leaves the overlap in what each tool is described as doing."
+      fr: "Non. La correction du guide renomme analyze_content en extract_web_results ET réécrit la description pour la rendre spécifique au web. Le seul changement de nom laisse subsister le recouvrement entre ce que chaque outil est décrit comme faisant."
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: trap-system-prompt-keyword
+    kind: trap
+    front:
+      en: Can a well-written tool description still be overridden by tool-selection bias?
+      fr: Une description d'outil bien écrite peut-elle malgré tout être contournée par un biais de sélection ?
+    back:
+      en: 'Yes. Tool selection is steerable from the system prompt (docs confirm wording like "always call a tool first" increases tool use); the exam guide adds that keyword-sensitive instructions can create an unintended association with a tool that overrides an otherwise clear description.'
+      fr: "Oui. La sélection d'outil se pilote depuis le system prompt (la documentation confirme qu'une formulation comme « utilise toujours un outil d'abord » augmente l'usage d'outils) ; le guide d'examen ajoute que des instructions sensibles aux mots-clés peuvent créer une association involontaire qui l'emporte sur une description par ailleurs claire."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: trap-split-always-right
+    kind: trap
+    front:
+      en: Is splitting a tool into more, smaller tools always the correct fix for tool confusion?
+      fr: Séparer un outil en plusieurs outils plus petits est-il toujours la bonne correction face à une confusion d'outils ?
+    back:
+      en: "No. Splitting fits a generic tool whose description spans several unrelated jobs. For related operations, or calls the agent keeps chaining for one task, Anthropic recommends the opposite: consolidate them into one more capable tool."
+      fr: "Non. Séparer convient à un outil générique dont la description recouvre plusieurs métiers non liés. Pour des opérations liées, ou des appels que l'agent enchaîne souvent pour une même tâche, Anthropic recommande l'inverse : les consolider en un seul outil plus capable."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+      - https://www.anthropic.com/engineering/writing-tools-for-agents
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: comparison-split-vs-consolidate
+    kind: comparison
+    front:
+      en: "Splitting a tool vs consolidating tools: when does each fit?"
+      fr: "Séparer un outil ou consolider des outils : quand choisir l'un ou l'autre ?"
+    back:
+      en: "Consolidate when related operations each have their own tool, or when the agent keeps chaining several calls for one task (list_users + list_events + create_event → schedule_event). Split when one tool's description already spans several poorly bounded jobs (analyze_document → extract_data_points, summarize_content, verify_claim_against_source)."
+      fr: "Consolider quand des opérations liées ont chacune leur outil, ou quand l'agent enchaîne souvent plusieurs appels pour une même tâche (list_users + list_events + create_event → schedule_event). Séparer quand la description d'un seul outil recouvre déjà plusieurs métiers mal délimités (analyze_document → extract_data_points, summarize_content, verify_claim_against_source)."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+      - https://www.anthropic.com/engineering/writing-tools-for-agents
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: fact-input-examples-validation
+    kind: fact
+    front:
+      en: What happens if an input_examples entry does not match the tool's input_schema?
+      fr: Que se passe-t-il si une entrée d'input_examples ne respecte pas l'input_schema de l'outil ?
+    back:
+      en: "The request is rejected with a 400 error at request time; each example must be valid according to the tool's input_schema."
+      fr: "La requête est rejetée avec une erreur 400 au moment de l'appel ; chaque exemple doit être valide au regard de l'input_schema de l'outil."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools

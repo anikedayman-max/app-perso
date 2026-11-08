@@ -1,0 +1,119 @@
+lessonId: sc500-d1-conditional-access
+cards:
+  - id: ca-definition
+    kind: definition
+    front:
+      en: What is Conditional Access and when does it run?
+      fr: Qu'est-ce que Conditional Access et quand s'exécute-t-il ?
+    back:
+      en: "The Zero Trust policy engine of Microsoft Entra ID: if the assignments match, then the access controls apply. It runs only after first-factor authentication succeeds."
+      fr: "Le moteur de stratégies Zero Trust de Microsoft Entra ID : si les affectations correspondent, alors les contrôles d'accès s'appliquent. Il ne s'exécute qu'après la réussite du premier facteur."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview
+  - id: and-logic
+    kind: fact
+    front:
+      en: How do assignments and multiple policies combine?
+      fr: Comment se combinent les affectations et les stratégies multiples ?
+    back:
+      en: Within a policy all configured assignments combine with AND. Across policies, every applicable policy must be satisfied.
+      fr: Dans une stratégie, toutes les affectations se combinent en ET. Entre stratégies, chaque stratégie applicable doit être satisfaite.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policies
+  - id: exclusion-wins
+    kind: trap
+    front:
+      en: A user is both included and excluded in a policy. What applies?
+      fr: Un utilisateur est à la fois inclus et exclu d'une stratégie. Que se passe-t-il ?
+    back:
+      en: "The exclusion wins: the policy doesn't apply to that user (but another policy can still apply)."
+      fr: "L'exclusion l'emporte : la stratégie ne s'applique pas à lui (mais une autre stratégie peut toujours s'appliquer)."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-users-groups
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/plan-conditional-access
+  - id: block-wins
+    kind: trap
+    front:
+      en: A user matches a Block policy and an MFA policy. They complete MFA. Result?
+      fr: Un utilisateur est visé par une stratégie Block et une stratégie MFA. Il réussit la MFA. Résultat ?
+    back:
+      en: Blocked. Block access is the most restrictive decision and wins over any grant.
+      fr: Bloqué. Block access est la décision la plus restrictive et l'emporte sur tout octroi.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policies
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview
+  - id: default-allow
+    kind: trap
+    front:
+      en: What happens when no Conditional Access policy applies? How do you keep non-members out of an app?
+      fr: Que se passe-t-il quand aucune stratégie Conditional Access ne s'applique ? Comment tenir les non-membres à l'écart d'une application ?
+    back:
+      en: "A token is issued: it is not deny-by-default. Add a Block policy that includes All users and excludes the allowed group."
+      fr: "Un jeton est émis : ce n'est pas un refus par défaut. Ajouter une stratégie Block qui inclut All users et exclut le groupe autorisé."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policies
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/plan-conditional-access
+  - id: report-only
+    kind: definition
+    front:
+      en: What is Report-only mode?
+      fr: Qu'est-ce que le mode Report-only ?
+    back:
+      en: The policy is evaluated at sign-in without being enforced (no MFA prompt, no block); the result appears in the Report-only tab of the sign-in logs. It doesn't cover user actions.
+      fr: La stratégie est évaluée à la connexion sans être appliquée (ni invite MFA ni blocage) ; le résultat apparaît dans l'onglet Report-only des journaux de connexion. Il ne couvre pas les actions utilisateur.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-report-only
+  - id: what-if
+    kind: definition
+    front:
+      en: What does the What If tool do?
+      fr: À quoi sert l'outil What If ?
+    back:
+      en: It simulates a sign-in and lists the enabled or report-only policies that would apply, with the first unmet condition for the others.
+      fr: Il simule une connexion et liste les stratégies activées ou en Report-only qui s'appliqueraient, avec la première condition non remplie pour les autres.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/what-if-tool
+  - id: break-glass
+    kind: fact
+    front:
+      en: How many emergency access accounts should you keep and how should they be configured?
+      fr: Combien de comptes d'accès d'urgence faut-il conserver et comment les configurer ?
+    back:
+      en: At least two cloud-only accounts (*.onmicrosoft.com), protected by a phishing-resistant method and excluded from every policy that blocks or restricts sign-in, ideally via a dedicated group.
+      fr: Au moins deux comptes cloud-only (*.onmicrosoft.com), protégés par une méthode résistante au hameçonnage et exclus de toute stratégie qui bloque ou restreint la connexion, idéalement via un groupe dédié.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/security-emergency-access
+  - id: ca-licences
+    kind: fact
+    front:
+      en: Which license does Conditional Access need, and which do risk conditions and service-principal policies need?
+      fr: Quelle licence exige Conditional Access, et laquelle exigent les conditions de risque et les stratégies sur principaux de service ?
+    back:
+      en: "Conditional Access: Microsoft Entra ID P1. Sign-in risk and user risk conditions: P2 (ID Protection). Policies targeting service principals: Workload Identities Premium."
+      fr: "Conditional Access : Microsoft Entra ID P1. Conditions de risque de connexion et d'utilisateur : P2 (ID Protection). Stratégies ciblant des principaux de service : Workload Identities Premium."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/workload-identity
+  - id: secdefaults-coexist
+    kind: trap
+    front:
+      en: Can security defaults and Conditional Access policies be combined?
+      fr: Peut-on combiner les security defaults et des stratégies Conditional Access ?
+    back:
+      en: No. Creating Conditional Access policies prevents enabling security defaults, and moving to Conditional Access means disabling them.
+      fr: Non. Créer des stratégies Conditional Access empêche d'activer les security defaults, et passer à Conditional Access implique de les désactiver.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/plan-conditional-access
+  - id: mfa-vs-strength
+    kind: trap
+    front:
+      en: Can Require multifactor authentication and Require authentication strength be in the same policy?
+      fr: Require multifactor authentication et Require authentication strength peuvent-ils figurer dans la même stratégie ?
+    back:
+      en: No. They can't be combined in one policy; the built-in Multifactor authentication strength is equivalent to Require multifactor authentication.
+      fr: Non. Ils ne peuvent pas coexister dans une même stratégie ; la force intégrée Multifactor authentication équivaut à Require multifactor authentication.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths

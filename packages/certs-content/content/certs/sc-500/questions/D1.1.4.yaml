@@ -1,0 +1,291 @@
+questions:
+  - id: sc500-q-d1-1-4-01
+    certId: sc-500
+    skillIds: [D1.1.4]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Une tâche planifiée tourne sur une Azure Function d'un seul tenant. Elle n'authentifie aucun utilisateur et n'expose aucune API. Quelle identité Microsoft recommande-t-elle pour accéder aux ressources protégées par Microsoft Entra ID ?"
+      en: "A scheduled job runs on an Azure Function in a single tenant. It signs in no users and exposes no API. Which identity does Microsoft recommend for accessing resources protected by Microsoft Entra ID?"
+    options:
+      - id: a
+        fr: Une managed identity
+        en: A managed identity
+        correct: true
+        why:
+          fr: Le service tourne dans Azure, ne connecte pas d'utilisateurs, n'est pas une API et n'est pas multi-tenant, les quatre conditions qui justifient une managed identity.
+          en: The service runs in Azure, does not sign in users, is not an API and is not multitenant, the four conditions that favor a managed identity.
+      - id: b
+        fr: Une app registration avec un secret client
+        en: An app registration with a client secret
+        correct: false
+        why:
+          fr: Microsoft déconseille les secrets, souvent mal gérés et facilement compromis, et une managed identity ne demande aucune gestion d'identifiants.
+          en: Microsoft advises against secrets, which are often mismanaged and easily compromised, and a managed identity needs no credential management.
+      - id: c
+        fr: Une app registration multi-tenant avec un certificat auto-signé
+        en: A multitenant app registration with a self-signed certificate
+        correct: false
+        why:
+          fr: Rien dans le scénario n'exige un fonctionnement multi-tenant, et un certificat auto-signé n'est qu'un pis-aller par rapport à une managed identity.
+          en: Nothing in the scenario requires multitenant operation, and a self-signed certificate is only a fallback compared with a managed identity.
+    explanation:
+      fr: "Une managed identity convient quand le service tourne dans Azure, ne connecte pas d'utilisateurs, n'agit pas comme API et n'est pas multi-tenant. Elle est sécurisée par défaut et sans gestion d'identifiants."
+      en: "A managed identity fits when the service runs in Azure, signs in no users, does not act as an API and is not multitenant. It is secure by default and needs no credential management."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/security-best-practices-for-app-registration
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-4-02
+    certId: sc-500
+    skillIds: [D1.1.4]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Un service hébergé sur une plateforme hors Azure doit s'authentifier avec une app registration. Quelles pratiques sont conformes aux recommandations de Microsoft pour ses identifiants ? (Choisir deux réponses.)"
+      en: "A service hosted outside Azure must authenticate with an app registration. Which practices follow Microsoft's recommendations for its credentials? (Select two.)"
+    options:
+      - id: a
+        fr: Utiliser une identité fédérée de la plateforme si elle offre une gestion automatisée des identifiants et qu'elle est de confiance
+        en: Use a federated identity from the platform if it offers automated credential management and is trusted
+        correct: true
+        why:
+          fr: Un workflow GitHub Actions est cité en exemple d'identifiant fédéré, ce qui évite d'avoir à gérer et protéger des identifiants.
+          en: A GitHub Actions workflow is given as an example of a federated credential, which removes the need to manage and secure credentials.
+      - id: b
+        fr: À défaut, utiliser un certificat stocké dans un coffre sécurisé comme Azure Key Vault
+        en: Failing that, use a certificate stored in a secure vault such as Azure Key Vault
+        correct: true
+        why:
+          fr: Si un certificat est nécessaire, il doit être conservé dans un coffre sécurisé, de préférence émis par une autorité de confiance.
+          en: If a certificate must be used, it should be kept in a secure vault, preferably issued by a trusted CA.
+      - id: c
+        fr: Utiliser un secret client à longue durée pour simplifier la rotation
+        en: Use a long-lived client secret to simplify rotation
+        correct: false
+        why:
+          fr: Microsoft demande de ne pas utiliser de secrets (mots de passe), souvent mal gérés, et de limiter leur durée de vie ou de les bloquer par application management policy.
+          en: Microsoft says not to use secrets (passwords), which are often mismanaged, and to limit their lifetime or block them with an application management policy.
+      - id: d
+        fr: Partager un même certificat entre plusieurs applications pour réduire le nombre d'identifiants
+        en: Share one certificate across several applications to reduce the number of credentials
+        correct: false
+        why:
+          fr: Il faut renouveler les identifiants souvent et ne pas les partager entre applications.
+          en: Credentials should be rolled over often and not shared across applications.
+    explanation:
+      fr: "Ordre de préférence : managed identity, sinon identité fédérée d'une plateforme de confiance, sinon certificat (Key Vault, autorité de confiance). Pas de secrets, pas de partage d'identifiants entre applications."
+      en: "Order of preference: managed identity, otherwise a federated identity from a trusted platform, otherwise a certificate (Key Vault, trusted CA). No secrets and no credential sharing across applications."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/security-best-practices-for-app-registration
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-4-03
+    certId: sc-500
+    skillIds: [D1.1.4]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un développeur vient d'enregistrer une application dans son tenant. Ses collègues ne la voient pas dans My Apps. Quelle est l'explication ?"
+      en: "A developer just registered an application in their tenant. Colleagues do not see it in My Apps. What explains this?"
+    options:
+      - id: a
+        fr: Les nouvelles app registrations sont masquées par défaut ; Visible to users se règle sur l'enterprise application
+        en: New app registrations are hidden by default; Visible to users is set on the enterprise application
+        correct: true
+        why:
+          fr: Pour l'afficher dans My Apps, il faut mettre Visible to users à Yes dans les propriétés de l'enterprise application.
+          en: To show it in My Apps, set Visible to users to Yes in the enterprise application's properties.
+      - id: b
+        fr: Les utilisateurs standard n'ont pas le droit d'enregistrer une application, l'enregistrement est donc ignoré
+        en: Standard users cannot register applications, so the registration is ignored
+        correct: false
+        why:
+          fr: Par défaut, tous les utilisateurs peuvent enregistrer des applications ; ce droit se retire avec Users can register applications.
+          en: By default all users can register applications; the right is removed with Users can register applications.
+      - id: c
+        fr: L'application n'apparaît qu'après un consentement administrateur pour tout le tenant
+        en: The application appears only after a tenant-wide admin consent
+        correct: false
+        why:
+          fr: Le consentement ne règle pas l'affichage ; la visibilité dans My Apps dépend de Visible to users et des affectations.
+          en: Consent does not control display; visibility in My Apps depends on Visible to users and on assignments.
+    explanation:
+      fr: "Une nouvelle app registration est masquée aux utilisateurs par défaut. Visible to users se règle sur l'enterprise application, et seuls les utilisateurs affectés voient l'application dans My Apps."
+      en: "A new app registration is hidden from users by default. Visible to users is set on the enterprise application, and only assigned users see the application in My Apps."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/application-properties
+      - https://learn.microsoft.com/en-us/entra/identity-platform/how-applications-are-added
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-4-04
+    certId: sc-500
+    skillIds: [D1.1.4]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une application d'entreprise est consentie pour tout le tenant, mais seule l'équipe finance doit pouvoir s'y connecter. Que faut-il configurer sur l'enterprise application ?"
+      en: "A business application is consented tenant-wide, but only the finance team may sign in. What should be configured on the enterprise application?"
+    options:
+      - id: a
+        fr: Assignment required à Yes, puis affecter le groupe finance
+        en: Assignment required set to Yes, then assign the finance group
+        correct: true
+        why:
+          fr: Avec l'affectation requise, seuls les utilisateurs et applications affectés peuvent obtenir un jeton, malgré le consentement pour tout le tenant.
+          en: With assignment required, only assigned users and applications can obtain a token, despite the tenant-wide consent.
+      - id: b
+        fr: Visible to users à No
+        en: Visible to users set to No
+        correct: false
+        why:
+          fr: Ce réglage ne masque l'application que dans My Apps et le lanceur Microsoft 365 ; il ne bloque aucune connexion.
+          en: This only hides the application in My Apps and the Microsoft 365 launcher; it blocks no sign-in.
+      - id: c
+        fr: Enabled for users to sign in à No
+        en: Enabled for users to sign in set to No
+        correct: false
+        why:
+          fr: À No, plus aucun utilisateur ne peut se connecter, même affecté, et aucun jeton n'est émis.
+          en: Set to No, no user can sign in, even if assigned, and no token is issued.
+    explanation:
+      fr: "Le consentement administrateur autorise par défaut tous les utilisateurs. Assignment required à Yes puis l'affectation d'utilisateurs ou de groupes restreint l'accès aux seuls affectés."
+      en: "Admin consent lets all users in by default. Assignment required set to Yes plus assigning users or groups restricts access to those assigned."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/application-properties
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-4-05
+    certId: sc-500
+    skillIds: [D1.1.4]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Après une alerte, un administrateur doit couper immédiatement tout accès à une application tierce, y compris par un service principal qui l'appelle avec des permissions d'application. Quelle action est la plus directe ?"
+      en: "After an alert, an administrator must immediately cut all access to a third-party application, including access by a service principal calling it with application permissions. Which action is the most direct?"
+    options:
+      - id: a
+        fr: Mettre Enabled for users to sign in à No sur l'enterprise application
+        en: Set Enabled for users to sign in to No on the enterprise application
+        correct: true
+        why:
+          fr: Aucun jeton n'est plus émis pour l'application, ce qui empêche aussi les service principals d'y accéder avec des permissions d'application.
+          en: No token is issued for the application anymore, which also stops service principals from accessing it with application permissions.
+      - id: b
+        fr: Mettre Visible to users à No
+        en: Set Visible to users to No
+        correct: false
+        why:
+          fr: Cela ne masque que l'application dans My Apps ; les connexions restent possibles.
+          en: This only hides the application in My Apps; sign-ins remain possible.
+      - id: c
+        fr: Mettre Assignment required à No
+        en: Set Assignment required to No
+        correct: false
+        why:
+          fr: À No, tous les utilisateurs peuvent se connecter et les autres applications et services peuvent obtenir un jeton ; c'est plus ouvert, pas une coupure.
+          en: Set to No, all users can sign in and other applications and services can obtain a token; that is more open, not a cut-off.
+    explanation:
+      fr: "Enabled for users to sign in à No bloque l'émission de jetons pour tous, y compris l'accès de service principals avec des permissions d'application."
+      en: "Enabled for users to sign in set to No blocks token issuance for everyone, including service principals' access with application permissions."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/application-properties
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-4-06
+    certId: sc-500
+    skillIds: [D1.1.4]
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Une équipe revoit la sécurité de ses app registrations. Quelles pratiques correspondent aux recommandations de Microsoft ? (Choisir deux réponses.)"
+      en: "A team reviews the security of its app registrations. Which practices match Microsoft's recommendations? (Select two.)"
+    options:
+      - id: a
+        fr: Remplacer le flux implicite par le flux de code d'autorisation quand c'est possible
+        en: Replace the implicit flow with the authorization code flow where possible
+        correct: true
+        why:
+          fr: Les scénarios qui exigeaient le flux implicite peuvent utiliser le flux de code d'autorisation, ce qui réduit les risques liés à un mauvais usage du flux implicite.
+          en: Scenarios that required the implicit flow can use the auth code flow, which reduces the risks of implicit flow misuse.
+      - id: b
+        fr: Ne garder que des redirect URIs maîtrisées, sans wildcard ni schéma http
+        en: Keep only redirect URIs you control, with no wildcards or http schemes
+        correct: true
+        why:
+          fr: Il faut garder la propriété de toutes les URI, ne pas utiliser de wildcard ni de schémas non sécurisés comme http, et garder la liste courte.
+          en: You should keep ownership of all URIs, avoid wildcards and insecure schemes such as http, and keep the list small.
+      - id: c
+        fr: Ajouter un secret client sur une application cliente publique installée sur les postes
+        en: Add a client secret to a public client application installed on user machines
+        correct: false
+        why:
+          fr: Une application cliente publique ne doit avoir aucun identifiant défini sur l'application object.
+          en: A public client application must have no credentials specified on the application object.
+      - id: d
+        fr: Multiplier les propriétaires de l'application pour assurer la continuité
+        en: Add many owners to the application to ensure continuity
+        correct: false
+        why:
+          fr: La propriété doit rester limitée à un ensemble minimal de personnes, revues régulièrement.
+          en: Ownership should be kept to a minimal set of people, reviewed regularly.
+    explanation:
+      fr: "Bonnes pratiques : redirect URIs sous contrôle, flux de code d'autorisation, aucun identifiant sur un client public, propriétaires peu nombreux et revus, moindre privilège pour les permissions."
+      en: "Best practices: controlled redirect URIs, authorization code flow, no credentials on a public client, few reviewed owners, least-privilege permissions."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/security-best-practices-for-app-registration
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-4-07
+    certId: sc-500
+    skillIds: [D1.1.4]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une organisation veut empêcher ses utilisateurs d'enregistrer eux-mêmes des applications dans le tenant. Quel réglage modifier ?"
+      en: "An organization wants to stop its users from registering applications in the tenant themselves. Which setting should be changed?"
+    options:
+      - id: a
+        fr: Users can register applications à No dans User settings
+        en: Users can register applications set to No in User settings
+        correct: true
+        why:
+          fr: C'est le réglage qui retire aux utilisateurs le droit d'enregistrer leurs propres applications.
+          en: This is the setting that removes users' right to register their own applications.
+      - id: b
+        fr: Désactiver le consentement utilisateur
+        en: Disable user consent
+        correct: false
+        why:
+          fr: Le consentement utilisateur gère les permissions accordées aux applications, pas l'enregistrement d'applications ; les deux réglages sont distincts.
+          en: User consent governs permissions granted to apps, not app registration; the two settings are separate.
+      - id: c
+        fr: Mettre Assignment required à Yes sur chaque enterprise application
+        en: Set Assignment required to Yes on every enterprise application
+        correct: false
+        why:
+          fr: Ce réglage restreint qui peut obtenir un jeton pour une application existante ; il n'empêche pas d'en enregistrer.
+          en: This restricts who can obtain a token for an existing application; it does not prevent registering new ones.
+    explanation:
+      fr: "Deux réglages distincts : Users can register applications (enregistrement) et les paramètres de consentement utilisateur (permissions)."
+      en: "Two separate settings: Users can register applications (registration) and the user consent settings (permissions)."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/how-applications-are-added
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27

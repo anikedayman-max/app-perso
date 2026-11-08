@@ -1,0 +1,105 @@
+lessonId: ccarf-d1-session-state
+cards:
+  - id: def-session
+    kind: definition
+    front:
+      en: What is a Claude Code / Agent SDK session?
+      fr: Qu'est-ce qu'une session Claude Code / Agent SDK ?
+    back:
+      en: "The conversation history an agent accumulates while working: every prompt, tool call, and tool result, written to disk automatically. It persists the conversation, not the filesystem."
+      fr: "L'historique de conversation qu'un agent accumule en travaillant : chaque prompt, appel d'outil et tool_result, écrit automatiquement sur disque. Elle persiste la conversation, pas le système de fichiers."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/sessions
+  - id: def-fork-session
+    kind: definition
+    front:
+      en: What does fork_session (Python) / forkSession (TypeScript) do when combined with resume?
+      fr: Que fait fork_session (Python) / forkSession (TypeScript) combiné à resume ?
+    back:
+      en: "It creates a new session that starts as a copy of the resumed session's history but gets its own session ID going forward. The original session is left completely unchanged."
+      fr: "Cela crée une nouvelle session qui démarre avec une copie de l'historique de la session reprise, mais reçoit son propre id de session par la suite. La session d'origine reste totalement inchangée."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/sessions
+  - id: fact-resume-name
+    kind: fact
+    front:
+      en: How do you resume a specific named session directly from the Claude Code CLI?
+      fr: Comment reprendre directement une session nommée précise depuis la CLI Claude Code ?
+    back:
+      en: "claude --resume <name>. It resumes that session directly when the name is unique; an ambiguous name (matching several sessions) opens the interactive picker instead, with the name pre-filled."
+      fr: "claude --resume <nom>. Cela reprend directement cette session si le nom est unique ; un nom ambigu (correspondant à plusieurs sessions) ouvre plutôt le sélecteur interactif, avec le nom pré-rempli."
+    sources:
+      - https://code.claude.com/docs/en/sessions
+  - id: fact-continue-scope
+    kind: fact
+    front:
+      en: What exactly does claude --continue (-c) reopen?
+      fr: Que rouvre exactement claude --continue (-c) ?
+    back:
+      en: "The most recent session in the current working directory, including sessions that added it with /add-dir. It excludes claude -p, Agent SDK, and /loop-started sessions by default (unless you pass -p --continue)."
+      fr: "La session la plus récente du répertoire de travail courant, y compris les sessions y ayant ajouté un répertoire avec /add-dir. Elle exclut par défaut les sessions claude -p, Agent SDK et celles démarrées par /loop (sauf avec -p --continue)."
+    sources:
+      - https://code.claude.com/docs/en/cli-reference
+      - https://code.claude.com/docs/en/sessions
+  - id: fact-sdk-session-id
+    kind: fact
+    front:
+      en: Where do you read a session ID to later pass it to resume or fork_session in the Agent SDK?
+      fr: Où lit-on un id de session pour le passer plus tard à resume ou fork_session dans l'Agent SDK ?
+    back:
+      en: "From session_id on the ResultMessage (present on every result, success or error). In TypeScript it's also available earlier on the init SystemMessage; in Python it's nested inside SystemMessage.data."
+      fr: "Le champ session_id du ResultMessage (présent sur chaque résultat, réussite ou erreur). En TypeScript, il est aussi disponible plus tôt sur le SystemMessage d'init ; en Python il est niché dans SystemMessage.data."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/sessions
+  - id: fact-restored-list
+    kind: fact
+    front:
+      en: Name the main things a resumed CLI session restores, per the docs.
+      fr: Citez les principaux éléments qu'une session CLI reprise restaure, selon la documentation.
+    back:
+      en: "Full conversation history (including tool calls and results), the model it was using, the agent (with its tool restrictions), the permission mode in most cases, an active goal, and non-expired scheduled tasks."
+      fr: "L'historique complet de conversation (y compris les appels d'outils et leurs résultats), le modèle utilisé, l'agent (avec ses restrictions d'outils), le mode de permission dans la plupart des cas, un objectif actif, et les tâches planifiées non expirées."
+    sources:
+      - https://code.claude.com/docs/en/sessions
+  - id: trap-stale-files
+    kind: trap
+    front:
+      en: Does resuming a session refresh its tool_result content against files that changed on disk since?
+      fr: Reprendre une session rafraîchit-elle son contenu de tool_result face aux fichiers modifiés depuis sur le disque ?
+    back:
+      en: "No. Sessions persist the conversation, not the filesystem; checkpointing does not track files changed by Bash commands and normally doesn't capture changes made outside Claude Code or by other sessions. Tell the agent which files changed."
+      fr: "Non. Les sessions persistent la conversation, pas le système de fichiers ; le checkpointing ne suit pas les fichiers modifiés par des commandes Bash et ne capture normalement pas les modifications faites hors de Claude Code ou par d'autres sessions. Il faut dire à l'agent quels fichiers ont changé."
+    sources:
+      - https://code.claude.com/docs/en/checkpointing
+      - https://code.claude.com/docs/en/agent-sdk/sessions
+  - id: trap-two-terminals
+    kind: trap
+    front:
+      en: What happens if you resume the same session ID from two terminals without forking?
+      fr: Que se passe-t-il si l'on reprend le même id de session depuis deux terminaux sans scinder (fork) ?
+    back:
+      en: "Messages from both interleave into one shared transcript, because neither process has its own session ID. Fork (fork_session / --fork-session) instead to get an independent session ID and history."
+      fr: "Les messages des deux se retrouvent entrelacés dans un seul et même historique, car aucun des deux processus n'a son propre id de session. Scinder (fork_session / --fork-session) donne à la place un id et un historique indépendants."
+    sources:
+      - https://code.claude.com/docs/en/sessions
+  - id: trap-fresh-vs-resume
+    kind: trap
+    front:
+      en: A session has been corrected on the same issue three times and is full of dead-end attempts. Should you keep resuming it?
+      fr: Une session a été corrigée trois fois sur le même problème et déborde de tentatives sans issue. Faut-il continuer à la reprendre ?
+    back:
+      en: "No. The documented fix is to clear or start a fresh session with a more specific prompt (or a written structured summary) rather than keep resuming or correcting within a cluttered, stale context."
+      fr: "Non. La correction documentée est de vider le contexte ou de démarrer une session neuve avec un prompt plus précis (ou un résumé structuré écrit), plutôt que de continuer à reprendre ou corriger dans un contexte encombré et périmé."
+    sources:
+      - https://code.claude.com/docs/en/best-practices
+      - https://code.claude.com/docs/en/agent-sdk/sessions
+  - id: comparison-resume-vs-fork
+    kind: comparison
+    front:
+      en: "Resume vs fork: what's the key difference in session ID and history?"
+      fr: "Reprendre ou scinder : quelle est la différence clé en termes d'id et d'historique de session ?"
+    back:
+      en: "Resume keeps the same session ID and extends its history in place. Fork creates a new session ID starting from a copy of the history, leaving the original session's ID and history completely untouched."
+      fr: "Reprendre conserve le même id de session et prolonge son historique sur place. Scinder crée un nouvel id de session à partir d'une copie de l'historique, en laissant l'id et l'historique de la session d'origine totalement intacts."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/sessions

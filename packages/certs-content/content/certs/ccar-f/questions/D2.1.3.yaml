@@ -1,0 +1,284 @@
+questions:
+  - id: ccarf-q-2301
+    certId: ccar-f
+    skillIds: [D2.1.3]
+    type: single
+    difficulty: 1
+    caseStudyId: research-system
+    stem:
+      fr: "Votre système de recherche multi-agents comprend un sous-agent de recherche web, un sous-agent d'analyse documentaire et un sous-agent de synthèse qui rédige le rapport final à partir de leurs résultats. Comment répartir les outils entre ces sous-agents pour limiter le risque d'usage incorrect ?"
+      en: "Your multi-agent research system has a web-search subagent, a document-analysis subagent, and a synthesis subagent that drafts the final report from their findings. How should tools be distributed across these subagents to limit the risk of misuse?"
+    options:
+      - id: a
+        fr: "Donner à chaque sous-agent uniquement les outils utiles à son rôle (recherche web pour le premier, lecture de documents pour le deuxième, aucun des deux pour le troisième)"
+        en: "Give each subagent only the tools relevant to its role (web search for the first, document reading for the second, neither for the third)"
+        correct: true
+        why:
+          fr: "C'est le principe de répartition scopée : un agent doté d'outils hors de sa spécialisation tend à les utiliser à mauvais escient, et donner à chaque sous-agent des outils, prompts et trajectoires distincts réduit la dépendance au chemin suivi."
+          en: "This is the scoped-distribution principle: an agent holding tools outside its specialization tends to misuse them, and giving each subagent distinct tools, prompts, and trajectories reduces path dependency."
+      - id: b
+        fr: "Donner à chaque sous-agent la totalité du catalogue d'outils du système, pour qu'aucun d'eux ne manque jamais d'un outil"
+        en: "Give every subagent the system's entire tool catalogue, so none of them ever lacks a tool"
+        correct: false
+        why:
+          fr: "Trop d'outils, ou des outils qui se recoupent, détournent un agent de stratégies efficaces ; cela augmente aussi le risque qu'un agent hors de sa spécialisation (comme la synthèse) tente d'utiliser un outil de recherche web."
+          en: "Too many tools, or overlapping tools, distract an agent from pursuing efficient strategies; it also raises the risk that an agent outside its specialization (like synthesis) attempts to use a web-search tool."
+      - id: c
+        fr: "Donner tous les outils uniquement au sous-agent de synthèse, puisque c'est lui qui produit le résultat final"
+        en: "Give all the tools only to the synthesis subagent, since it produces the final output"
+        correct: false
+        why:
+          fr: "Cela concentre sur un seul agent des outils hors de sa spécialisation et supprime la séparation des préoccupations qui permet des investigations indépendantes par les autres sous-agents."
+          en: "This concentrates tools outside a single agent's specialization and removes the separation of concerns that lets the other subagents investigate independently."
+      - id: d
+        fr: "Ne donner aucun outil aux sous-agents et laisser le coordinateur exécuter lui-même toutes les recherches et lectures de documents"
+        en: "Give the subagents no tools at all, and have the coordinator run every search and document read itself"
+        correct: false
+        why:
+          fr: "Cela annule l'intérêt de la délégation à des sous-agents spécialisés, qui existent précisément pour exécuter ces opérations en parallèle dans leur propre contexte."
+          en: "This defeats the point of delegating to specialized subagents, which exist precisely to run these operations in parallel within their own context."
+    explanation:
+      fr: "Chaque sous-agent doit recevoir uniquement les outils utiles à son rôle : cela limite la complexité de décision et empêche un agent hors de sa spécialisation d'utiliser un outil à mauvais escient."
+      en: "Each subagent should receive only the tools relevant to its role: this limits decision complexity and prevents an agent outside its specialization from misusing a tool."
+    lessonId: ccarf-d2-tool-distribution
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+      - https://www.anthropic.com/engineering/writing-tools-for-agents
+    tags: []
+    status: draft
+
+  - id: ccarf-q-2302
+    certId: ccar-f
+    skillIds: [D2.1.3]
+    type: single
+    difficulty: 2
+    caseStudyId: support-agent
+    stem:
+      fr: "Votre agent de support dispose des outils MCP get_customer, lookup_order, process_refund et escalate_to_human. Pour une requête donnée, vous voulez garantir qu'il appelle l'un de ces outils plutôt que de répondre directement en texte à partir de ce qu'il croit savoir, sans imposer lequel des quatre outils il doit utiliser. Quel réglage de tool_choice convient ?"
+      en: "Your support agent has the MCP tools get_customer, lookup_order, process_refund, and escalate_to_human. For a given request, you want to guarantee it calls one of these tools rather than answering directly in text from what it assumes it knows, without dictating which of the four tools it must use. Which tool_choice setting fits?"
+    options:
+      - id: a
+        fr: '{"type": "any"}'
+        en: '{"type": "any"}'
+        correct: true
+        why:
+          fr: '"any" oblige Claude à appeler l''un des outils fournis, sans imposer lequel : c''est exactement la garantie recherchée ici.'
+          en: '"any" requires Claude to call one of the provided tools without dictating which: that is exactly the guarantee wanted here.'
+      - id: b
+        fr: '{"type": "auto"}'
+        en: '{"type": "auto"}'
+        correct: false
+        why:
+          fr: '"auto" laisse Claude décider librement, y compris répondre en texte sans appeler aucun outil ; cela ne garantit pas un appel d''outil.'
+          en: '"auto" lets Claude decide freely, including answering in text with no tool call at all; it does not guarantee a tool call.'
+      - id: c
+        fr: '{"type": "tool", "name": "lookup_order"}'
+        en: '{"type": "tool", "name": "lookup_order"}'
+        correct: false
+        why:
+          fr: "Cela impose précisément lookup_order, alors que l'énoncé demande de garantir un appel d'outil sans imposer lequel des quatre."
+          en: "This imposes lookup_order specifically, whereas the requirement is to guarantee a tool call without dictating which of the four."
+      - id: d
+        fr: '{"type": "none"}'
+        en: '{"type": "none"}'
+        correct: false
+        why:
+          fr: '"none" empêche tout appel d''outil, l''inverse de ce que l''on cherche à garantir.'
+          en: '"none" prevents any tool call, the opposite of what is being guaranteed here.'
+    explanation:
+      fr: 'tool_choice: "any" force Claude à appeler l''un des outils fournis sans imposer lequel, ce qui garantit un appel d''outil plutôt qu''une réponse en texte.'
+      en: 'tool_choice: "any" forces Claude to call one of the provided tools without dictating which, guaranteeing a tool call rather than a text answer.'
+    lessonId: ccarf-d2-tool-distribution
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+    tags: []
+    status: draft
+
+  - id: ccarf-q-2303
+    certId: ccar-f
+    skillIds: [D2.1.3]
+    type: single
+    difficulty: 1
+    caseStudyId: data-extraction
+    stem:
+      fr: "Dans votre pipeline d'extraction, vous voulez que l'outil extract_metadata s'exécute toujours en premier, avant que les outils d'enrichissement (enrich_taxonomy, enrich_sentiment) ne puissent être appelés. Comment appliquer cette contrainte avec tool_choice ?"
+      en: "In your extraction pipeline, you want extract_metadata to always run first, before the enrichment tools (enrich_taxonomy, enrich_sentiment) can be called. How do you enforce this with tool_choice?"
+    options:
+      - id: a
+        fr: 'Sur la première requête, régler tool_choice sur {"type": "tool", "name": "extract_metadata"} ; une fois son tool_result renvoyé, régler tool_choice sur "auto" (ou forcer l''outil suivant) pour la requête de suivi'
+        en: 'On the first request, set tool_choice to {"type": "tool", "name": "extract_metadata"}; once its tool_result is sent back, set tool_choice to "auto" (or force the next tool) on the follow-up request'
+        correct: true
+        why:
+          fr: 'tool_choice force un outil précis pour la requête où il est réglé ; on l''utilise pour imposer extract_metadata en premier, puis on repasse à "auto" (ou on force l''outil suivant) sur le tour suivant.'
+          en: 'tool_choice forces a specific tool for the request where it''s set; use it to impose extract_metadata first, then switch back to "auto" (or force the next tool) on the following turn.'
+      - id: b
+        fr: 'Régler tool_choice sur {"type": "tool", "name": "extract_metadata"} une seule fois au début de la conversation ; ce réglage restera actif pour toutes les requêtes suivantes'
+        en: 'Set tool_choice to {"type": "tool", "name": "extract_metadata"} once at the start of the conversation; this setting stays active for every following request'
+        correct: false
+        why:
+          fr: 'tool_choice est un paramètre de la requête, pas un état persistant de la conversation ; sans le repasser à "auto" sur le tour suivant, chaque nouvelle requête forcerait à nouveau extract_metadata au lieu de laisser les outils d''enrichissement s''exécuter.'
+          en: 'tool_choice is a per-request parameter, not persistent conversation state; without switching it back to "auto" on the next turn, every new request would keep forcing extract_metadata instead of letting the enrichment tools run.'
+      - id: c
+        fr: "Retirer enrich_taxonomy et enrich_sentiment du tableau tools tant qu'extract_metadata n'a pas été appelé, puis les rajouter ensuite"
+        en: "Remove enrich_taxonomy and enrich_sentiment from the tools array until extract_metadata has been called, then add them back"
+        correct: false
+        why:
+          fr: "Cela fonctionnerait aussi, mais l'énoncé demande d'appliquer la contrainte avec tool_choice, dont le forçage est le mécanisme prévu pour imposer un ordre d'appel."
+          en: "This could also work, but the question asks to enforce the constraint with tool_choice, whose forcing is the documented mechanism for imposing a call order."
+      - id: d
+        fr: 'Régler tool_choice sur {"type": "any"} pour que Claude appelle forcément extract_metadata avant les autres'
+        en: 'Set tool_choice to {"type": "any"} so Claude is forced to call extract_metadata before the others'
+        correct: false
+        why:
+          fr: '"any" force un appel d''outil, mais sans imposer lequel des outils fournis est appelé ; Claude pourrait tout aussi bien choisir enrich_taxonomy en premier.'
+          en: '"any" forces a tool call but does not dictate which of the provided tools is called; Claude could just as well pick enrich_taxonomy first.'
+    explanation:
+      fr: 'tool_choice: {"type": "tool", "name": "..."} force un outil précis sur la requête où il est réglé. Pour imposer un ordre entre plusieurs outils, on le force sur le premier tour puis on repasse à "auto" (ou on force l''outil suivant) sur les requêtes de suivi.'
+      en: 'tool_choice: {"type": "tool", "name": "..."} forces a specific tool on the request where it''s set. To enforce an order across several tools, force it on the first turn then switch back to "auto" (or force the next tool) on follow-up requests.'
+    lessonId: ccarf-d2-tool-distribution
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+    tags: []
+    status: draft
+
+  - id: ccarf-q-2304
+    certId: ccar-f
+    skillIds: [D2.1.3]
+    type: multi
+    difficulty: 2
+    caseStudyId: claude-code-ci
+    stem:
+      fr: "Vous configurez un sous-agent Claude Code dédié à la revue de code automatisée dans votre pipeline CI, en le limitant aux opérations de lecture et d'analyse. Parmi les affirmations suivantes sur la restriction des outils de ce sous-agent, lesquelles sont correctes selon la documentation actuelle ? (Choisir toutes les réponses correctes.)"
+      en: "You are configuring a Claude Code subagent dedicated to automated code review in your CI pipeline, limited to reading and analysis operations. Which of the following statements about restricting this subagent's tools are correct according to the current docs? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Le champ tools du sous-agent agit comme une liste d'autorisation : lui donner Read, Grep, Glob restreint le sous-agent à ces outils"
+        en: "The subagent's tools field acts as an allowlist: giving it Read, Grep, Glob restricts the subagent to those tools"
+        correct: true
+        why:
+          fr: "C'est le comportement documenté de tools : une liste d'autorisation qui limite les outils que le sous-agent peut utiliser."
+          en: "This is the documented behavior of tools: an allowlist that limits the tools the subagent can use."
+      - id: b
+        fr: "Sans champ tools ni disallowedTools, le sous-agent hérite automatiquement de tous les outils intégrés et MCP disponibles dans la conversation principale"
+        en: "Without a tools or disallowedTools field, the subagent automatically inherits every built-in and MCP tool available in the main conversation"
+        correct: true
+        why:
+          fr: "C'est le comportement documenté par défaut : l'absence des deux champs ne restreint rien."
+          en: "This is the documented default behavior: the absence of both fields restricts nothing."
+      - id: c
+        fr: "disallowedTools: Write, Edit retire ces deux outils du jeu hérité, tout en conservant Bash et les outils MCP"
+        en: "disallowedTools: Write, Edit removes those two tools from the inherited pool, while keeping Bash and the MCP tools"
+        correct: true
+        why:
+          fr: "C'est exactement l'usage documenté de disallowedTools comme liste d'exclusion appliquée sur le jeu d'outils hérité."
+          en: "This is exactly the documented use of disallowedTools as a denylist applied to the inherited tool pool."
+      - id: d
+        fr: "Si tools et disallowedTools sont définis tous les deux, tools est appliqué en premier, puis disallowedTools est résolu sur ce qui reste"
+        en: "If both tools and disallowedTools are set, tools is applied first, then disallowedTools is resolved against what remains"
+        correct: false
+        why:
+          fr: "C'est l'inverse : disallowedTools s'applique en premier, puis tools est résolu sur ce qui reste. Un outil listé dans les deux est retiré."
+          en: "It's the opposite: disallowedTools is applied first, then tools is resolved against what remains. A tool listed in both is removed."
+    explanation:
+      fr: "tools (liste d'autorisation) et disallowedTools (liste d'exclusion) restreignent les outils d'un sous-agent ; sans l'un ou l'autre, il hérite de tout le jeu disponible dans la conversation principale. Quand les deux sont présents, disallowedTools s'applique en premier."
+      en: "tools (an allowlist) and disallowedTools (a denylist) restrict a subagent's tools; without either, it inherits the full pool available in the main conversation. When both are present, disallowedTools applies first."
+    lessonId: ccarf-d2-tool-distribution
+    sources:
+      - https://code.claude.com/docs/en/sub-agents.md
+    tags: []
+    status: draft
+
+  - id: ccarf-q-2305
+    certId: ccar-f
+    skillIds: [D2.1.3]
+    type: single
+    difficulty: 3
+    caseStudyId: dev-productivity
+    stem:
+      fr: 'Votre agent de productivité (Agent SDK) utilise la pensée étendue manuelle (thinking: {"type": "enabled"}) pour planifier son exploration du code avant d''agir. Vous voulez aussi garantir qu''il appelle systématiquement un outil (peu importe lequel) plutôt que de répondre en texte. D''après la documentation actuelle, que se passe-t-il si vous réglez tool_choice sur {"type": "any"} sur cette requête ?'
+      en: 'Your developer-productivity agent (Agent SDK) uses manual extended thinking (thinking: {"type": "enabled"}) to plan its code exploration before acting. You also want to guarantee it always calls some tool (any one) rather than answering in text. According to the current docs, what happens if you set tool_choice to {"type": "any"} on this request?'
+    options:
+      - id: a
+        fr: 'La requête échoue : "any" force l''usage d''un outil, ce qui est incompatible avec la pensée étendue manuelle ; seuls "auto" ou "none" sont acceptés avec thinking: {"type": "enabled"}'
+        en: 'The request fails: "any" forces tool use, which is incompatible with manual extended thinking; only "auto" or "none" are accepted with thinking: {"type": "enabled"}'
+        correct: true
+        why:
+          fr: 'La documentation indique que la pensée étendue manuelle n''accepte que tool_choice "auto" ou "none" ; forcer "any" ou un outil nommé produit une erreur.'
+          en: 'The docs state that manual extended thinking only accepts tool_choice "auto" or "none"; forcing "any" or a named tool produces an error.'
+      - id: b
+        fr: "La requête réussit normalement : la pensée étendue et le forçage d'outil sont deux réglages indépendants qui se combinent toujours sans restriction"
+        en: "The request succeeds normally: extended thinking and forced tool use are two independent settings that always combine without restriction"
+        correct: false
+        why:
+          fr: "Ce n'est vrai que pour la pensée étendue adaptative sur certains modèles ; la pensée étendue manuelle rejette explicitement le forçage d'outil."
+          en: "That is only true for adaptive extended thinking on some models; manual extended thinking explicitly rejects forced tool use."
+      - id: c
+        fr: "La requête réussit, mais Claude ignore silencieusement le bloc thinking et répond directement avec un tool_use"
+        en: "The request succeeds, but Claude silently ignores the thinking block and responds directly with a tool_use"
+        correct: false
+        why:
+          fr: "Rien dans la documentation ne décrit un tel contournement silencieux ; le réglage incompatible produit une erreur plutôt qu'un comportement dégradé silencieux."
+          en: "Nothing in the docs describes such a silent workaround; the incompatible setting produces an error rather than silently degraded behavior."
+      - id: d
+        fr: "La requête réussit uniquement si le modèle utilisé est Claude Opus 5.5, puisque ce modèle assouplit la restriction sur la pensée étendue manuelle"
+        en: "The request only succeeds if the model in use is Claude Opus 5.5, since that model relaxes the restriction on manual extended thinking"
+        correct: false
+        why:
+          fr: "C'est l'inverse : Claude Opus 5.5 rejette le forçage d'outil dans tous les cas (erreur 400), y compris sans pensée étendue ; il ne l'assouplit pas."
+          en: "It is the opposite: Claude Opus 5.5 rejects forced tool use in every case (400 error), including without extended thinking; it does not relax the restriction."
+    explanation:
+      fr: 'Avec thinking: {"type": "enabled"} (pensée étendue manuelle), seuls tool_choice "auto" et "none" sont acceptés ; "any" ou un outil nommé produisent une erreur, car le forçage d''outil est incompatible avec ce mode.'
+      en: 'With thinking: {"type": "enabled"} (manual extended thinking), only tool_choice "auto" and "none" are accepted; "any" or a named tool produce an error, because forced tool use is incompatible with this mode.'
+    lessonId: ccarf-d2-tool-distribution
+    sources:
+      - https://platform.claude.com/docs/en/build-with-claude/thinking
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+    tags: []
+    status: draft
+
+  - id: ccarf-q-2306
+    certId: ccar-f
+    skillIds: [D2.1.3]
+    type: single
+    difficulty: 2
+    caseStudyId: research-system
+    stem:
+      fr: "Votre lead agent de recherche peut appeler en parallèle plusieurs sous-agents ainsi que ses propres outils sur un même tour. Vous voulez que, sur une requête donnée, il exécute au plus un appel d'outil par réponse, tout en gardant la possibilité de répondre directement en texte s'il n'a besoin d'aucun outil. Quel réglage produit ce comportement ?"
+      en: "Your lead research agent can call multiple subagents and its own tools in parallel within one turn. For a given request, you want it to run at most one tool call per response, while keeping the ability to answer directly in text when it needs no tool. Which setting produces this behavior?"
+    options:
+      - id: a
+        fr: 'tool_choice: {"type": "auto", "disable_parallel_tool_use": true}'
+        en: 'tool_choice: {"type": "auto", "disable_parallel_tool_use": true}'
+        correct: true
+        why:
+          fr: 'Avec tool_choice "auto", disable_parallel_tool_use: true limite Claude à au plus un appel d''outil par réponse, tout en le laissant libre de répondre en texte seul.'
+          en: 'With tool_choice "auto", disable_parallel_tool_use: true limits Claude to at most one tool call per response, while still leaving it free to answer in plain text.'
+      - id: b
+        fr: 'tool_choice: {"type": "any", "disable_parallel_tool_use": true}'
+        en: 'tool_choice: {"type": "any", "disable_parallel_tool_use": true}'
+        correct: false
+        why:
+          fr: 'Avec "any", disable_parallel_tool_use force exactement un appel d''outil : une réponse en texte seul n''est plus possible, ce qui ne correspond pas à l''exigence.'
+          en: 'With "any", disable_parallel_tool_use forces exactly one tool call: a text-only answer is no longer possible, which does not match the requirement.'
+      - id: c
+        fr: "disable_parallel_tool_use: true comme paramètre de premier niveau de la requête, à côté de tools et tool_choice"
+        en: "disable_parallel_tool_use: true as a top-level request parameter, alongside tools and tool_choice"
+        correct: false
+        why:
+          fr: "disable_parallel_tool_use n'est pas un paramètre de premier niveau : il doit être réglé à l'intérieur de l'objet tool_choice."
+          en: "disable_parallel_tool_use is not a top-level parameter: it must be set inside the tool_choice object."
+      - id: d
+        fr: 'tool_choice: {"type": "none", "disable_parallel_tool_use": true}'
+        en: 'tool_choice: {"type": "none", "disable_parallel_tool_use": true}'
+        correct: false
+        why:
+          fr: '"none" empêche tout appel d''outil, quel que soit disable_parallel_tool_use ; Claude ne pourrait alors jamais utiliser ses outils ou déléguer à un sous-agent.'
+          en: '"none" prevents any tool call regardless of disable_parallel_tool_use; Claude could then never use its tools or delegate to a subagent.'
+    explanation:
+      fr: 'disable_parallel_tool_use se règle à l''intérieur de tool_choice. Avec "auto", il limite Claude à au plus un appel d''outil par réponse tout en gardant la possibilité de répondre en texte ; avec "any" ou "tool", il force exactement un appel d''outil.'
+      en: 'disable_parallel_tool_use is set inside tool_choice. With "auto", it limits Claude to at most one tool call per response while keeping the option to answer in text; with "any" or "tool", it forces exactly one tool call.'
+    lessonId: ccarf-d2-tool-distribution
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use
+    tags: []
+    status: draft

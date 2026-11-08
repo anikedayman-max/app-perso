@@ -100,7 +100,9 @@ discussion préalable. Le choix est volontairement minimal.
 │   ├── <nom>-digest/             # un worker par job planifié
 │   └── _shared/                  # client Supabase (clé secrète), client Claude, runJob
 ├── packages/
-│   └── shared/                   # types TS et schémas Zod partagés (defineTable)
+│   ├── shared/                   # types TS et schémas Zod partagés (defineTable)
+│   └── certs-content/            # module Certifs : contenu YAML versionné, sa
+│                                 # validation et la logique d'étude (voir son CLAUDE.md)
 ├── scripts/check-secrets.mjs     # scan anti-fuite (pre-commit + fin de build)
 └── supabase/
     ├── migrations/               # SQL versionné, jamais de modif via l'UI
@@ -111,6 +113,13 @@ discussion préalable. Le choix est volontairement minimal.
 Un module = un dossier dans `apps/hub/src/modules/` + optionnellement un worker
 + une migration SQL. Rien d'autre. Pas de nouveau dépôt, pas de nouveau
 déploiement, pas de nouveau projet Supabase.
+
+Exception actée (module Certifs) : un package `packages/certs-content` pour un
+contenu éditorial volumineux (leçons, questions, cartes en YAML, ~2 Mo),
+rédigé et vérifié dans le dépôt avec ses propres scripts et tests. Il est
+compilé en JSON au build du hub (`pnpm --filter hub content`) et livré avec la
+PWA : ni table de contenu, ni worker. Un autre module ne crée un package que
+pour le même motif (contenu éditorial versionné), pas pour du code.
 
 ---
 
@@ -176,6 +185,15 @@ retour du réseau. Un seul objet de quelques Ko, effacé une fois confirmé en
 base : Dexie ne se justifie pas. Il le deviendrait si un module devait garder
 plusieurs jours d'écritures hors ligne. Modèle : `modules/training/player/draft.ts`.
 
+Exception actée (module Certifs) : cartes, entraînement et examens blancs
+s'utilisent sans réseau (métro, avion). Les écritures passent par une file
+locale dans `localStorage` (`modules/certs/outbox.ts`), vidée au retour du
+réseau. Conditions qui la rendent acceptable sans Dexie : opérations de
+quelques centaines d'octets, rejouables (upsert sur clé naturelle ou insert
+ignoré sur id client), fusionnées par clé, et dernière écriture gagnante
+arbitrée en base sur `changed_at` (heure de l'action côté client, trigger
+`cert_keep_latest`). Le contenu lui-même est précaché (chunks JS).
+
 ---
 
 ## 8. Contraintes connues du plan gratuit
@@ -188,7 +206,7 @@ plusieurs jours d'écritures hors ligne. Modèle : `modules/training/player/draf
   - **5 Cron Triggers par compte**, tous workers confondus. Un worker par
     source = 5 jobs planifiés max. Au-delà : regrouper, ou plan payant (5 $/mois).
     **Utilisés : 2/5** (`day` : plan 05:00 UTC + sync agenda */15).
-    `grocery`, `training` et `nutrition` n'en consomment aucun (à la demande / agent planifié).
+    `grocery`, `training`, `nutrition` et `certs` n'en consomment aucun (à la demande / agent planifié / aucun worker).
   - **10 ms de CPU par invocation**. L'attente réseau (fetch Gmail, Claude,
     Supabase) ne compte pas ; le parsing et la transformation, si. Ne pas
     parser de gros volumes dans le worker : filtrer côté API source
@@ -261,6 +279,8 @@ pnpm dev                  # PWA en local
 pnpm build                # typecheck + build + scan du bundle
 pnpm typecheck            # tous les packages
 pnpm --filter hub preview # tester le service worker (ne marche pas en dev)
+pnpm --filter @perso/certs-content test      # tests du module Certifs
+pnpm --filter @perso/certs-content validate  # valider le contenu YAML
 
 pnpm exec wrangler dev              # depuis workers/<nom>/
 pnpm exec wrangler deploy

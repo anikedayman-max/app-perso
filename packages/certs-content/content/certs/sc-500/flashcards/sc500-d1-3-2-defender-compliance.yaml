@@ -1,0 +1,102 @@
+lessonId: sc500-d1-3-2-defender-compliance
+cards:
+  - id: mcsb-default
+    kind: fact
+    front:
+      en: "Is MCSB enabled by default, and on which clouds?"
+      fr: "MCSB est-il activé par défaut, et sur quels clouds ?"
+    back:
+      en: "Yes, on every Azure subscription, AWS account, and GCP project as soon as Defender for Cloud is enabled."
+      fr: "Oui, sur tout abonnement Azure, compte AWS et projet GCP dès l'activation de Defender for Cloud."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-regulatory-compliance
+  - id: regulatory-standards-requirement
+    kind: fact
+    front:
+      en: "When are additional regulatory standards (PCI-DSS, HIPAA, ISO 27001) available?"
+      fr: "Quand les standards réglementaires supplémentaires (PCI-DSS, HIPAA, ISO 27001) sont-ils disponibles ?"
+    back:
+      en: "Only when at least one Defender for Cloud paid plan is enabled."
+      fr: "Uniquement si au moins un plan payant de Defender for Cloud est activé."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/regulatory-compliance-dashboard
+  - id: control-states
+    kind: fact
+    front:
+      en: "What are the three states a compliance control can have on the dashboard?"
+      fr: "Quels sont les trois états qu'un contrôle de conformité peut avoir au tableau de bord ?"
+    back:
+      en: "Green (compliant), red (non-compliant), greyed out (unavailable, no automatic assessment or no relevant resources)."
+      fr: "Vert (conforme), rouge (non conforme), grisé (non évaluable, pas d'évaluation automatique ou pas de ressources pertinentes)."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-regulatory-compliance-standards
+  - id: standard-assignment-scope
+    kind: trap
+    front:
+      en: "A standard assigned to a management group automatically appears on all subscriptions' dashboards?"
+      fr: "Un standard assigné au management group apparaît automatiquement sur le tableau de bord de toutes les subscriptions ?"
+    back:
+      en: "No. Each scope (subscription, management group) has its own set of assigned standards. Assignment at management group level does not automatically inherit to subscriptions."
+      fr: "Non. Chaque étendue (subscription, management group) a son propre ensemble de standards assignés. L'assignation au management group n'hérite pas automatiquement aux subscriptions."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/assign-regulatory-compliance-standards
+  - id: security-reader-compliance
+    kind: trap
+    front:
+      en: "Does the Security Reader role grant access to compliance data?"
+      fr: "Le rôle Security Reader accorde-t-il l'accès aux données de conformité ?"
+    back:
+      en: "No. Security Reader does not grant access to compliance data. Use Reader instead."
+      fr: "Non. Security Reader n'accorde pas l'accès aux données de conformité. Utilisez Reader à la place."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/regulatory-compliance-dashboard
+  - id: assessment-frequency
+    kind: fact
+    front:
+      en: "How often does Defender for Cloud re-assess resources, and when will a remediated resource show compliant?"
+      fr: "À quelle fréquence Defender for Cloud réévalue-t-il les ressources, et quand une ressource remédiée s'affiche-t-elle conforme ?"
+    back:
+      en: "Approximately every 12 hours. After you remediate, you must wait for the next assessment cycle to see the updated status."
+      fr: "Environ toutes les 12 heures. Après remédiation, vous devez attendre le prochain cycle d'évaluation pour voir le statut mis à jour."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/regulatory-compliance-dashboard
+  - id: manual-attestation
+    kind: fact
+    front:
+      en: "What is manual attestation in compliance controls, and what must you provide?"
+      fr: "Qu'est-ce que l'attestation manuelle dans les contrôles de conformité, et que devez-vous fournir ?"
+    back:
+      en: "You certify that a control has been implemented, and provide evidence (documentation, screenshots, audit reports). It bypasses automatic assessment."
+      fr: "Vous certifiez qu'un contrôle a été mis en œuvre, et fournissez des preuves (documentation, captures d'écran, rapports d'audit). Cela contourne l'évaluation automatique."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/regulatory-compliance-dashboard
+  - id: greyed-out-controls
+    kind: trap
+    front:
+      en: "A control is greyed out. Can you force Defender for Cloud to automatically assess it?"
+      fr: "Un contrôle est grisé. Pouvez-vous forcer Defender for Cloud à l'évaluer automatiquement ?"
+    back:
+      en: "No. A greyed-out control means no automatic assessment exists or there are no relevant resources. You must manually attest it or find an alternative assessment."
+      fr: "Non. Un contrôle grisé signifie qu'il n'y a pas d'évaluation automatique ou pas de ressources pertinentes. Vous devez le certifier manuellement ou trouver une évaluation alternative."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-regulatory-compliance-standards
+  - id: standard-disappears
+    kind: trap
+    front:
+      en: "You assigned a standard, but it doesn't appear on the dashboard. Why?"
+      fr: "Vous avez assigné un standard, mais il n'apparaît pas au tableau de bord. Pourquoi ?"
+    back:
+      en: "The standard appears only if there are relevant resources in scope. If no resources match the standard's assessment criteria, it remains hidden."
+      fr: "Le standard n'apparaît que s'il y a des ressources pertinentes en étendue. S'il n'y a pas de ressources correspondant aux critères d'évaluation du standard, il reste masqué."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-regulatory-compliance-standards
+  - id: purview-integration
+    kind: fact
+    front:
+      en: "What is Purview Compliance Manager, and how does Defender for Cloud data integrate with it?"
+      fr: "Qu'est-ce que Purview Compliance Manager, et comment les données de Defender for Cloud s'y intègrent-elles ?"
+    back:
+      en: "Purview Compliance Manager is a centralized tool for managing compliance across all digital assets. Defender for Cloud compliance data automatically syncs to it, providing a unified compliance view."
+      fr: "Purview Compliance Manager est un outil centralisé pour gérer la conformité sur tous les actifs numériques. Les données de conformité de Defender for Cloud s'y synchronisent automatiquement, offrant une vue unifiée."
+    sources:
+      - https://learn.microsoft.com/en-us/microsoft-365/compliance/compliance-manager

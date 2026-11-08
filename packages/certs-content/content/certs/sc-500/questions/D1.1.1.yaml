@@ -1,0 +1,336 @@
+questions:
+  - id: sc500-q-0001
+    certId: sc-500
+    skillIds:
+      - D1.1.1
+    type: single
+    difficulty: 1
+    stem:
+      fr: Des administrateurs ne doivent détenir le rôle Global Administrator que le temps d'une tâche d'administration. Quelle configuration PIM convient le mieux ?
+      en: Administrators must hold the Global Administrator role only while they perform an administrative task. Which PIM configuration fits best?
+    options:
+      - id: a
+        fr: Une attribution éligible que les utilisateurs activent au besoin
+        en: An eligible assignment that users activate on demand
+        correct: true
+        why:
+          fr: Un membre éligible ne détient aucun privilège avant l'activation, pour une durée plafonnée par le maximum d'activation du rôle.
+          en: Eligible members hold no privilege until they activate the role, for a duration capped by the role's activation maximum.
+      - id: b
+        fr: Une attribution active permanente, avec MFA exigée à la création de l'attribution
+        en: A permanent active assignment, with MFA required when the assignment is created
+        correct: false
+        why:
+          fr: Une attribution active permanente est un privilège permanent ; PIM ne peut exiger la MFA qu'à la création, jamais à l'usage.
+          en: A permanent active assignment is standing privilege; PIM can require MFA only at creation, never at use.
+      - id: c
+        fr: Une attribution active qui expire au bout de 30 jours
+        en: An active assignment that expires after 30 days
+        correct: false
+        why:
+          fr: Les privilèges seraient utilisables pendant 30 jours entiers, pas seulement pendant la tâche.
+          en: The privileges would be usable for the whole 30 days, not only during the task.
+    explanation:
+      fr: "L'accès just-in-time signifie que le privilège n'existe que lorsqu'il est nécessaire : attributions éligibles, activées pour une durée limitée."
+      en: "Just-in-time access means the privilege exists only when needed: use eligible assignments and let users activate them for a bounded time."
+    lessonId: sc500-d1-pim
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0002
+    certId: sc-500
+    skillIds:
+      - D1.1.1
+    type: single
+    difficulty: 1
+    stem:
+      fr: Quelle licence faut-il pour les utilisateurs qui ont des attributions PIM éligibles ?
+      en: Which license is required for users who have eligible PIM assignments?
+    options:
+      - id: a
+        fr: Microsoft Entra ID P2 ou Microsoft Entra ID Governance
+        en: Microsoft Entra ID P2 or Microsoft Entra ID Governance
+        correct: true
+        why:
+          fr: Ces licences sont requises pour les utilisateurs éligibles ou à durée limitée, les approbateurs et les réviseurs.
+          en: These licenses are required for eligible or time-bound users, approvers and reviewers.
+      - id: b
+        fr: Microsoft Entra ID P1
+        en: Microsoft Entra ID P1
+        correct: false
+        why:
+          fr: Microsoft Entra ID P1 n'inclut pas PIM.
+          en: Microsoft Entra ID P1 does not include PIM.
+      - id: c
+        fr: Microsoft Entra ID Free
+        en: Microsoft Entra ID Free
+        correct: false
+        why:
+          fr: PIM n'est pas disponible avec l'offre Free.
+          en: PIM is not available with the Free tier.
+    explanation:
+      fr: PIM exige Microsoft Entra ID P2 ou Microsoft Entra ID Governance ; P1 ne suffit pas.
+      en: PIM needs Microsoft Entra ID P2 or Microsoft Entra ID Governance; P1 is not enough.
+    lessonId: sc500-d1-pim
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+      - https://learn.microsoft.com/en-us/entra/id-governance/licensing-fundamentals
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0003
+    certId: sc-500
+    skillIds:
+      - D1.1.1
+    type: single
+    difficulty: 2
+    stem:
+      fr: Dans quelle plage se règle la durée maximale d'activation (Activation maximum duration) d'un rôle PIM ?
+      en: Within which range can the Activation maximum duration of a PIM role be set?
+    options:
+      - id: a
+        fr: De 1 à 24 heures
+        en: 1 to 24 hours
+        correct: true
+        why:
+          fr: Le maximum se règle par rôle entre 1 et 24 heures.
+          en: The maximum is set per role between 1 and 24 hours.
+      - id: b
+        fr: De 15 minutes à 8 heures
+        en: 15 minutes to 8 hours
+        correct: false
+        why:
+          fr: La plage va de 1 heure à 24 heures.
+          en: The range starts at 1 hour and goes up to 24 hours.
+      - id: c
+        fr: De 1 à 30 jours
+        en: 1 to 30 days
+        correct: false
+        why:
+          fr: Les activations se comptent en heures, pas en jours.
+          en: Activations are hours-long, not days-long.
+    explanation:
+      fr: Activation maximum duration se règle par rôle entre 1 et 24 heures ; l'utilisateur choisit sa durée dans cette limite.
+      en: Activation maximum duration is set per role between 1 and 24 hours; the user picks a duration within that limit.
+    lessonId: sc500-d1-pim
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-activate-role
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0004
+    certId: sc-500
+    skillIds:
+      - D1.1.1
+    type: multi
+    difficulty: 2
+    stem:
+      fr: Un rôle exige une approbation pour être activé. Quelles affirmations sont vraies ? (Choisir deux réponses.)
+      en: A role requires approval to activate. Which statements are true? (Select two.)
+    options:
+      - id: a
+        fr: Les approbateurs n'ont besoin d'aucun rôle d'administration
+        en: Approvers do not need any administrator role
+        correct: true
+        why:
+          fr: Il suffit de désigner les approbateurs dans les paramètres du rôle.
+          en: Approvers only need to be selected in the role settings.
+      - id: b
+        fr: Une demande non approuvée sous 24 heures doit être soumise à nouveau
+        en: A request not approved within 24 hours must be submitted again
+        correct: true
+        why:
+          fr: Le délai d'approbation de 24 heures n'est pas configurable.
+          en: The 24-hour approval window is not configurable.
+      - id: c
+        fr: Un approbateur peut approuver sa propre demande d'activation
+        en: An approver can approve their own activation request
+        correct: false
+        why:
+          fr: Personne ne peut approuver sa propre demande.
+          en: Nobody can approve their own request.
+      - id: d
+        fr: Les approbateurs doivent détenir le rôle Privileged Role Administrator
+        en: Approvers must hold the Privileged Role Administrator role
+        correct: false
+        why:
+          fr: Aucun rôle d'administration n'est requis pour approuver.
+          en: No administrator role is required to approve.
+    explanation:
+      fr: L'approbation se règle par rôle ; les approbateurs n'ont besoin d'aucun rôle, le délai de 24 heures est fixe et l'auto-approbation est impossible.
+      en: Approval is set per role; approvers need no role, the 24-hour window is fixed, and self-approval is impossible.
+    lessonId: sc500-d1-pim
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-approval-workflow
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0005
+    certId: sc-500
+    skillIds:
+      - D1.1.1
+    type: single
+    difficulty: 2
+    stem:
+      fr: Qui peut configurer les paramètres PIM d'un rôle de ressource Azure sur un abonnement ?
+      en: Who can configure PIM role settings for an Azure resource role on a subscription?
+    options:
+      - id: a
+        fr: Un Owner ou User Access Administrator de cet abonnement
+        en: An Owner or User Access Administrator of that subscription
+        correct: true
+        why:
+          fr: Les paramètres des rôles de ressources Azure sont gérés par un Owner ou un User Access Administrator de la ressource.
+          en: Azure resource role settings are managed by an Owner or User Access Administrator of the resource.
+      - id: b
+        fr: Un Privileged Role Administrator
+        en: A Privileged Role Administrator
+        correct: false
+        why:
+          fr: Ce rôle gère les paramètres des rôles Microsoft Entra ; par défaut il ne voit même pas les attributions de rôles de ressources Azure dans PIM.
+          en: That role manages Microsoft Entra role settings; by default it cannot even view Azure resource role assignments in PIM.
+      - id: c
+        fr: N'importe quel Global Administrator, sans étape supplémentaire
+        en: Any Global Administrator, with no extra step
+        correct: false
+        why:
+          fr: Un Global Administrator doit d'abord activer Access management for Azure resources.
+          en: A Global Administrator needs to turn on Access management for Azure resources first.
+    explanation:
+      fr: Les paramètres des rôles Microsoft Entra et ceux des rôles de ressources Azure n'ont pas les mêmes gestionnaires ; ne pas les confondre.
+      en: Microsoft Entra role settings and Azure resource role settings have different managers; don't mix them up.
+    lessonId: sc500-d1-pim
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-configure-role-settings
+      - https://learn.microsoft.com/en-us/azure/role-based-access-control/elevate-access-global-admin
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0006
+    certId: sc-500
+    skillIds:
+      - D1.1.1
+    type: single
+    difficulty: 1
+    stem:
+      fr: Un rôle exige un numéro de ticket à l'activation. Que fait PIM de ce numéro ?
+      en: A role requires ticket information on activation. What does PIM do with the ticket number?
+    options:
+      - id: a
+        fr: Il l'enregistre sans le valider dans un outil de ticketing
+        en: It records it without validating it against any ticketing system
+        correct: true
+        why:
+          fr: Le champ ticket est purement informatif.
+          en: The ticket field is information only.
+      - id: b
+        fr: Il vérifie que le ticket existe dans l'outil de ticketing
+        en: It checks that the ticket exists in the ticketing system
+        correct: false
+        why:
+          fr: PIM ne le rapproche d'aucun outil de ticketing.
+          en: PIM never matches it against a ticketing system.
+      - id: c
+        fr: Il bloque l'activation tant que le ticket n'est pas clos
+        en: It blocks activation until the ticket is closed
+        correct: false
+        why:
+          fr: Le champ ticket n'est corrélé à aucun outil de ticketing, donc PIM ne peut pas connaître l'état du ticket.
+          en: The ticket field is not correlated with any ticketing system, so PIM cannot know the ticket's status.
+    explanation:
+      fr: Require ticket information on activation enregistre un numéro de ticket que PIM ne vérifie jamais.
+      en: Require ticket information on activation records a ticket number that PIM never validates.
+    lessonId: sc500-d1-pim
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-activate-role
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0007
+    certId: sc-500
+    skillIds:
+      - D1.1.1
+    type: single
+    difficulty: 3
+    stem:
+      fr: Les utilisateurs doivent se réauthentifier à chaque activation d'un rôle, même dans une session où la MFA est déjà faite. Que configurer ?
+      en: Users must sign in again every time they activate a role, even in a session where they already completed MFA. What should you configure?
+    options:
+      - id: a
+        fr: Un authentication context Conditional Access avec la fréquence de connexion Every time, exigé à l'activation
+        en: A Conditional Access authentication context with sign-in frequency set to Every time, required on activation
+        correct: true
+        why:
+          fr: La stratégie sur l'authentication context peut forcer une invite à chaque activation.
+          en: The authentication context policy can force a prompt at each activation.
+      - id: b
+        fr: On activation, require multifactor authentication
+        en: On activation, require multifactor authentication
+        correct: false
+        why:
+          fr: Il peut ne rien demander à un utilisateur qui a déjà fait la MFA dans la session.
+          en: It may not prompt a user who already did MFA in the session.
+      - id: c
+        fr: Require justification on activation
+        en: Require justification on activation
+        correct: false
+        why:
+          fr: Une justification est un motif saisi par l'utilisateur, pas une réauthentification.
+          en: A justification is a reason typed by the user, not a reauthentication.
+    explanation:
+      fr: Pour forcer la réauthentification à chaque activation, cibler un authentication context avec la fréquence Every time.
+      en: To force reauthentication at each activation, target an authentication context with sign-in frequency Every time.
+    lessonId: sc500-d1-pim
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+      - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-session
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0008
+    certId: sc-500
+    skillIds:
+      - D1.1.1
+    type: single
+    difficulty: 2
+    stem:
+      fr: L'historique d'audit PIM couvre 30 jours. Comment le conserver plus longtemps ?
+      en: PIM audit history covers 30 days. How can you keep PIM audit data longer?
+    options:
+      - id: a
+        fr: Router les journaux d'audit Microsoft Entra avec les Diagnostic Settings vers Log Analytics ou un compte de stockage
+        en: Route the Microsoft Entra audit logs with Diagnostic Settings to Log Analytics or a storage account
+        correct: true
+        why:
+          fr: Les Diagnostic Settings exportent les journaux d'audit pour une conservation plus longue.
+          en: Diagnostic Settings export the audit logs for longer retention.
+      - id: b
+        fr: Allonger la rétention dans les paramètres de chaque rôle
+        en: Extend the retention setting in the role settings of each role
+        correct: false
+        why:
+          fr: Les paramètres du rôle n'ont pas d'option de rétention d'audit.
+          en: Role settings have no audit retention option.
+      - id: c
+        fr: Créer une access review
+        en: Create an access review
+        correct: false
+        why:
+          fr: Les access reviews vérifient qui a encore besoin d'un accès ; elles n'allongent pas la rétention des journaux.
+          en: Access reviews verify who still needs access; they do not extend log retention.
+    explanation:
+      fr: Pour garder l'audit PIM au-delà de 30 jours, router les journaux avec les Diagnostic Settings.
+      en: Keep PIM audit data beyond 30 days by routing audit logs with Diagnostic Settings.
+    lessonId: sc500-d1-pim
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-use-audit-log
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27

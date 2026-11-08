@@ -1,0 +1,110 @@
+lessonId: ccarf-d2-mcp-tool-errors
+cards:
+  - id: iserror-definition
+    kind: definition
+    front:
+      en: What does isError mean in an MCP tool result, and who defines it?
+      fr: Que signifie isError dans un résultat d'outil MCP, et qui le définit ?
+    back:
+      en: "It is a boolean the MCP specification defines on the result of tools/call. false means the tool succeeded (even with empty content); true means the tool ran but failed, with content explaining why. The field is optional: absent means false."
+      fr: "C'est un booléen défini par la spécification MCP dans le result d'un tools/call. false signifie que l'outil a réussi (même avec un content vide) ; true signifie qu'il s'est exécuté mais a échoué, content expliquant pourquoi. Le champ est optionnel : absent, il vaut false."
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+      - https://modelcontextprotocol.io/specification/2026-07-28/schema
+  - id: protocol-vs-execution-error
+    kind: comparison
+    front:
+      en: Protocol error vs tool execution error in MCP — what triggers each?
+      fr: "Erreur de protocole ou erreur d'exécution d'outil dans MCP : qu'est-ce qui déclenche chacune ?"
+    back:
+      en: "Protocol error: unknown tool, malformed request, server fault — a JSON-RPC error object outside result. Tool execution error: API failure, validation error, business logic error — isError: true inside a normal result, specifically so the model can self-correct."
+      fr: "Erreur de protocole : outil inconnu, requête malformée, panne serveur — un objet JSON-RPC error en dehors de result. Erreur d'exécution d'outil : échec d'API, erreur de validation, erreur métier — isError: true dans un result normal, précisément pour que le modèle puisse se corriger."
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+  - id: execution-error-categories
+    kind: fact
+    front:
+      en: What three examples does the MCP specification give for tool execution errors?
+      fr: Quels trois exemples la spécification MCP donne-t-elle pour les erreurs d'exécution d'outil ?
+    back:
+      en: "API failures, input validation errors (wrong format or out-of-range value), and business logic errors. Permission errors are not among them: that category comes from the exam guide (transient, validation, business, permission)."
+      fr: "Les échecs d'API, les erreurs de validation d'entrée (format ou plage invalide) et les erreurs de logique métier. Les erreurs de permission n'en font pas partie : cette catégorie vient du guide d'examen (transitoire, validation, métier, permission)."
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: metadata-is-convention
+    kind: trap
+    front:
+      en: Are errorCategory and isRetryable defined by the MCP specification or the Claude API?
+      fr: errorCategory et isRetryable sont-ils définis par la spécification MCP ou par l'API Claude ?
+    back:
+      en: "No. Only isError (MCP) and is_error (the Claude API's tool_result and mcp_tool_result blocks) are specification-defined. errorCategory, isRetryable and retriable are the exam guide's convention: JSON the tool author writes inside content, for the model to parse."
+      fr: "Non. Seuls isError (MCP) et is_error (les blocs tool_result et mcp_tool_result de l'API Claude) sont définis par une spécification. errorCategory, isRetryable et retriable sont la convention du guide d'examen : du JSON que l'auteur de l'outil écrit dans content, à charge pour le modèle de l'interpréter."
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+      - https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: uniform-error-problem
+    kind: fact
+    front:
+      en: Why does a generic "Operation failed" message hurt an agent's recovery decisions?
+      fr: Pourquoi un message générique « Operation failed » nuit-il aux décisions de récupération de l'agent ?
+    back:
+      en: It gives the agent nothing to act on — it cannot tell a transient error worth retrying from a policy violation that will fail every time, so it either wastes turns retrying or gives up on something a retry would have fixed.
+      fr: "Il ne donne rien à l'agent pour agir : il ne peut pas distinguer une erreur transitoire qui mérite d'être retentée d'une violation de règle qui échouera à chaque fois, donc il gaspille des tours à retenter ou abandonne alors qu'un nouvel essai aurait suffi."
+    sources:
+      - https://www.anthropic.com/engineering/writing-tools-for-agents
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+  - id: retryable-vs-not
+    kind: comparison
+    front:
+      en: Retryable vs non-retryable errors — what should the agent do with each?
+      fr: "Erreurs retryable ou non : que doit faire l'agent dans chaque cas ?"
+    back:
+      en: "Retryable (transient: timeout, service unavailable) → retry, usually with backoff. Non-retryable (validation, business, permission) → do not resend the identical request; fix the input and call again, relay the business reason, or escalate for a different credential."
+      fr: "Retryable (transitoire : timeout, service indisponible) → retenter, en général avec un backoff. Non retryable (validation, métier, permission) → ne pas renvoyer la même requête à l'identique ; corriger l'entrée et rappeler l'outil, relayer la raison métier, ou escalader pour une autre habilitation."
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+  - id: business-permission-explain
+    kind: fact
+    front:
+      en: What should a business-rule or permission error's result include, beyond retriable false?
+      fr: Que doit contenir, en plus de retriable false, le résultat d'une erreur métier ou de permission ?
+    back:
+      en: A customer-friendly explanation of the rule or the access limit, so the agent can relay the reason to the user instead of retrying uselessly or surfacing an opaque technical message.
+      fr: Une explication présentable au client de la règle ou de la limite d'accès, pour que l'agent puisse relayer la raison à l'utilisateur au lieu de retenter inutilement ou d'afficher un message technique opaque.
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+  - id: local-recovery-subagent
+    kind: fact
+    front:
+      en: How should a subagent handle a transient tool error versus one it cannot resolve?
+      fr: Comment un sous-agent doit-il traiter une erreur transitoire par rapport à une erreur qu'il ne peut pas résoudre ?
+    back:
+      en: Per the exam guide, resolve transient failures locally (retry) without involving the coordinator. Propagate to the coordinator only errors it cannot resolve locally, together with the partial results already gathered and a note on what was attempted.
+      fr: Selon le guide d'examen, résoudre localement les échecs transitoires (nouvel essai) sans solliciter le coordinateur. Ne remonter au coordinateur que les erreurs qu'il ne peut pas résoudre localement, avec les résultats partiels déjà obtenus et une note sur ce qui a été tenté.
+    sources:
+      - https://code.claude.com/docs/en/sub-agents
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: empty-vs-error
+    kind: trap
+    front:
+      en: Is a search that legitimately finds zero matches a tool execution error?
+      fr: Une recherche qui trouve légitimement zéro correspondance est-elle une erreur d'exécution d'outil ?
+    back:
+      en: "No. It is a successful call: isError: false, with content that reports no matches. An access failure (permission denied, resource unreachable) is a different, genuine failure and must stay isError: true."
+      fr: "Non. C'est un appel réussi : isError: false, avec un content qui rapporte l'absence de résultat. Une erreur d'accès (permission refusée, ressource inaccessible) est un échec réel différent et doit rester isError: true."
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+  - id: is-error-api-mapping
+    kind: definition
+    front:
+      en: How does the Claude API surface an MCP server's isError when using the MCP connector?
+      fr: Comment l'API Claude expose-t-elle l'isError d'un serveur MCP quand on utilise le connecteur MCP ?
+    back:
+      en: The response carries an mcp_tool_result content block with its own is_error field, the counterpart of is_error on an ordinary tool_result. The MCP connector is in beta.
+      fr: La réponse contient un bloc de contenu mcp_tool_result doté de son propre champ is_error, l'équivalent de l'is_error d'un tool_result classique. Le connecteur MCP est en bêta.
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/mcp-connector

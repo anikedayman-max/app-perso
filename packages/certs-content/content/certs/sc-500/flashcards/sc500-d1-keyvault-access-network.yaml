@@ -1,0 +1,179 @@
+lessonId: sc500-d1-keyvault-access-network
+cards:
+  - id: kv-two-planes
+    kind: definition
+    front:
+      en: Key Vault control plane vs data plane?
+      fr: Control plane et data plane de Key Vault ?
+    back:
+      en: "Control plane (management.azure.com): manage the vault itself, authorized by Azure RBAC. Data plane (vault-name.vault.azure.net): work with keys, secrets and certificates, authorized by Azure RBAC or an access policy. The planes authorize independently."
+      fr: "Control plane (management.azure.com) : gérer le coffre lui-même, autorisé par Azure RBAC. Data plane (nom-du-coffre.vault.azure.net) : travailler sur les keys, secrets et certificates, autorisé par Azure RBAC ou une access policy. Les plans s'autorisent indépendamment."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - id: kv-contributor-trap
+    kind: trap
+    front:
+      en: Why is Contributor on a vault dangerous under the access policy model?
+      fr: Pourquoi Contributor sur un coffre est-il dangereux avec le modèle access policy ?
+    back:
+      en: Contributor, Key Vault Contributor or any role with Microsoft.KeyVault/vaults/write can set an access policy for itself and so gain data plane access. Azure RBAC needs Owner or User Access Administrator to grant access.
+      fr: Contributor, Key Vault Contributor ou tout rôle avec Microsoft.KeyVault/vaults/write peut s'ajouter une access policy et obtenir l'accès au data plane. Avec Azure RBAC, l'octroi d'accès exige Owner ou User Access Administrator.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-access-policy
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/assign-access-policy
+  - id: kv-role-secrets-user
+    kind: comparison
+    front:
+      en: Key Vault Secrets User vs Secrets Officer vs Reader?
+      fr: Key Vault Secrets User, Secrets Officer ou Reader ?
+    back:
+      en: "Secrets User: reads secret contents. Secrets Officer: any action on secrets except managing permissions. Reader: metadata only, no secret contents or key material."
+      fr: "Secrets User : lit le contenu des secrets. Secrets Officer : toute action sur les secrets sauf gérer les permissions. Reader : métadonnées seulement, ni contenu des secrets ni matériel de clé."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - id: kv-role-crypto
+    kind: comparison
+    front:
+      en: Key Vault Crypto User vs Crypto Officer vs Crypto Service Encryption User?
+      fr: Key Vault Crypto User, Crypto Officer ou Crypto Service Encryption User ?
+    back:
+      en: "Crypto User: cryptographic operations using keys. Crypto Officer: any action on keys except managing permissions. Crypto Service Encryption User: reads key metadata and does wrap/unwrap."
+      fr: "Crypto User : opérations cryptographiques avec les keys. Crypto Officer : toute action sur les keys sauf gérer les permissions. Crypto Service Encryption User : métadonnées des keys et wrap/unwrap."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - id: kv-role-administrator
+    kind: fact
+    front:
+      en: What can Key Vault Administrator not do?
+      fr: Que ne peut pas faire Key Vault Administrator ?
+    back:
+      en: It performs all data plane operations on the vault and its objects, but cannot manage the vault resource or role assignments. Key Vault Contributor is the reverse case, control plane only.
+      fr: Il réalise toutes les opérations data plane sur le coffre et ses objets, mais ne peut ni gérer la ressource coffre ni les attributions de rôle. Key Vault Contributor est le cas inverse, control plane seulement.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - id: kv-scopes
+    kind: comparison
+    front:
+      en: At which scopes can Azure RBAC and access policies be assigned for Key Vault?
+      fr: À quelles étendues attribuer Azure RBAC et les access policies pour Key Vault ?
+    back:
+      en: "Azure RBAC: management group, subscription, resource group, vault, individual key/secret/certificate. Access policies: vault level only. Best practice: one vault per application per environment, roles at vault scope."
+      fr: "Azure RBAC : groupe d'administration, abonnement, groupe de ressources, coffre, clé/secret/certificat individuel. Access policies : niveau coffre seulement. Bonne pratique : un coffre par application et par environnement, rôles au niveau coffre."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - id: kv-switch-rbac
+    kind: trap
+    front:
+      en: What happens when you switch a vault's permission model to Azure RBAC?
+      fr: Que se passe-t-il quand on passe le modèle de permissions d'un coffre en Azure RBAC ?
+    back:
+      en: All access policy permissions are invalidated, which can cause outages if equivalent roles are not assigned. Inventory, create role assignments, enable RBAC, validate, monitor.
+      fr: Toutes les permissions des access policies sont invalidées, ce qui peut provoquer des pannes si les rôles équivalents ne sont pas attribués. Inventaire, attributions de rôle, activation de RBAC, validation, supervision.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+  - id: kv-default-model
+    kind: fact
+    front:
+      en: Which permission model does a new vault get with API 2026-02-01?
+      fr: Quel modèle de permissions reçoit un nouveau coffre avec l'API 2026-02-01 ?
+    back:
+      en: Azure RBAC (enableRbacAuthorization = true). To use access policies, set it to false at creation. Existing vaults keep their model; false or null means access policies.
+      fr: Azure RBAC (enableRbacAuthorization = true). Pour des access policies, le mettre à false à la création. Les coffres existants gardent leur modèle ; false ou null signifie access policies.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default
+  - id: kv-compound-identity
+    kind: fact
+    front:
+      en: Which model supports application-plus-user (compound identity) access to Key Vault?
+      fr: Quel modèle prend en charge l'accès application plus utilisateur (identité composée) ?
+    back:
+      en: Access policies, with both applicationId and objectId (on-behalf-of flow). It is not available with data plane Azure RBAC.
+      fr: Les access policies, avec applicationId et objectId (flux on-behalf-of). Non disponible avec le RBAC data plane.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/authentication
+  - id: kv-firewall-default
+    kind: fact
+    front:
+      en: What does the default Key Vault firewall (disabled) allow?
+      fr: Que permet le pare-feu Key Vault par défaut (désactivé) ?
+    back:
+      en: All applications and Azure services can reach the vault endpoint, but callers still need Microsoft Entra authentication and permissions to do anything.
+      fr: Toutes les applications et services Azure atteignent le point de terminaison du coffre, mais il faut toujours une authentification Microsoft Entra et des permissions pour agir.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+  - id: kv-ip-vnet-limits
+    kind: fact
+    front:
+      en: Limits and constraints of Key Vault IP and virtual network rules?
+      fr: Limites et contraintes des règles IP et de virtual network de Key Vault ?
+    back:
+      en: Up to 1000 IPv4 rules and 200 virtual network rules. IP rules take public IPv4 only, no RFC 1918 private ranges, no IPv6. Virtual network rules need the Microsoft.KeyVault service endpoint on the subnet.
+      fr: Jusqu'à 1000 règles IPv4 et 200 règles de virtual network. Les règles IP n'acceptent que des IPv4 publiques, sans plages privées RFC 1918 ni IPv6. Les règles de virtual network exigent le service endpoint Microsoft.KeyVault sur le subnet.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+  - id: kv-firewall-data-plane-only
+    kind: trap
+    front:
+      en: Which operations do Key Vault firewall rules not affect?
+      fr: Quelles opérations les règles du pare-feu Key Vault ne touchent-elles pas ?
+    back:
+      en: Control plane operations, such as creating or deleting vaults, setting access policies and firewall rules, or deploying secrets and keys through ARM templates (management.azure.com).
+      fr: Les opérations du control plane, comme créer ou supprimer un coffre, définir des access policies ou des règles de pare-feu, ou déployer des secrets et keys par modèles ARM (management.azure.com).
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/overview-vnet-service-endpoints
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+  - id: kv-portal-effect
+    kind: trap
+    front:
+      en: What does a user see in the portal when their machine is outside the allowed network?
+      fr: Que voit un utilisateur dans le portail si son poste est hors du réseau autorisé ?
+    back:
+      en: They can browse to the vault but may be unable to list keys, secrets or certificates, because those are data plane calls. The Key Vault picker of other services shows the vault but not its contents.
+      fr: Il peut ouvrir le coffre mais pas forcément lister keys, secrets ou certificates, car ce sont des appels data plane. Le sélecteur de coffre d'autres services montre le coffre sans son contenu.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+  - id: kv-trusted-services
+    kind: trap
+    front:
+      en: What does Allow trusted Microsoft services to bypass this firewall cover?
+      fr: Que couvre Allow trusted Microsoft services to bypass this firewall ?
+    back:
+      en: Only services in the official trusted services table (Azure DevOps is not one). Others need an IP rule, virtual network rule or private endpoint. Trusted services still need a valid Microsoft Entra token and RBAC or access policy permissions.
+      fr: Seulement les services du tableau officiel des services de confiance (Azure DevOps n'en fait pas partie). Les autres ont besoin d'une règle IP, d'une règle de virtual network ou d'un private endpoint. Les services de confiance exigent toujours un jeton Microsoft Entra valide et des permissions RBAC ou access policy.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/overview-vnet-service-endpoints
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+  - id: kv-private-endpoint-dns
+    kind: fact
+    front:
+      en: Which private DNS zone does a Key Vault private endpoint use, and what breaks if it is not linked?
+      fr: Quelle zone DNS privée utilise un private endpoint Key Vault, et que se passe-t-il si elle n'est pas liée ?
+    back:
+      en: privatelink.vaultcore.azure.net, with an A record for the vault, linked to the calling virtual network. Without the link, DNS returns the vault's public IP.
+      fr: privatelink.vaultcore.azure.net, avec un enregistrement A pour le coffre, liée au virtual network appelant. Sans le lien, le DNS renvoie l'IP publique du coffre.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/private-link-service
+  - id: kv-public-access-disabled
+    kind: fact
+    front:
+      en: What does disabling public network access on a vault do, and not do?
+      fr: Que fait, et ne fait pas, la désactivation de l'accès réseau public d'un coffre ?
+    back:
+      en: Only private endpoints accept data plane traffic, and the trusted services bypass still applies. It does not remove the vault's public DNS records; the public ingress simply refuses every request.
+      fr: Seuls les private endpoints acceptent le trafic data plane, et le bypass des services de confiance continue de s'appliquer. Les enregistrements DNS publics du coffre restent ; l'entrée publique refuse simplement toute requête.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/private-link-service
+  - id: kv-nsp
+    kind: fact
+    front:
+      en: How does Secure by perimeter change the trusted services bypass?
+      fr: Comment Secure by perimeter modifie-t-il le bypass des services de confiance ?
+    back:
+      en: With publicNetworkAccess set to Secure by perimeter (Network Security Perimeter), the bypass is overridden and even trusted services are blocked without an explicit perimeter access rule. Private endpoint traffic is not subject to perimeter rules.
+      fr: Avec publicNetworkAccess à Secure by perimeter (Network Security Perimeter), le bypass est écrasé et même les services de confiance sont bloqués sans règle d'accès explicite du perimeter. Le trafic par private endpoint n'est pas soumis aux règles du perimeter.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/overview-vnet-service-endpoints

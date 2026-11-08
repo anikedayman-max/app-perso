@@ -1,0 +1,400 @@
+id: ccarf-d3-claude-md-hierarchy
+certId: ccar-f
+kind: skill
+skillIds: [D3.1.1]
+estMinutes: 14
+level: core
+title:
+  fr: "Hiérarchie de CLAUDE.md : portées, imports et .claude/rules/"
+  en: "CLAUDE.md hierarchy: scopes, imports, and .claude/rules/"
+tldr:
+  fr:
+    - "Claude Code charge CLAUDE.md à plusieurs portées — politique managée, utilisateur (~/.claude/CLAUDE.md), projet (CLAUDE.md ou .claude/CLAUDE.md) et CLAUDE.local.md — concaténées dans le contexte, sans qu'aucune n'écrase les autres comme le fait settings.json."
+    - "Le CLAUDE.md d'un sous-répertoire situé sous le répertoire de lancement ne se charge pas au démarrage : Claude ne le lit qu'à la demande, quand il lit un fichier de ce sous-répertoire. Ceux du répertoire de lancement et de ses parents, eux, se chargent au démarrage."
+    - "`@chemin/vers/fichier` importe le contenu d'un autre fichier, chargé en même temps que le CLAUDE.md qui le référence (chemin relatif au fichier qui importe, ou absolu, jusqu'à quatre niveaux de récursion) ; un `@chemin` placé dans un span de code ou un bloc de code n'est jamais développé."
+    - "`.claude/rules/` découpe un CLAUDE.md devenu trop long en un fichier par thème (testing.md, api-conventions.md, deployment.md…) ; une règle sans champ `paths` se charge au lancement comme .claude/CLAUDE.md : le découpage organise, il ne réduit pas le contexte."
+    - "Le guide d'examen désigne `/memory` pour vérifier les fichiers de mémoire chargés ; dans Claude Code actuel, `/memory` liste et ouvre les emplacements de fichiers de mémoire (y compris ceux pas encore créés), et la liste Memory files de `/context` confirme ce qui a réellement été chargé."
+  en:
+    - "Claude Code loads CLAUDE.md at several scopes — managed policy, user (~/.claude/CLAUDE.md), project (CLAUDE.md or .claude/CLAUDE.md), and CLAUDE.local.md — concatenated into context, none of them overriding another the way settings.json does."
+    - "A CLAUDE.md in a subdirectory below the launch directory is not loaded at startup; Claude reads it only on demand, when it reads a file in that subdirectory. Files in the launch directory and its parents do load at startup."
+    - "`@path/to/file` imports another file's content, loaded together with the CLAUDE.md that references it (relative to the importing file, or absolute, up to four hops of recursion); an `@path` inside a code span or fenced code block is never expanded."
+    - "`.claude/rules/` splits a CLAUDE.md that has grown too large into one file per topic (testing.md, api-conventions.md, deployment.md…); a rule without a `paths` field loads at launch like .claude/CLAUDE.md: splitting organizes, it doesn't shrink context."
+    - "The exam guide names `/memory` for verifying which memory files are loaded; in current Claude Code, `/memory` lists and opens memory file locations (including ones not created yet), and the Memory files list in `/context` confirms what actually loaded."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: "Le chemin de chargement au lancement : chaque portée s'ajoute à la précédente dans le contexte de session, sans qu'aucune n'en supprime une autre ; les sous-répertoires et .claude/rules/ rejoignent ce même contexte, au lancement ou à la demande."
+    en: "The load path at launch: each scope is appended to the previous one in the session context, none removing another; subdirectories and .claude/rules/ join that same context, at launch or on demand."
+  recall: true
+  nodes:
+    - id: managed
+      label: { fr: "CLAUDE.md de politique managée", en: "Managed policy CLAUDE.md" }
+      shape: stadium
+      detail:
+        fr: "Déployé par l'organisation (MDM, Group Policy…) à un chemin fixe du système ; se charge en premier et ne peut pas être exclu par claudeMdExcludes."
+        en: "Deployed by the organization (MDM, Group Policy…) at a fixed system path; loads first and cannot be skipped with claudeMdExcludes."
+    - id: user
+      label: { fr: "CLAUDE.md utilisateur", en: "User CLAUDE.md" }
+      shape: box
+      detail:
+        fr: "~/.claude/CLAUDE.md : préférences personnelles pour tous les projets de cette machine. Jamais partagé avec l'équipe par le contrôle de version."
+        en: "~/.claude/CLAUDE.md: personal preferences for every project on this machine. Never shared with the team through version control."
+    - id: project
+      label: { fr: "CLAUDE.md de projet", en: "Project CLAUDE.md" }
+      shape: box
+      detail:
+        fr: "CLAUDE.md ou .claude/CLAUDE.md à la racine du dépôt : instructions communes à l'équipe, partagées par le contrôle de version."
+        en: "CLAUDE.md or .claude/CLAUDE.md at the repository root: instructions shared with the team through version control."
+    - id: local
+      label: "CLAUDE.local.md"
+      shape: box
+      detail:
+        fr: "Préférences personnelles propres à ce projet (URLs de bac à sable, données de test) ; ajouté au .gitignore, jamais partagé."
+        en: "Personal preferences specific to this project (sandbox URLs, test data); added to .gitignore, never shared."
+    - id: subdir
+      label: { fr: "CLAUDE.md de sous-répertoire", en: "Subdirectory CLAUDE.md" }
+      shape: box
+      detail:
+        fr: "Sous le répertoire de lancement, il ne se charge pas au démarrage : Claude le lit à la demande, quand il lit un fichier de ce sous-répertoire."
+        en: "Below the launch directory, it is not loaded at startup: Claude reads it on demand, when it reads a file inside that subdirectory."
+    - id: rules
+      label: ".claude/rules/*.md"
+      shape: database
+      detail:
+        fr: "Un fichier par thème, alternative modulaire à un CLAUDE.md unique ; sans champ paths, se charge comme un CLAUDE.md non ciblé (le ciblage par chemin est l'énoncé de tâche 3.3)."
+        en: "One file per topic, a modular alternative to a single CLAUDE.md; without a paths field it loads like an unscoped CLAUDE.md (path scoping is task statement 3.3)."
+    - id: context
+      label: { fr: "Contexte de session (concaténé)", en: "Session context (concatenated)" }
+      shape: round
+      detail:
+        fr: "Tous les morceaux s'additionnent dans l'ordre de chargement ; deux instructions contradictoires y coexistent, Claude pouvant suivre l'une ou l'autre."
+        en: "All pieces add up in load order; two contradicting instructions both end up here, and Claude may follow either one."
+  edges:
+    - { from: managed, to: user, label: { fr: "se charge en premier", en: "loads first" } }
+    - { from: user, to: project }
+    - { from: project, to: local }
+    - { from: local, to: context, label: { fr: "au lancement", en: "at launch" } }
+    - { from: subdir, to: context, label: { fr: "à la demande", en: "on demand" } }
+    - {
+        from: rules,
+        to: context,
+        label: { fr: "lancement ou à la demande", en: "launch or on demand" },
+      }
+  recap:
+    - title:
+        fr: Au lancement
+        en: At startup
+      nodeIds:
+        - managed
+        - user
+        - project
+        - local
+    - title:
+        fr: Selon le contexte
+        en: As context requires
+      nodeIds:
+        - subdir
+        - rules
+    - title:
+        fr: Combiner
+        en: Combine
+      nodeIds:
+        - context
+concepts:
+  - fr: >-
+      CLAUDE.md est un fichier markdown que l'on écrit pour donner à Claude Code des instructions
+      persistantes ; il est chargé au début de chaque session comme un message supplémentaire, pas
+      comme une règle imposée. Claude Code superpose des portées de la plus large à la plus étroite :
+      un fichier de politique managée par l'organisation, un fichier utilisateur personnel
+      (~/.claude/CLAUDE.md), le fichier de projet (à la racine ou dans .claude/CLAUDE.md) et un
+      fichier local au projet (CLAUDE.local.md). Toutes ces portées sont lues dans la même session ;
+      aucune n'est ignorée parce qu'une portée plus étroite existe.
+    en: >-
+      CLAUDE.md is a markdown file you write to give Claude Code persistent instructions; it loads at
+      the start of every session as an extra message, not as an enforced rule. Claude Code layers
+      scopes from broadest to narrowest: an organization-managed policy file, a personal user file
+      (~/.claude/CLAUDE.md), the project file (at the root or in .claude/CLAUDE.md), and a
+      project-local file (CLAUDE.local.md). All these scopes are read into the same session; none is
+      skipped just because a narrower one exists.
+  - fr: >-
+      Contrairement à settings.json, où pour une même clé la valeur du niveau le plus prioritaire
+      l'emporte, le contenu des fichiers CLAUDE.md est concaténé dans le contexte selon l'ordre de
+      chargement : politique managée, puis utilisateur, puis projet, puis CLAUDE.local.md. Dans
+      l'arborescence, les répertoires parents passent avant le répertoire de lancement, et dans
+      chaque répertoire CLAUDE.local.md vient après CLAUDE.md. Rien n'est remplacé, donc deux
+      instructions contradictoires arrivent toutes les deux jusqu'à Claude, qui peut suivre l'une ou
+      l'autre. Les fichiers des sous-répertoires situés sous le répertoire de lancement ne sont pas
+      lus au démarrage : Claude les charge à la demande, lorsqu'il lit un fichier de ce
+      sous-répertoire.
+    en: >-
+      Unlike settings.json, where the value from the highest-precedence level wins for a given key,
+      CLAUDE.md content is concatenated into context in load order: managed policy, then user, then
+      project, then CLAUDE.local.md. Down the directory tree, parent directories come before the
+      launch directory, and within each directory CLAUDE.local.md comes after CLAUDE.md. Nothing is
+      replaced, so two contradicting instructions both reach Claude, which may follow either. Files in
+      subdirectories below the launch directory are not read at startup: Claude loads them on demand,
+      when it reads a file in that subdirectory.
+  - fr: >-
+      La portée décide qui bénéficie d'une instruction. ~/.claude/CLAUDE.md est personnel : il
+      s'applique à tous les projets de cette machine et vit hors du dépôt, donc une
+      règle écrite là s'arrête à son auteur — c'est le piège classique du nouveau coéquipier qui ne
+      reçoit pas des instructions restées au niveau utilisateur. Le CLAUDE.md de projet, versionné à la
+      racine ou dans .claude/CLAUDE.md, atteint toute l'équipe par le contrôle de version.
+      CLAUDE.local.md tient le milieu : propre au projet comme le fichier de projet, mais hors du
+      contrôle de version comme le fichier utilisateur (on l'ajoute au .gitignore), pour des
+      préférences que l'on ne veut pas partager.
+    en: >-
+      Scope decides who benefits from an instruction. ~/.claude/CLAUDE.md is personal: it applies to
+      every project on that machine and lives outside the repository, so a rule written there
+      stops at its author — the classic trap of a new teammate not receiving instructions that stayed
+      at user level. Project CLAUDE.md, committed at the repository root or in .claude/CLAUDE.md,
+      reaches the whole team through version control. CLAUDE.local.md sits in between: project-specific
+      like the project file, but kept out of version control like the user file (you add it to
+      .gitignore), for preferences you don't want to share.
+  - fr: >-
+      La syntaxe `@chemin` garde un CLAUDE.md modulaire : écrire `@docs/standards.md` n'importe où
+      dans le texte importe le contenu de ce fichier en même temps que le CLAUDE.md qui le
+      référence (au lancement pour le CLAUDE.md racine), si bien que plusieurs CLAUDE.md de
+      package peuvent référencer un même fichier de standards partagé au lieu de le recopier. Les
+      chemins peuvent être relatifs au fichier qui importe ou absolus, et un fichier importé peut
+      lui-même en importer d'autres, jusqu'à quatre niveaux de récursion. L'analyse des imports ignore
+      tout ce qui se trouve dans un span de code ou un bloc de code markdown, donc écrire le chemin
+      entre des backticks le garde littéral.
+    en: >-
+      The `@path` syntax keeps a CLAUDE.md modular: writing `@docs/standards.md` anywhere in the text
+      imports that file's content together with the CLAUDE.md that references it (at launch for the
+      root CLAUDE.md), so several packages' CLAUDE.md can reference one shared
+      standards file instead of repeating it. Paths can be relative to the importing file or absolute,
+      and an imported file can itself import others, up to four hops of recursion. Import parsing
+      ignores anything inside a Markdown code span or fenced code block, so writing the path in
+      backticks keeps it literal text.
+  - fr: >-
+      Quand un CLAUDE.md finirait par regrouper des sujets sans rapport, .claude/rules/ le découpe en
+      fichiers ciblés comme testing.md ou deployment.md, découverts automatiquement (y compris dans
+      des sous-dossiers) ; un fichier sans champ `paths` se charge au lancement avec la même priorité
+      que .claude/CLAUDE.md, et un champ `paths` dans son en-tête peut restreindre son chargement à
+      certains chemins (l'énoncé de tâche 3.3 traite ce ciblage en détail). Pour diagnostiquer un
+      comportement incohérent, le guide d'examen désigne `/memory`. Dans Claude Code actuel,
+      `/memory` liste les emplacements de fichiers de mémoire (y compris des fichiers pas encore
+      créés) et permet de les ouvrir pour les modifier, tandis que la liste Memory files de
+      `/context` confirme ce qui a réellement été chargé dans la session.
+    en: >-
+      When a CLAUDE.md would otherwise grow into one file covering unrelated topics, .claude/rules/
+      splits it into focused files such as testing.md or deployment.md, discovered automatically
+      (subfolders included); a file without a `paths` field loads at launch with the same priority as
+      .claude/CLAUDE.md, and a `paths` field in its frontmatter can narrow when it loads (task
+      statement 3.3 covers that scoping in depth). To diagnose inconsistent behavior, the exam guide
+      names `/memory`. In current Claude Code, `/memory` lists memory file locations (including files
+      not created yet) and lets you open them to edit, while the Memory files list in `/context`
+      confirms what actually loaded into the session.
+keyPoints:
+  # review: the guide's Knowledge bullet lists three levels (user, project, directory). Current docs
+  # list four scopes (managed policy, user, project, local) plus subdirectory CLAUDE.md files loaded
+  # on demand. Confirm whether CCAR-F exam items test the managed-policy or CLAUDE.local.md scopes,
+  # or stay within the guide's three-level model.
+  - id: kp-scope-levels
+    fr: >-
+      La documentation actuelle liste quatre portées : politique managée (organisation), utilisateur
+      (~/.claude/CLAUDE.md), projet (CLAUDE.md ou .claude/CLAUDE.md) et locale (CLAUDE.local.md), plus
+      les CLAUDE.md de sous-répertoires chargés à la demande. Le guide d'examen ne cite que trois
+      niveaux (utilisateur, projet, répertoire) ; politique managée et CLAUDE.local.md existent bien
+      dans Claude Code actuel.
+    en: >-
+      Current docs list four scopes: managed policy (organization), user (~/.claude/CLAUDE.md),
+      project (CLAUDE.md or .claude/CLAUDE.md) and local (CLAUDE.local.md), plus subdirectory
+      CLAUDE.md files loaded on demand. The exam guide names only three levels (user, project,
+      directory); managed policy and CLAUDE.local.md both exist in current Claude Code.
+    examWeight: high
+  - id: kp-user-personal
+    fr: >-
+      Un fichier ~/.claude/CLAUDE.md ne s'applique qu'à son auteur et sur sa machine : il n'est jamais
+      partagé avec les coéquipiers par le contrôle de version, contrairement au CLAUDE.md de projet.
+    en: >-
+      A ~/.claude/CLAUDE.md file applies only to its author, on that user's machine: it is never
+      shared with teammates through version control, unlike the project's CLAUDE.md.
+    examWeight: high
+  - id: kp-concatenation
+    fr: >-
+      Les fichiers CLAUDE.md sont concaténés dans le contexte selon l'ordre de chargement ; aucune
+      portée n'écrase une autre comme le fait settings.json. Deux instructions contradictoires
+      coexistent, et Claude peut suivre l'une ou l'autre.
+    en: >-
+      CLAUDE.md files are concatenated into context in load order; no scope overrides another the way
+      settings.json does. Two contradicting instructions coexist, and Claude may follow either one.
+    examWeight: high
+  - id: kp-subdir-on-demand
+    fr: >-
+      Le CLAUDE.md du répertoire de lancement et de ses parents se charge au démarrage. Celui d'un
+      sous-répertoire ne se charge pas au démarrage : Claude le lit seulement à la demande, quand il
+      ouvre un fichier de ce sous-répertoire.
+    en: >-
+      The CLAUDE.md of the launch directory and its parents loads at startup. A subdirectory's
+      CLAUDE.md does not load at startup: Claude reads it only on demand, when it opens a file in that
+      subdirectory.
+    examWeight: high
+  - id: kp-claude-local
+    fr: >-
+      CLAUDE.local.md porte des préférences personnelles propres à un projet (URLs de bac à sable,
+      données de test) ; il se charge aux côtés du CLAUDE.md de ce projet mais doit être ajouté au
+      .gitignore pour rester non partagé.
+    en: >-
+      CLAUDE.local.md carries personal preferences specific to one project (sandbox URLs, test data);
+      it loads alongside that project's CLAUDE.md but should be added to .gitignore so it stays
+      unshared.
+    examWeight: medium
+  - id: kp-import-syntax
+    fr: >-
+      `@chemin` importe un fichier, chargé avec le CLAUDE.md qui le référence ; le chemin peut être
+      relatif au fichier qui importe
+      (pas au répertoire courant) ou absolu, et la récursion des imports est plafonnée à quatre
+      niveaux. L'analyse ignore les spans de code et les blocs de code, donc `` `@README` `` entre
+      backticks reste du texte littéral.
+    en: >-
+      `@path` imports a file, loaded with the CLAUDE.md that references it; the path can be relative
+      to the importing file (not the
+      current directory) or absolute, and import recursion is capped at four hops. Parsing skips code
+      spans and fenced code blocks, so `` `@README` `` inside backticks stays literal text.
+    examWeight: high
+  - id: kp-rules-dir
+    fr: >-
+      .claude/rules/ regroupe un fichier par thème (testing.md, api-conventions.md, deployment.md…),
+      alternative modulaire à un CLAUDE.md unique. Sans champ `paths`, un fichier de règles se charge
+      au lancement avec la même priorité que .claude/CLAUDE.md, donc le découpage ne réduit pas le
+      contexte ; seul un `paths` le restreint à certains chemins (énoncé de tâche 3.3).
+    en: >-
+      .claude/rules/ groups one file per topic (testing.md, api-conventions.md, deployment.md…), a
+      modular alternative to a single CLAUDE.md. Without a `paths` field, a rule file loads at launch
+      with the same priority as .claude/CLAUDE.md, so splitting doesn't reduce context; only a `paths`
+      field scopes it to specific paths (task statement 3.3).
+    examWeight: high
+  - id: kp-managed-policy
+    fr: >-
+      Le fichier de politique managée (ou la clé claudeMd d'un fichier managed-settings.json) se
+      charge avant les fichiers utilisateur et projet, et ne peut jamais être exclu par
+      claudeMdExcludes, même par les réglages projet ou locaux.
+    en: >-
+      The managed policy file (or the claudeMd key in a managed-settings.json file) loads before user
+      and project files, and can never be skipped with claudeMdExcludes, even from project or local
+      settings.
+    examWeight: low
+  # review: the guide's Skills bullet attributes verifying loaded memory files to "the /memory
+  # command." Current docs split this: /memory lists memory file locations (including files that do
+  # not exist yet) and lets you open or edit them; /context is what actually confirms which CLAUDE.md
+  # and rules files loaded into the running session. Content keeps /memory as a valid exam answer;
+  # confirm the real exam never opposes /memory and /context in one item.
+  - id: kp-memory-vs-context
+    fr: >-
+      Le guide d'examen désigne `/memory` pour vérifier quels fichiers de mémoire sont chargés : une
+      réponse `/memory` reste donc valable à l'examen. Dans Claude Code actuel, `/memory` liste et
+      ouvre les emplacements de fichiers de mémoire (CLAUDE.md, CLAUDE.local.md, dossier de mémoire
+      automatique…), y compris des fichiers pas encore créés ; la liste Memory files de `/context`
+      confirme ce qui a réellement été chargé dans la session.
+    en: >-
+      The exam guide names `/memory` for verifying which memory files are loaded, so a `/memory`
+      answer stays valid on the exam. In current Claude Code, `/memory` lists and opens memory file
+      locations (CLAUDE.md, CLAUDE.local.md, the auto memory folder…), including files not created
+      yet; the Memory files list in `/context` confirms what actually loaded into the session.
+    examWeight: high
+comparison:
+  title:
+    fr: "CLAUDE.md par répertoire ou fichier .claude/rules/"
+    en: "Per-directory CLAUDE.md vs a .claude/rules/ topic file"
+  columns:
+    - { fr: "CLAUDE.md par répertoire", en: "Per-directory CLAUDE.md" }
+    - { fr: "Fichier .claude/rules/", en: ".claude/rules/ topic file" }
+  rows:
+    - label: { fr: "Emplacement", en: "File location" }
+      cells:
+        - fr: "Dans le répertoire lui-même, à côté du code qu'il concerne"
+          en: "Inside the directory itself, next to the code it concerns"
+        - fr: "Centralisé dans .claude/rules/ à la racine du projet (ou ~/.claude/rules/)"
+          en: "Centralized in .claude/rules/ at the project root (or ~/.claude/rules/)"
+    - label: { fr: "Se charge quand", en: "Loads when" }
+      cells:
+        - fr: "Au lancement si Claude démarre dans ce répertoire, sinon à la demande à la lecture d'un fichier"
+          en: "At launch if Claude starts there, otherwise on demand when a file there is read"
+        - fr: "Au lancement (sans paths) ou seulement pour les fichiers correspondant au motif paths (3.3)"
+          en: "At launch (without paths) or only for files matching the paths pattern (task 3.3)"
+    - label: { fr: "Convient pour", en: "Best for" }
+      cells:
+        - fr: "Un propriétaire de répertoire qui garde ses conventions versionnées avec son code"
+          en: "A directory owner keeping conventions versioned alongside their own code"
+        - fr: "Regrouper plusieurs fichiers par thème, ou appliquer une même règle à des chemins dispersés"
+          en: "Grouping several topic files, or applying one rule across scattered paths"
+    - label: { fr: "Partage avec l'équipe", en: "Shared with the team" }
+      cells:
+        - fr: "Oui, s'il est versionné comme n'importe quel fichier du projet"
+          en: "Yes, if committed like any other project file"
+        - fr: "Oui sous .claude/rules/ du projet ; personnel seulement sous ~/.claude/rules/"
+          en: "Yes under the project's .claude/rules/; personal-only under ~/.claude/rules/"
+decisionRules:
+  - fr: "Si un nouveau coéquipier ne reçoit pas des instructions écrites seulement dans ~/.claude/CLAUDE.md → les déplacer vers le CLAUDE.md de projet (racine ou .claude/CLAUDE.md) pour qu'elles soient versionnées et partagées."
+    en: "If a new teammate isn't receiving instructions written only in ~/.claude/CLAUDE.md → move them into the project's CLAUDE.md (root or .claude/CLAUDE.md) so they are committed and shared."
+  - fr: "Si des instructions ne concernent qu'un package ou un sous-système → les placer dans le CLAUDE.md de ce sous-répertoire, pas à la racine, pour ne pas charger un contexte inutile ailleurs."
+    en: "If instructions concern only one package or subsystem → put them in that subdirectory's CLAUDE.md, not the root, so unrelated work doesn't load unneeded context."
+  - fr: "Si un même fichier de standards doit être référencé par plusieurs CLAUDE.md de package → l'importer avec `@chemin/vers/standards.md` depuis chacun, plutôt que de le recopier."
+    en: "If the same standards file must be referenced by several packages' CLAUDE.md → import it with `@path/to/standards.md` from each, instead of copy-pasting it."
+  - fr: "Si un CLAUDE.md devenu long mélange des sujets sans rapport → le découper en fichiers .claude/rules/*.md, un par thème (testing.md, api-conventions.md, deployment.md) ; sans `paths`, ils se chargent tous au lancement : on gagne en organisation, pas en contexte."
+    en: "If a long CLAUDE.md mixes unrelated topics → split it into .claude/rules/*.md files, one per topic (testing.md, api-conventions.md, deployment.md); without `paths` they all still load at launch, so this buys organization, not context."
+  - fr: "Si une préférence est personnelle et propre à ce seul projet → CLAUDE.local.md à la racine du projet, ajouté au .gitignore."
+    en: "If a preference is personal and specific to only this project → CLAUDE.local.md at the project root, added to .gitignore."
+  - fr: "Si le comportement de Claude semble incohérent d'une session à l'autre → vérifier d'abord quels fichiers de mémoire la session prend en compte : `/memory` (réponse du guide) pour les lister et les ouvrir, et, dans Claude Code actuel, la liste Memory files de `/context` pour confirmer ce qui a été chargé."
+    en: "If Claude's behavior seems inconsistent across sessions → first check which memory files the session picks up: `/memory` (the guide's answer) to list and open them, and, in current Claude Code, the Memory files list in `/context` to confirm what loaded."
+  - fr: "Si une règle doit s'appliquer à toute l'organisation sans qu'aucun projet ne puisse s'y soustraire → un CLAUDE.md de politique managée (ou la clé claudeMd d'un managed-settings.json), pas un CLAUDE.md de projet, car il ne peut pas être exclu par claudeMdExcludes."
+    en: "If a rule must apply across the whole organization with no project able to opt out → a managed policy CLAUDE.md (or the claudeMd key in managed-settings.json), not a project CLAUDE.md, because it can't be skipped with claudeMdExcludes."
+examTraps:
+  - fr: "Croire qu'un CLAUDE.md plus spécifique écrase un CLAUDE.md plus large : les fichiers sont concaténés dans le contexte, pas superposés par priorité comme settings.json ; en cas de contradiction, Claude peut suivre l'une ou l'autre instruction."
+    en: "Assuming a more specific CLAUDE.md overrides a broader one: files are concatenated into context, not layered by precedence like settings.json; on a contradiction, Claude may follow either instruction."
+  - fr: "Supposer que le CLAUDE.md de chaque sous-répertoire se charge au lancement : seuls ceux du répertoire de travail et de ses parents se chargent alors ; celui d'un sous-répertoire ne se charge qu'à la demande, quand Claude y lit un fichier."
+    en: "Assuming every subdirectory's CLAUDE.md loads at launch: only the working directory's and its ancestors' files load then; a subdirectory's file loads only on demand, when Claude reads a file there."
+  - fr: "Verser des préférences purement personnelles dans le CLAUDE.md de projet et les committer : elles appartiennent à ~/.claude/CLAUDE.md (toutes les machines et projets de l'utilisateur) ou à CLAUDE.local.md, ignoré par Git (ce projet uniquement)."
+    en: "Putting purely personal preferences into the project's CLAUDE.md and committing them: they belong in ~/.claude/CLAUDE.md (every project on that user's machine) or CLAUDE.local.md, gitignored (this project only)."
+  - fr: "S'attendre à ce qu'un chemin écrit entre backticks, comme `` `@README` ``, soit quand même importé : l'analyse des imports ignore les spans de code et les blocs de code, donc ce texte reste littéral."
+    en: "Expecting a path written inside backticks, like `` `@README` ``, to still be imported: import parsing ignores code spans and fenced code blocks, so that text stays literal."
+  - fr: "Oublier la limite de récursion des imports : un fichier importé peut lui-même en importer d'autres, mais seulement jusqu'à quatre niveaux ; au-delà, la chaîne n'est plus développée."
+    en: "Forgetting the import recursion limit: an imported file can itself import others, but only up to four hops deep; beyond that, the chain is not expanded further."
+  # review: guide's Skills bullet names "/memory" as the way to verify loaded files and diagnose
+  # cross-session inconsistency; current docs point to /context for that specific check.
+  - fr: "Écarter une réponse `/memory` parce que `/context` existe : le guide d'examen présente `/memory` comme l'outil pour vérifier les fichiers de mémoire chargés. Nuance de Claude Code actuel : un chemin listé par `/memory` n'est pas la preuve qu'un fichier existe ou a été chargé ; c'est `/context` qui le confirme."
+    en: "Rejecting a `/memory` answer because `/context` exists: the exam guide presents `/memory` as the tool for verifying loaded memory files. Current Claude Code nuance: a path listed by `/memory` doesn't prove the file exists or loaded; `/context` confirms that."
+  - fr: "Penser qu'un fichier .claude/rules/ a besoin d'un champ paths pour être pris en compte : sans ce champ, il se charge sans condition, exactement comme un CLAUDE.md de projet non ciblé ; paths ne fait qu'ajouter un ciblage conditionnel (énoncé de tâche 3.3)."
+    en: "Thinking a .claude/rules/ file needs a paths field to be picked up: without it, it loads unconditionally, exactly like an unscoped project CLAUDE.md; paths only adds conditional, file-type scoping (task statement 3.3)."
+  # review: the exam guide's Knowledge bullet calls this "the @import syntax"; current Claude Code
+  # docs write it `@path/to/import` (an "@" directly before a path, e.g. @docs/style.md) and call
+  # these "imports". Both names refer to the same mechanism; there is no literal `import` keyword.
+  - fr: "Chercher un mot-clé `import` à écrire : le guide d'examen parle de « syntaxe @import », mais Claude Code n'attend qu'un `@` collé devant un chemin (par exemple `@docs/style.md`), sans aucun mot `import` à taper."
+    en: "Looking for a literal `import` keyword to type: the exam guide calls this the '@import syntax', but Claude Code only expects an `@` placed directly before a path (for example `@docs/style.md`), with no `import` word involved."
+miniLab:
+  goal:
+    fr: "Transformer un long CLAUDE.md de projet en un ensemble modulaire : un fichier racine allégé qui importe un document de standards partagé, plus un dossier .claude/rules/ pour des conventions par thème."
+    en: "Turn one long project CLAUDE.md into a modular set: a slim root file that imports a shared standards document, plus a .claude/rules/ directory for topic-specific conventions."
+  language: markdown
+  code: |
+    # CLAUDE.md (project root)
+    @docs/standards/security.md
+
+    ## Project-wide basics
+    - Run `pnpm verify` before every commit.
+    - Topic-specific conventions live in `.claude/rules/`.
+
+    <!-- .claude/rules/testing.md -->
+    # Testing conventions
+    - Unit tests live next to the code they cover.
+    - Mock external APIs; never hit production endpoints from a test.
+
+    <!-- .claude/rules/deployment.md -->
+    # Deployment conventions
+    - Deploy from `main` only, through the release pipeline.
+    - Tag every release `vMAJOR.MINOR.PATCH`.
+  notes:
+    fr: "Les trois fichiers sont réunis dans un seul bloc pour la lecture ; les commentaires HTML indiquent où chacun vit. L'import en haut charge docs/standards/security.md au lancement avec le CLAUDE.md racine, au lieu de le recopier ailleurs. Les deux fichiers .claude/rules/ se chargent au lancement avec la même priorité que .claude/CLAUDE.md ; leur ajouter un champ paths relèverait des règles par chemin (énoncé de tâche 3.3), non montré ici."
+    en: "The three files share one block for reading; the HTML comments mark where each one lives. The import at the top loads docs/standards/security.md at launch with the root CLAUDE.md, instead of copy-pasting it elsewhere. The two .claude/rules/ files load at launch with the same priority as .claude/CLAUDE.md; adding a paths field to either would be a path-specific rule (task statement 3.3), not shown here."
+sources:
+  - https://code.claude.com/docs/en/memory
+  - https://code.claude.com/docs/en/large-codebases
+  - https://code.claude.com/docs/en/settings
+status: verified
+verifiedAt: "2026-09-27"
+previewFeature: false
+needsHumanReview: true

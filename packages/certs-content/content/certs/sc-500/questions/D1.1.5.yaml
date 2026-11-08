@@ -1,0 +1,418 @@
+questions:
+  - id: sc500-q-d1-1-5-01
+    certId: sc-500
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Une application de sauvegarde tourne en arrière-plan, sans utilisateur connecté, et doit lire des données de tout le tenant via Microsoft Graph. Quel type de permission et quel type de consentement sont nécessaires ?"
+      en: "A backup application runs in the background with no signed-in user and must read data across the whole tenant through Microsoft Graph. Which permission type and consent are required?"
+    options:
+      - id: a
+        fr: Des permissions d'application, avec le consentement d'un administrateur
+        en: Application permissions, with admin consent
+        correct: true
+        why:
+          fr: L'accès sans utilisateur utilise des app roles (permissions d'application), auxquels seul un administrateur peut consentir.
+          en: Access without a user uses app roles (application permissions), which only an admin can consent to.
+      - id: b
+        fr: Des permissions déléguées, avec le consentement de chaque utilisateur
+        en: Delegated permissions, with each user's consent
+        correct: false
+        why:
+          fr: Les permissions déléguées supposent un utilisateur connecté et n'ouvrent que ce que cet utilisateur peut faire.
+          en: Delegated permissions need a signed-in user and only reach what that user can do.
+      - id: c
+        fr: Des permissions déléguées, avec un consentement administrateur pour tous les utilisateurs
+        en: Delegated permissions, with admin consent on behalf of all users
+        correct: false
+        why:
+          fr: Un consentement administrateur sur des permissions déléguées n'enlève pas la nécessité d'un utilisateur connecté.
+          en: Admin consent on delegated permissions does not remove the need for a signed-in user.
+    explanation:
+      fr: "Les permissions d'application (app roles) servent aux scénarios sans utilisateur et exigent un consentement administrateur ; les permissions déléguées agissent au nom d'un utilisateur."
+      en: "Application permissions (app roles) serve scenarios without a user and need admin consent; delegated permissions act on behalf of a user."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-5-02
+    certId: sc-500
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Une organisation veut que ses utilisateurs ne consentent qu'à des applications d'éditeurs vérifiés (ou enregistrées dans le tenant), et seulement pour des permissions à faible impact. Quelle option de consentement utilisateur choisir ?"
+      en: "An organization wants users to consent only to apps from verified publishers (or registered in the tenant), and only for low-impact permissions. Which user consent option should be chosen?"
+    options:
+      - id: a
+        fr: Autoriser le consentement pour les applications d'éditeurs vérifiés, pour les permissions sélectionnées
+        en: Allow user consent for apps from verified publishers, for selected permissions
+        correct: true
+        why:
+          fr: Cette option limite le consentement aux éditeurs vérifiés et aux applications du tenant, pour les permissions classées low impact.
+          en: This option limits consent to verified publishers and tenant apps, for permissions classified low impact.
+      - id: b
+        fr: Autoriser le consentement utilisateur pour toutes les applications
+        en: Allow user consent for all apps
+        correct: false
+        why:
+          fr: Elle autorise toute permission qui n'exige pas un admin, pour n'importe quelle application.
+          en: It allows any permission that does not require an admin, for any application.
+      - id: c
+        fr: Ne pas autoriser le consentement utilisateur
+        en: Do not allow user consent
+        correct: false
+        why:
+          fr: Elle retire tout consentement aux utilisateurs, y compris pour les éditeurs vérifiés et les permissions à faible impact.
+          en: It removes all consent from users, including for verified publishers and low-impact permissions.
+    explanation:
+      fr: "Il faut aussi classer les permissions autorisées en low impact : ce classement détermine ce que les utilisateurs peuvent consentir. Microsoft recommande cette restriction."
+      en: "The permissions to allow must also be classified as low impact: this classification determines what users may consent to. Microsoft recommends this restriction."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/user-admin-consent-overview
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-5-03
+    certId: sc-500
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un administrateur doit configurer le consentement utilisateur avec Microsoft Graph PowerShell. Quel rôle minimal doit-il détenir ?"
+      en: "An administrator must configure user consent with Microsoft Graph PowerShell. What is the minimum role required?"
+    options:
+      - id: a
+        fr: Privileged Role Administrator
+        en: Privileged Role Administrator
+        correct: true
+        why:
+          fr: C'est le rôle requis pour configurer le consentement utilisateur ; Global Administrator n'est requis que dans le Microsoft Entra admin center.
+          en: This is the role required to configure user consent; Global Administrator is only required in the Microsoft Entra admin center.
+      - id: b
+        fr: Global Administrator
+        en: Global Administrator
+        correct: false
+        why:
+          fr: Il n'est exigé que lorsqu'on passe par le Microsoft Entra admin center, pas comme minimum général.
+          en: It is only required when using the Microsoft Entra admin center, not as a general minimum.
+      - id: c
+        fr: Cloud Application Administrator
+        en: Cloud Application Administrator
+        correct: false
+        why:
+          fr: Ce n'est pas le rôle exigé pour configurer le consentement utilisateur ; il sert notamment à classer des permissions et à réviser les consentements.
+          en: This is not the role required to configure user consent; it is used, among other things, to classify permissions and to review consents.
+    explanation:
+      fr: "Privileged Role Administrator suffit pour configurer le consentement utilisateur ; Global Administrator est requis dans le portail, et pour activer l'admin consent workflow."
+      en: "Privileged Role Administrator is enough to configure user consent; Global Administrator is required in the portal, and to turn on the admin consent workflow."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-admin-consent-workflow
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-5-04
+    certId: sc-500
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Le consentement utilisateur est désormais désactivé, mais les employés doivent pouvoir demander l'accès à de nouvelles applications sans contourner les administrateurs. Que faut-il faire ?"
+      en: "User consent is now disabled, but employees must be able to request access to new applications without bypassing administrators. What should be done?"
+    options:
+      - id: a
+        fr: Faire activer par un Global Administrator l'admin consent workflow, avec des reviewers désignés
+        en: Have a Global Administrator turn on the admin consent workflow, with designated reviewers
+        correct: true
+        why:
+          fr: L'option Users can request admin consent to apps they are unable to consent to affiche Approval required, la demande part vers les reviewers.
+          en: The option Users can request admin consent to apps they are unable to consent to shows Approval required and sends the request to the reviewers.
+      - id: b
+        fr: Accorder à chaque employé le rôle Cloud Application Administrator
+        en: Give each employee the Cloud Application Administrator role
+        correct: false
+        why:
+          fr: Ce serait contourner la gouvernance et sur-privilégier chaque employé.
+          en: That would bypass governance and over-privilege every employee.
+      - id: c
+        fr: Mettre Assignment required à No sur toutes les enterprise applications
+        en: Set Assignment required to No on all enterprise applications
+        correct: false
+        why:
+          fr: Ce réglage ne concerne que l'accès aux applications déjà présentes dans le tenant ; il ne crée aucun canal de demande de consentement.
+          en: This setting only concerns access to applications already in the tenant; it creates no consent request channel.
+    explanation:
+      fr: "L'admin consent workflow donne aux utilisateurs un moyen de demander l'approbation quand ils ne peuvent pas consentir eux-mêmes. Il peut mettre jusqu'à une heure à devenir effectif."
+      en: "The admin consent workflow gives users a way to request approval when they cannot consent themselves. It can take up to an hour to become effective."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-admin-consent-workflow
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/user-admin-consent-overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-5-05
+    certId: sc-500
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une application demande une permission d'application de Microsoft Graph et un administrateur doit accorder directement le consentement pour le tenant (consentement administrateur direct, hors admin consent workflow). Quel rôle convient parmi ceux-ci ?"
+      en: "An application requests a Microsoft Graph application permission and an administrator must grant tenant-wide consent directly (direct admin consent, not through the admin consent workflow). Which of these roles is suitable?"
+    options:
+      - id: a
+        fr: Privileged Role Administrator
+        en: Privileged Role Administrator
+        correct: true
+        why:
+          fr: Ce rôle peut consentir à toute permission de toute API, y compris les app roles de Microsoft Graph.
+          en: This role can consent to any permission of any API, including Microsoft Graph app roles.
+      - id: b
+        fr: Application Administrator
+        en: Application Administrator
+        correct: false
+        why:
+          fr: Il peut consentir à toute permission de toute API, sauf les app roles (permissions d'application) de Microsoft Graph.
+          en: It can consent to any permission of any API except Microsoft Graph app roles (application permissions).
+      - id: c
+        fr: Cloud Application Administrator
+        en: Cloud Application Administrator
+        correct: false
+        why:
+          fr: "Même limite que l'Application Administrator : pas de consentement aux app roles de Microsoft Graph."
+          en: "Same limit as Application Administrator: no consent to Microsoft Graph app roles."
+      - id: d
+        fr: AI Administrator
+        en: AI Administrator
+        correct: false
+        why:
+          fr: Il figure parmi les rôles qui consentent à toute permission sauf les app roles de Microsoft Graph.
+          en: It is among the roles that can consent to any permission except Microsoft Graph app roles.
+    explanation:
+      fr: "Pour un consentement direct, les app roles de Microsoft Graph exigent le Privileged Role Administrator ; Cloud Application Administrator, Application Administrator et AI Administrator couvrent les autres permissions. Un rôle personnalisé peut aussi recevoir ce droit. Pour approuver une demande du workflow portant sur des app roles Microsoft Graph, la page du workflow indique que seuls les Global Administrators le peuvent : c'est un autre scénario."
+      en: "For direct consent, Microsoft Graph app roles need Privileged Role Administrator; Cloud Application Administrator, Application Administrator and AI Administrator cover other permissions. A custom role can also be given the right. To approve a workflow request involving Microsoft Graph app roles, the workflow page says only Global Administrators can: that is a different scenario."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-admin-consent-workflow
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-5-06
+    certId: sc-500
+    skillIds: [D1.1.5]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Un administrateur passe le consentement utilisateur de « tout autoriser » à « désactivé ». Quelles conséquences sont exactes ? (Choisir deux réponses.)"
+      en: 'An administrator changes user consent from "allow all" to "disabled". Which consequences are correct? (Select two.)'
+    options:
+      - id: a
+        fr: Les consentements déjà accordés restent en vigueur
+        en: Consents already granted remain in force
+        correct: true
+        why:
+          fr: Les modifications ne concernent que les consentements futurs ; les utilisateurs gardent l'accès prévu par les permissions accordées.
+          en: Changes only affect future consents; users keep the access granted by existing permissions.
+      - id: b
+        fr: Les utilisateurs non administrateurs ne peuvent plus consentir eux-mêmes à de nouvelles permissions
+        en: Nonadministrator users can no longer consent to new permissions themselves
+        correct: true
+        why:
+          fr: Ils continuent à se connecter aux applications déjà consenties, mais ne peuvent plus accorder de nouvelles permissions à leur compte.
+          en: They keep signing in to already-consented applications but cannot grant new permissions on their own.
+      - id: c
+        fr: Toutes les permissions accordées auparavant sont révoquées à l'enregistrement du réglage
+        en: All previously granted permissions are revoked when the setting is saved
+        correct: false
+        why:
+          fr: Les consentements existants ne sont pas modifiés ; il faut les révoquer séparément sur chaque enterprise application.
+          en: Existing consents are not modified; they must be revoked separately on each enterprise application.
+      - id: d
+        fr: Les administrateurs ne peuvent plus accorder de consentement pour le tenant
+        en: Administrators can no longer grant tenant-wide consent
+        correct: false
+        why:
+          fr: Le réglage vise le consentement des utilisateurs ; les administrateurs autorisés continuent d'accorder un consentement administrateur.
+          en: The setting targets user consent; authorized administrators can still grant admin consent.
+    explanation:
+      fr: "Désactiver le consentement utilisateur ne s'applique qu'aux futures opérations de consentement. Pour retirer des accès existants, il faut réviser et révoquer les permissions accordées."
+      en: "Disabling user consent only applies to future consent operations. To remove existing access, review and revoke the granted permissions."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/user-admin-consent-overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-5-07
+    certId: sc-500
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un reviewer de l'admin consent workflow juge une application non fiable et veut qu'aucun utilisateur ne puisse plus demander son consentement à l'avenir. Quelle action choisir ?"
+      en: "A reviewer in the admin consent workflow judges an application untrustworthy and wants no user to be able to request consent for it in the future. Which action should be chosen?"
+    options:
+      - id: a
+        fr: Block
+        en: Block
+        correct: true
+        why:
+          fr: Bloquer crée le service principal de l'application à l'état désactivé et empêche toute nouvelle demande de consentement.
+          en: Blocking creates the application's service principal in a disabled state and prevents further consent requests.
+      - id: b
+        fr: Deny
+        en: Deny
+        correct: false
+        why:
+          fr: Refuser n'empêche pas les utilisateurs de redemander le consentement pour la même application plus tard.
+          en: Denying does not stop users from requesting consent for the same application later.
+      - id: c
+        fr: Approve puis révoquer les permissions
+        en: Approve, then revoke the permissions
+        correct: false
+        why:
+          fr: Approuver accorde le consentement administrateur, ce qui est l'inverse de l'objectif, et révoquer ensuite n'empêche pas de consentir de nouveau.
+          en: Approving grants admin consent, the opposite of the goal, and revoking afterwards does not stop consenting again.
+    explanation:
+      fr: "Deny rejette la demande en cours ; Block la rejette aussi et empêche toute demande future pour cette application."
+      en: "Deny rejects the current request; Block also rejects it and prevents any future request for the application."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/review-admin-consent-requests
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-5-08
+    certId: sc-500
+    skillIds: [D1.1.5]
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Une application malveillante a obtenu des consentements utilisateur avant d'être détectée. L'administrateur révoque ses permissions, mais l'application réobtient des permissions deux jours plus tard. Quelles mesures empêchent de nouveaux consentements ? (Choisir deux réponses.)"
+      en: "A malicious application obtained user consents before it was detected. The administrator revokes its permissions, but the application obtains permissions again two days later. Which measures prevent new consents? (Select two.)"
+    options:
+      - id: a
+        fr: Désactiver le consentement utilisateur
+        en: Disable user consent
+        correct: true
+        why:
+          fr: Pour empêcher totalement les utilisateurs de consentir, il faut désactiver le consentement utilisateur.
+          en: To block users from consenting altogether, user consent must be disabled.
+      - id: b
+        fr: Empêcher l'application de demander les permissions par consentement dynamique
+        en: Stop the application from requesting the permissions through dynamic consent
+        correct: true
+        why:
+          fr: La révocation n'empêche pas de reconsentir tant que l'application redemande les permissions.
+          en: Revoking does not stop re-consent as long as the application keeps requesting the permissions.
+      - id: c
+        fr: Ne rien faire de plus, la révocation est définitive
+        en: Do nothing more, revocation is permanent
+        correct: false
+        why:
+          fr: La révocation d'une permission accordée n'empêche pas les utilisateurs de consentir de nouveau.
+          en: Revoking a granted permission does not stop users from consenting again.
+      - id: d
+        fr: Changer Visible to users à No sur l'enterprise application
+        en: Set Visible to users to No on the enterprise application
+        correct: false
+        why:
+          fr: Ce réglage ne concerne que l'affichage dans My Apps et n'empêche aucun consentement.
+          en: This setting only concerns display in My Apps and prevents no consent.
+    explanation:
+      fr: "Après révocation, il faut agir sur la source : la demande de permissions par l'application, ou le consentement utilisateur."
+      en: "After revoking, act on the source: the application's permission requests, or the user consent setting."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-application-permissions
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-5-09
+    certId: sc-500
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un administrateur doit supprimer un consentement accordé par un utilisateur à une application. Que peut-il utiliser ?"
+      en: "An administrator must remove a consent that a user granted to an application. What can they use?"
+    options:
+      - id: a
+        fr: Des appels Microsoft Graph ou des cmdlets PowerShell
+        en: Microsoft Graph API calls or PowerShell cmdlets
+        correct: true
+        why:
+          fr: Le portail ne permet pas de révoquer les permissions de l'onglet User consent ; Microsoft Graph et PowerShell le permettent.
+          en: The portal cannot revoke permissions in the User consent tab; Microsoft Graph and PowerShell can.
+      - id: b
+        fr: L'onglet User consent de Enterprise apps > Permissions, bouton Revoke permission
+        en: The User consent tab of Enterprise apps > Permissions, Revoke permission button
+        correct: false
+        why:
+          fr: L'onglet User consent permet de consulter ces permissions, pas de les révoquer dans le portail.
+          en: The User consent tab lets you view these permissions but not revoke them in the portal.
+      - id: c
+        fr: Accorder un nouveau consentement administrateur sur la même application
+        en: Grant a new admin consent on the same application
+        correct: false
+        why:
+          fr: Un consentement administrateur ne supprime pas les consentements que des utilisateurs ont accordés pour eux-mêmes.
+          en: An admin consent does not remove consents users granted on their own behalf.
+    explanation:
+      fr: "Dans le portail, seules les permissions de l'onglet Admin consent se révoquent. Les consentements utilisateur se suppriment par Microsoft Graph ou PowerShell."
+      en: "In the portal, only permissions in the Admin consent tab can be revoked. User consents are removed with Microsoft Graph or PowerShell."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-application-permissions
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-5-10
+    certId: sc-500
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Une politique de consentement personnalisée contient un ensemble d'inclusion « permissions déléguées classées low, applications d'éditeurs vérifiés » et un ensemble d'exclusion ciblant les permissions déléguées de l'API Azure Management. Une application d'un éditeur vérifié demande une permission déléguée low de l'API Azure Management. Que décide la politique ?"
+      en: 'A custom consent policy has an include set "delegated permissions classified low, apps from verified publishers" and an exclude set targeting delegated permissions of the Azure Management API. An app from a verified publisher requests a low-classified delegated permission of the Azure Management API. What does the policy decide?'
+    options:
+      - id: a
+        fr: La demande ne passe pas, car elle correspond à un ensemble d'exclusion
+        en: The request does not pass, because it matches an exclude set
+        correct: true
+        why:
+          fr: Une demande doit correspondre à au moins une inclusion et à aucune exclusion ; ici elle correspond à l'exclusion.
+          en: A request must match at least one include and no exclude; here it matches the exclude.
+      - id: b
+        fr: La demande passe, car une seule condition d'inclusion suffit
+        en: The request passes, because one include condition is enough
+        correct: false
+        why:
+          fr: "L'inclusion seule ne suffit pas : aucun ensemble d'exclusion ne doit correspondre."
+          en: "An include alone is not enough: no exclude set may match."
+      - id: c
+        fr: La demande passe, car l'exclusion ne joue que pour les applications d'éditeurs non vérifiés
+        en: The request passes, because the exclusion only applies to apps from unverified publishers
+        correct: false
+        why:
+          fr: "L'ensemble d'exclusion décrit ne contient aucune condition sur l'éditeur : il cible les permissions déléguées de l'API Azure Management, quel que soit l'éditeur."
+          en: "The described exclude set has no publisher condition: it targets delegated permissions of the Azure Management API, whatever the publisher."
+    explanation:
+      fr: "Pour être retenue par une politique de consentement, une demande doit correspondre à au moins un ensemble d'inclusion et à aucun ensemble d'exclusion. Chaque politique est évaluée séparément."
+      en: "To be accepted by a consent policy, a request must match at least one include set and no exclude set. Each policy is evaluated separately."
+    lessonId: sc500-d1-app-identity-consent
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27

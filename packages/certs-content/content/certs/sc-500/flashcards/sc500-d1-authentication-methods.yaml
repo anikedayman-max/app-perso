@@ -1,0 +1,193 @@
+lessonId: sc500-d1-authentication-methods
+cards:
+  - id: mfa-factors
+    kind: definition
+    front:
+      en: What does Microsoft Entra multifactor authentication require?
+      fr: Que exige la multifactor authentication Microsoft Entra ?
+    back:
+      en: "Two or more of - something you know (typically a password), something you have (a phone or hardware key), something you are (biometrics). The prompts are part of the Microsoft Entra sign-in, so apps do not need to change."
+      fr: "Au moins deux éléments parmi ce que l'on sait (typiquement un mot de passe), ce que l'on possède (téléphone ou clé matérielle) et ce que l'on est (biométrie). Les invites font partie de la connexion Microsoft Entra : les applications n'ont pas à changer."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-mfa-howitworks
+  - id: methods-policy-recommended
+    kind: fact
+    front:
+      en: What is the recommended way to manage authentication methods, and who edits it?
+      fr: Quelle est la façon recommandée de gérer les méthodes d'authentification, et qui la modifie ?
+    back:
+      en: "The Authentication methods policy (Entra ID > Authentication methods > Policies), edited by at least an Authentication Policy Administrator. It enables methods for all users or for groups."
+      fr: "L'Authentication methods policy (Entra ID > Authentication methods > Policies), modifiable par un Authentication Policy Administrator au minimum. Elle active les méthodes pour tous les utilisateurs ou des groupes."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods-manage
+  - id: legacy-policies-any-enabled
+    kind: trap
+    front:
+      en: A method is disabled in the Authentication methods policy, yet a user still uses it. Why?
+      fr: Une méthode est désactivée dans l'Authentication methods policy, mais un utilisateur l'emploie encore. Pourquoi ?
+    back:
+      en: "A user enabled for a method in any policy (Authentication methods, legacy MFA, legacy SSPR) can register and use it. To block a method it must be disabled in all of them. Legacy policies can no longer manage methods since September 30, 2025, but are respected until migration is complete."
+      fr: "Un utilisateur activé pour une méthode dans n'importe quelle stratégie (Authentication methods, MFA héritée, SSPR héritée) peut l'enregistrer et l'utiliser. Pour l'interdire, il faut la désactiver partout. Les stratégies héritées ne gèrent plus les méthodes depuis le 30 septembre 2025, mais restent respectées jusqu'à la migration complète."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods-manage
+  - id: migration-states
+    kind: fact
+    front:
+      en: What are the three migration states of the Authentication methods policy?
+      fr: Quels sont les trois états de migration de l'Authentication methods policy ?
+    back:
+      en: "Pre-migration (used only for authentication, legacy settings respected), Migration in Progress (authentication and SSPR, legacy respected), Migration Complete (only the Authentication methods policy, legacy ignored)."
+      fr: "Pre-migration (authentification seulement, réglages hérités respectés), Migration in Progress (authentification et SSPR, réglages hérités respectés), Migration Complete (seule l'Authentication methods policy compte, réglages hérités ignorés)."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods-manage
+  - id: phishing-resistant-methods
+    kind: fact
+    front:
+      en: Which Microsoft Entra methods are phishing-resistant?
+      fr: Quelles méthodes Microsoft Entra sont phishing-resistant ?
+    back:
+      en: "Windows Hello for Business, Platform Credential for macOS, synced passkeys (FIDO2), FIDO2 security keys, passkeys in Microsoft Authenticator, and certificate-based authentication (CBA). SMS, email OTP and authenticator apps stay prone to remote phishing."
+      fr: "Windows Hello for Business, Platform Credential for macOS, passkeys synchronisées (FIDO2), clés de sécurité FIDO2, passkeys dans Microsoft Authenticator et certificate-based authentication (CBA). SMS, code par courriel et applications d'authentification restent exposés au phishing à distance."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/overview-authentication
+  - id: device-bound-vs-synced
+    kind: comparison
+    front:
+      en: Device-bound vs synced passkeys?
+      fr: Passkeys device-bound ou synchronisées ?
+    back:
+      en: "Device-bound - the private key stays on one device (FIDO2 security key, Microsoft Authenticator). Synced - an encrypted key synced by a cloud provider (Apple iCloud Keychain, Google Password Manager), no attestation support. Enforcing attestation allows only device-bound passkeys."
+      fr: "Device-bound : la clé privée reste sur un appareil (clé FIDO2, Microsoft Authenticator). Synced : clé chiffrée synchronisée par un fournisseur cloud (Apple iCloud Keychain, Google Password Manager), sans attestation. Imposer l'attestation n'autorise que les passkeys device-bound."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passwordless
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-passkeys-fido2
+  - id: passkey-license
+    kind: fact
+    front:
+      en: Which license do passkeys (FIDO2) require in Microsoft Entra ID?
+      fr: Quelle licence exigent les passkeys (FIDO2) dans Microsoft Entra ID ?
+    back:
+      en: "None beyond the tenant - they are available in all editions, including Microsoft Entra ID Free."
+      fr: "Aucune licence supplémentaire : elles sont disponibles dans toutes les éditions, Microsoft Entra ID Free comprise."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-passkeys-fido2
+  - id: passkey-profiles
+    kind: fact
+    front:
+      en: What can a passkey profile control, and how many can exist?
+      fr: Que règle un passkey profile, et combien peut-on en avoir ?
+    back:
+      en: "Enforce attestation, passkey types (device-bound, synced) and AAGUID allow/block lists, per target group. Up to three profiles including the Default one; opting in to profiles cannot be undone."
+      fr: "Enforce attestation, types de passkey (device-bound, synced) et listes AAGUID autorisées/bloquées, par groupe ciblé. Trois profils au maximum, Default compris ; l'activation des profils est irréversible."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-passkeys-fido2
+  - id: passkey-registration-mfa
+    kind: fact
+    front:
+      en: What must a user have done before registering a passkey (FIDO2)?
+      fr: Que doit avoir fait un utilisateur avant d'enregistrer une passkey (FIDO2) ?
+    back:
+      en: "Completed multifactor authentication within the past five minutes."
+      fr: "Avoir effectué une authentification multifacteur au cours des cinq dernières minutes."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-passkeys-fido2
+  - id: authenticator-passwordless
+    kind: definition
+    front:
+      en: How does passwordless phone sign-in with Microsoft Authenticator work?
+      fr: Comment fonctionne la connexion par téléphone (passwordless) avec Microsoft Authenticator ?
+    back:
+      en: "No password is entered - the sign-in screen shows a number; the user enters it in Authenticator, selects Approve, then gives a PIN or biometric. It uses a key tied to the device, with technology similar to Windows Hello for Business."
+      fr: "Aucun mot de passe saisi : l'écran de connexion affiche un nombre ; l'utilisateur le saisit dans Authenticator, sélectionne Approve, puis fournit un PIN ou une biométrie. Elle repose sur une clé liée à l'appareil, avec une technologie voisine de Windows Hello for Business."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-passwordless-phone
+  - id: authenticator-any-mode
+    kind: fact
+    front:
+      en: What does Any mode mean for Microsoft Authenticator in the Authentication methods policy?
+      fr: Que signifie le mode Any pour Microsoft Authenticator dans l'Authentication methods policy ?
+    back:
+      en: "Group members can sign in with either a push notification or passwordless phone sign-in; it is the default. Combined registration works only if the mode is Any or Push."
+      fr: "Les membres du groupe peuvent se connecter avec une notification push ou la connexion par téléphone passwordless ; c'est le mode par défaut. L'enregistrement combiné n'est possible que si le mode est Any ou Push."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-passwordless-phone
+  - id: tap-definition
+    kind: definition
+    front:
+      en: What is a Temporary Access Pass and what is it for?
+      fr: Qu'est-ce qu'un Temporary Access Pass et à quoi sert-il ?
+    back:
+      en: "A time-limited passcode, single-use or multi-use, that lets a user sign in to register other passwordless methods (or recover after losing a strong method). It does not replace the password."
+      fr: "Code temporaire, à usage unique ou multiple, qui permet à un utilisateur de se connecter pour enregistrer d'autres méthodes passwordless (ou récupérer l'accès après la perte d'une méthode forte). Il ne remplace pas le mot de passe."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-temporary-access-pass
+  - id: tap-defaults
+    kind: fact
+    front:
+      en: What are the default settings of the Temporary Access Pass policy?
+      fr: Quels sont les réglages par défaut de la politique Temporary Access Pass ?
+    back:
+      en: "Minimum lifetime 1 hour, maximum 8 hours, default lifetime 1 hour (allowed 10 to 43,200 minutes); One-time use False; length 8 characters (8 to 48)."
+      fr: "Durée minimale 1 heure, maximale 8 heures, durée par défaut 1 heure (plage autorisée de 10 à 43 200 minutes) ; One-time use False ; longueur 8 caractères (8 à 48)."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-temporary-access-pass
+  - id: tap-limits
+    kind: trap
+    front:
+      en: "TAP traps: who can get one, and what does it not work with?"
+      fr: "Pièges du TAP : qui peut en recevoir un, et avec quoi ne fonctionne-t-il pas ?"
+    back:
+      en: "Not for external guests (internal guests only); an admin cannot create one for themselves; it cannot be used with the NPS extension or the AD FS adapter. A one-time TAP requires finishing the passwordless registration within 10 minutes. Only users included in the TAP policy can sign in with it."
+      fr: "Pas pour les invités externes (invités internes seulement) ; un administrateur ne peut pas s'en créer un ; incompatible avec l'extension NPS et l'adaptateur AD FS. Un TAP à usage unique impose de terminer l'enregistrement passwordless en 10 minutes. Seuls les utilisateurs inclus dans la politique TAP peuvent s'en servir."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-temporary-access-pass
+  - id: built-in-strengths
+    kind: fact
+    front:
+      en: Which built-in authentication strengths exist, and what license do they need?
+      fr: Quelles authentication strengths intégrées existent, et quelle licence exigent-elles ?
+    back:
+      en: "Multifactor authentication strength, Passwordless MFA strength and Phishing-resistant MFA strength; they cannot be modified and need at least Microsoft Entra ID P1 (Conditional Access). Custom strengths are also possible."
+      fr: "Multifactor authentication strength, Passwordless MFA strength et Phishing-resistant MFA strength ; elles ne sont pas modifiables et exigent au moins Microsoft Entra ID P1 (Conditional Access). Des strengths personnalisées sont aussi possibles."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths
+  - id: strength-vs-passwordless
+    kind: trap
+    front:
+      en: Is Passwordless MFA strength the same as Phishing-resistant MFA strength?
+      fr: Passwordless MFA strength est-elle équivalente à Phishing-resistant MFA strength ?
+    back:
+      en: "No. Passwordless MFA strength also accepts Microsoft Authenticator phone sign-in, which Phishing-resistant MFA strength excludes (it allows Windows Hello for Business or platform credential, FIDO2 security key, multifactor CBA)."
+      fr: "Non. Passwordless MFA strength accepte aussi la connexion par téléphone Microsoft Authenticator, que Phishing-resistant MFA strength exclut (elle autorise Windows Hello for Business ou platform credential, clé FIDO2, CBA multifacteur)."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths
+  - id: strength-mfa-grant-control
+    kind: trap
+    front:
+      en: Can Require multifactor authentication and Require authentication strength be used in one Conditional Access policy?
+      fr: Peut-on utiliser Require multifactor authentication et Require authentication strength dans une même stratégie Conditional Access ?
+    back:
+      en: "No. The built-in Multifactor authentication strength is equivalent to Require multifactor authentication. An authentication strength also does not restrict the initial authentication; it is evaluated after it."
+      fr: "Non. La Multifactor authentication strength intégrée équivaut à Require multifactor authentication. Une authentication strength ne restreint pas non plus l'authentification initiale : elle est évaluée après."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths
+  - id: security-defaults-content
+    kind: fact
+    front:
+      en: What do security defaults enforce, and what do they cost?
+      fr: Qu'imposent les security defaults, et que coûtent-elles ?
+    back:
+      en: "No license. MFA registration for all users, MFA for administrators, MFA when necessary, legacy authentication blocked, device code flow blocked, and MFA for Azure Resource Manager access (Azure portal, CLI, PowerShell). Registration uses Microsoft Authenticator notifications."
+      fr: "Aucune licence. Enregistrement MFA de tous les utilisateurs, MFA pour les administrateurs, MFA quand nécessaire, authentification héritée et device code flow bloqués, MFA pour l'accès à Azure Resource Manager (portail Azure, CLI, PowerShell). Enregistrement via les notifications Microsoft Authenticator."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults
+  - id: security-defaults-vs-ca
+    kind: comparison
+    front:
+      en: Security defaults vs Conditional Access?
+      fr: Security defaults ou Conditional Access ?
+    back:
+      en: "Security defaults - no license, no customization (on or off). Conditional Access - at least Microsoft Entra ID P1, fully customizable. Security defaults must be disabled before Conditional Access policies replace them."
+      fr: "Security defaults : aucune licence, aucune personnalisation (activées ou non). Conditional Access : au moins Microsoft Entra ID P1, entièrement personnalisable. Il faut désactiver les security defaults avant que des stratégies Conditional Access les remplacent."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults

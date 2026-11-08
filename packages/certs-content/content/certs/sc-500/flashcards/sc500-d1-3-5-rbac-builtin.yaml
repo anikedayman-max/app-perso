@@ -1,0 +1,102 @@
+lessonId: sc500-d1-3-5-rbac-builtin
+cards:
+  - id: owner-vs-contributor
+    kind: comparison
+    front:
+      fr: "Owner vs Contributor : quelle est la différence clé ?"
+      en: "Owner vs Contributor: what is the key difference?"
+    back:
+      fr: "Owner peut assigner des rôles (Microsoft.Authorization/roleAssignments/write). Contributor a NotActions incluant Microsoft.Authorization/*/Write, l'interdisant."
+      en: "Owner can assign roles (Microsoft.Authorization/roleAssignments/write). Contributor has NotActions including Microsoft.Authorization/*/Write, forbidding it."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles
+  - id: three-role-assigners
+    kind: fact
+    front:
+      fr: "Quels sont les trois rôles qui peuvent assigner des rôles RBAC ?"
+      en: "What are the three roles that can assign RBAC roles?"
+    back:
+      fr: "Owner, User Access Administrator (Microsoft.Authorization/*), et Role Based Access Control Administrator (roleAssignments/* seulement)."
+      en: "Owner, User Access Administrator (Microsoft.Authorization/*), and Role Based Access Control Administrator (roleAssignments/* only)."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/privileged
+  - id: actions-vs-dataactions
+    kind: definition
+    front:
+      fr: "Différence entre Actions et DataActions dans une définition de rôle ?"
+      en: "Difference between Actions and DataActions in a role definition?"
+    back:
+      fr: "Actions = control plane (gérer les ressources, créer/modifier/supprimer). DataActions = data plane (accéder aux données DANS les ressources, lire/écrire des blobs)."
+      en: "Actions = control plane (manage resources, create/modify/delete). DataActions = data plane (access data WITHIN resources, read/write blobs)."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+  - id: owner-blob-access
+    kind: trap
+    front:
+      fr: "Owner peut-il lire directement un blob sans étapes supplémentaires ?"
+      en: "Can Owner directly read a blob without additional steps?"
+    back:
+      fr: "Non. Owner a Actions=['*'] mais pas DataActions pour les blobs. Il doit récupérer les access keys d'abord, ou recevoir un rôle spécialisé (Storage Blob Data Reader)."
+      en: "No. Owner has Actions=['*'] but no DataActions for blobs. Must retrieve access keys first, or be assigned a specialized role (Storage Blob Data Reader)."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+  - id: scope-inheritance
+    kind: fact
+    front:
+      fr: "Comment l'héritage des portées fonctionne dans RBAC ?"
+      en: "How does scope inheritance work in RBAC?"
+    back:
+      fr: "Top-down uniquement : Management Group → Subscription → Resource Group → Resource. Une assignation au Management Group s'applique à tous les abonnements en dessous, mais ne remonte jamais vers un Management Group parent."
+      en: "Top-down only: Management Group → Subscription → Resource Group → Resource. Assignment at Management Group applies to all subscriptions below, but never flows up to a parent Management Group."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+  - id: security-admin-limitation
+    kind: trap
+    front:
+      fr: "Security Admin peut-il supprimer les attributions de rôles ?"
+      en: "Can Security Admin delete role assignments?"
+    back:
+      fr: "Non. Security Admin peut créer les assignations de POLITIQUES (policyAssignments) mais ne peut pas supprimer les RÔLES. Seuls Owner, User Access Administrator et RBAC Administrator le peuvent."
+      en: "No. Security Admin can create POLICY assignments (policyAssignments) but cannot delete ROLES. Only Owner, User Access Administrator, and RBAC Administrator can."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/security
+  - id: reader-access-keys
+    kind: trap
+    front:
+      fr: "Reader peut-il voir les access keys d'un compte de stockage ?"
+      en: "Can Reader view the access keys of a storage account?"
+    back:
+      fr: "Non. Reader a */read mais l'action 'listKeys' est exclue par design de sécurité. Seuls Contributor ou Owner peuvent voir les clés."
+      en: "No. Reader has */read but the 'listKeys' action is excluded for security reasons. Only Contributor or Owner can view keys."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles
+  - id: user-access-admin-vs-rbac-admin
+    kind: comparison
+    front:
+      fr: "User Access Administrator vs Role Based Access Control Administrator ?"
+      en: "User Access Administrator vs Role Based Access Control Administrator?"
+    back:
+      fr: "UAA a Microsoft.Authorization/* complet (peut gérer les rôles, deny assignments, politiques). RBAC Admin a roleAssignments/* seulement (peut créer/supprimer les assignations RBAC, pas les politiques)."
+      en: "UAA has full Microsoft.Authorization/* (can manage roles, deny assignments, policies). RBAC Admin has roleAssignments/* only (can create/delete RBAC assignments, not policies)."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/privileged
+  - id: assignable-scopes
+    kind: fact
+    front:
+      fr: "Qu'est-ce que AssignableScopes dans une définition de rôle ?"
+      en: "What is AssignableScopes in a role definition?"
+    back:
+      fr: "Limite où un rôle peut être assigné. Les rôles intégrés ont AssignableScopes='/' (tous les scopes). Les rôles personnalisés peuvent être limités à une subscription spécifique."
+      en: "Restricts where a role can be assigned. Built-in roles have AssignableScopes='/' (all scopes). Custom roles can be limited to a specific subscription."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+  - id: contributor-notactions
+    kind: fact
+    front:
+      fr: "Pourquoi Contributor ne peut pas assigner de rôles ?"
+      en: "Why can't Contributor assign roles?"
+    back:
+      fr: "Contributor a Actions=['*'] mais NotActions inclut Microsoft.Authorization/*/Write et Microsoft.Authorization/*/Delete, explicitement exclues."
+      en: "Contributor has Actions=['*'] but NotActions includes Microsoft.Authorization/*/Write and Microsoft.Authorization/*/Delete, explicitly excluded."
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions

@@ -1,0 +1,465 @@
+id: sc500-d1-d1-3-6-custom-roles
+certId: sc-500
+kind: skill
+skillIds: [D1.3.6]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-managed-identities]
+title:
+  fr: "Custom roles (rôles personnalisés) : définition JSON, Actions/DataActions, wildcards, assignation, least privilege"
+  en: "Custom roles: JSON definition, Actions/DataActions, wildcards, assignment, least privilege"
+tldr:
+  fr:
+    - "Un custom role est un bundle d'actions (plan de contrôle) et de data actions (plan de données) défini en JSON, réutilisable sur plusieurs abonnements du même tenant, limité à 5000 par tenant."
+    - "Actions, NotActions, DataActions et NotDataActions forment la permission : Actions - NotActions = permissions effectives du plan de contrôle ; wildcards (*)  englobent les permissions futures, d'où le risque."
+    - "AssignableScopes verrouille les étendues de création et d'assignation du rôle : un custom role ne peut être assigné que dans ses AssignableScopes, jamais au-delà, ni à racine (/) pour les custom roles."
+    - "Least privilege et separation of duties : lister les actions exactes nécessaires, éviter les wildcards génériques (*/write, Microsoft.Authorization/*), revérifier Data vs Management plane, auditer les assignations."
+    - "Pièges : wildcards qui englobent des permissions futures non prévues, confusion entre control plane (Actions) et data plane (DataActions), AssignableScopes trop larges, roles overprivileged dus à une copie de built-in sans élagage."
+  en:
+    - "A custom role is a reusable bundle of actions (control plane) and data actions (data plane) defined in JSON, reusable across subscriptions of the same tenant, limited to 5000 per tenant."
+    - "Actions, NotActions, DataActions and NotDataActions form the permission: Actions - NotActions = effective control plane permissions; wildcards (*) include future permissions, hence the risk."
+    - "AssignableScopes locks the scopes where the role can be created and assigned: a custom role can only be assigned within its AssignableScopes, never beyond, and never to root (/) for custom roles."
+    - "Least privilege and separation of duties: list the exact actions needed, avoid broad wildcards (*/write, Microsoft.Authorization/*), re-verify Data vs Management plane, audit assignments."
+    - "Pitfalls: wildcards that capture unintended future permissions, confusion between control plane (Actions) and data plane (DataActions), overly broad AssignableScopes, overprivileged roles from copying built-in roles without trimming."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: "Du design du rôle à l'assignation : définir les permissions, fixer les étendues, créer le custom role, l'assigner à une identité, auditer l'usage."
+    en: "From role design to assignment: define permissions, set scopes, create the custom role, assign it to an identity, audit usage."
+  recall: true
+  nodes:
+    - id: design
+      label: { fr: "1. Designer le rôle", en: "1. Design the role" }
+      shape: box
+      detail:
+        fr: "Identifier les actions (control plane : créer, lire, supprimer des ressources) et data actions (données : lire/écrire blobs, messages) exactes. Consulter les built-in roles comme référence, mais lister au-lieu de copier-coller."
+        en: "Identify exact actions (control plane: create, read, delete resources) and data actions (data: read/write blobs, messages). Review built-in roles as reference, but list rather than copy-paste."
+    - id: scope
+      label: { fr: "2. Fixer AssignableScopes", en: "2. Set AssignableScopes" }
+      shape: box
+      detail:
+        fr: "Définir les subscriptions ou groupes de ressources où le rôle sera disponible. Le rôle ne peut être assigné qu'dans ces étendues, jamais au-delà. Exemple : /subscriptions/{id1}, /subscriptions/{id2}/resourceGroups/prod."
+        en: "Define subscriptions or resource groups where the role is available. The role can only be assigned within these scopes, never beyond. E.g. /subscriptions/{id1}, /subscriptions/{id2}/resourceGroups/prod."
+    - id: create
+      label: { fr: "3. Créer le custom role", en: "3. Create the custom role" }
+      shape: box
+      detail:
+        fr: "Via Azure CLI (az role definition create --role-definition role.json), PowerShell (New-AzRoleDefinition), portail ou API REST. Le rôle reçoit un ID unique (GUID) immuable et un Name affichable."
+        en: "Via Azure CLI (az role definition create --role-definition role.json), PowerShell (New-AzRoleDefinition), portal or REST API. The role receives a unique immutable ID (GUID) and a display Name."
+    - id: assign
+      label: { fr: "4. Assigner l'identité", en: "4. Assign to identity" }
+      shape: box
+      detail:
+        fr: "Assigner le custom role à un utilisateur, groupe, service principal ou managed identity. L'assignation est elle-même une ressource (role assignment) ; elle cible une identité, une étendue et un rôle."
+        en: "Assign the custom role to a user, group, service principal or managed identity. The assignment is itself a resource (role assignment); it targets an identity, scope and role."
+    - id: audit
+      label: { fr: "5. Auditer", en: "5. Audit" }
+      shape: box
+      detail:
+        fr: "Examiner régulièrement les role assignments (qui a quoi, où), les logs Activity (qui a fait quoi et quand), et supprimer les rôles et assignations inutilisées. Microsoft Entra PIM offre access reviews."
+        en: "Regularly review role assignments (who has what, where), Activity logs (who did what and when), and remove unused roles and assignments. Microsoft Entra PIM offers access reviews."
+  edges:
+    - { from: design, to: scope }
+    - { from: scope, to: create }
+    - { from: create, to: assign }
+    - { from: assign, to: audit }
+    - { from: audit, to: design, label: { fr: "itération", en: "iteration" } }
+  recap:
+    - title:
+        fr: Définir
+        en: Define
+      nodeIds:
+        - design
+        - scope
+    - title:
+        fr: Créer et attribuer
+        en: Create and assign
+      nodeIds:
+        - create
+        - assign
+    - title:
+        fr: Auditer
+        en: Audit
+      nodeIds:
+        - audit
+concepts:
+  - fr: >-
+      Un custom role est une collection de permissions (Actions, NotActions, DataActions, NotDataActions) réutilisable,
+      définie en JSON, disponible pour assignation à travers plusieurs abonnements du même tenant et identifiée
+      par un GUID immuable et un display name. Chaque tenant est limité à 5000 custom roles (2000 pour 21Vianet).
+      Contrairement aux built-in roles qui couvrent des schémas prédéfinis, un custom role cible un scénario
+      précis d'une organisation. Le Name doit être unique au niveau du tenant, peut faire jusqu'à 512 caractères,
+      et inclure des espaces et caractères spéciaux. La modification du Name ne change pas le GUID.
+    en: >-
+      A custom role is a reusable collection of permissions (Actions, NotActions, DataActions, NotDataActions)
+      defined in JSON, available for assignment across subscriptions of the same tenant and identified by an immutable
+      GUID and display name. Each tenant is limited to 5000 custom roles (2000 for 21Vianet). Unlike built-in roles
+      that cover predefined schemas, a custom role targets an organization's specific scenario. The Name must be unique
+      at the tenant level, can be up to 512 characters, and include spaces and special characters. Changing the Name
+      does not change the GUID.
+  - fr: >-
+      Les Actions expriment les permissions du plan de contrôle (create, read, update, delete, start, restart, etc.),
+      format {Company}.{ProviderName}/{resourceType}/{action}, exemple Microsoft.Compute/virtualMachines/start/action.
+      NotActions soustrait des Actions : Actions - NotActions = permissions effectives. Les wildcards (*) englobent
+      toutes les opérations correspondant : Microsoft.Compute/* inclut toutes les actions du provider Compute, y compris
+      les futures (danger : vous accordez plus que prévu). Microsoft déconseille les wildcards génériques (*/write,
+      Microsoft.Authorization/*) ; lister les actions explicites est plus sûr. Un seul wildcard est permis par action.
+    en: >-
+      Actions express control plane permissions (create, read, update, delete, start, restart, etc.), format
+      {Company}.{ProviderName}/{resourceType}/{action}, e.g. Microsoft.Compute/virtualMachines/start/action.
+      NotActions subtracts from Actions: Actions - NotActions = effective permissions. Wildcards (*) match all
+      operations: Microsoft.Compute/* includes all Compute provider actions, including future ones (danger: you grant
+      more than intended). Microsoft discourages broad wildcards (*/write, Microsoft.Authorization/*); listing explicit
+      actions is safer. Only one wildcard is allowed per action.
+  - fr: >-
+      Les DataActions autorisent les opérations du plan de données (lecture/écriture de blobs, lecture de messages,
+      etc.), format similaire (Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read). NotDataActions
+      fonctionne comme NotActions. Un custom role avec DataActions ne peut pas être assigné au scope management group,
+      seulement subscription ou resource group. La séparation control plane / data plane est intentionnelle : avoir
+      Writer au plan de contrôle ne donne pas accès aux données par défaut. Seul un rôle de données (Storage Blob Data
+      Contributor) ou un rôle RBAC data plane peut lire les données.
+    en: >-
+      DataActions authorize data plane operations (read/write blobs, read messages, etc.), similar format
+      (Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read). NotDataActions works like NotActions.
+      A custom role with DataActions cannot be assigned at management group scope, only subscription or resource group.
+      The control plane / data plane separation is intentional: having Writer at the control plane doesn't give data
+      access by default. Only a data role (Storage Blob Data Contributor) or a data plane RBAC role can read data.
+  - fr: >-
+      AssignableScopes définit où le rôle est disponible pour assignation. Le rôle ne peut être assigné que dans ces
+      étendues, jamais au-delà : si AssignableScopes = ["/subscriptions/{id1}"], le rôle est assignable à ce subscription
+      et ses resource groups et ressources, mais pas à d'autres subscriptions. Impossible de définir la racine ("/")
+      pour un custom role (réservé aux built-in). Un maximum de 1 management group par custom role. Les best practices :
+      AssignableScopes = subscriptions ou resource groups selon le besoin, l'assignation elle-même peut être plus étroite
+      (une ressource ou un resource group précis). Cela réduit les modifications du rôle si les besoins changent.
+    en: >-
+      AssignableScopes defines where the role is available for assignment. The role can only be assigned within these
+      scopes, never beyond: if AssignableScopes = ["/subscriptions/{id1}"], the role is assignable in that subscription
+      and its resource groups and resources, but not in other subscriptions. Cannot set root ("/") for a custom role
+      (reserved for built-in). Maximum of 1 management group per custom role. Best practices: AssignableScopes =
+      subscriptions or resource groups as needed, the assignment itself can be narrower (specific resource or resource
+      group). This reduces role changes if needs shift.
+  - fr: >-
+      Least privilege et separation of duties : start par les built-in roles comme reference, identifier les permissions
+      exactes nécessaires (et pas plus), créer un custom role minimal, assigner avec scope serré, auditer régulièrement.
+      Wildcards globaux (Microsoft.*/write, */action) sont des red flags. La séparation des tâches exige que un administrateur
+      créant des rôles (Microsoft.Authorization/roleDefinitions/write) soit différent de celui qui les assigne ; un propriétaire
+      peut faire les deux, d'où le risque d'escalade. Pour les managed identities, appliquer les rôles directement plutôt que
+      via groupes Microsoft Entra (revendications, cache ~24h, pas de refresh forcé).
+    en: >-
+      Least privilege and separation of duties: start with built-in roles as reference, identify exact needed permissions
+      (and no more), create a minimal custom role, assign with narrow scope, audit regularly. Broad wildcards (Microsoft.*/write,
+      */action) are red flags. Duty separation requires the administrator creating roles (Microsoft.Authorization/roleDefinitions/write)
+      to be different from the one assigning them; an Owner can do both, hence the escalation risk. For managed identities, apply
+      roles directly rather than via Microsoft Entra groups (claims, cache ~24h, no forced refresh).
+keyPoints:
+  - id: kp-json-structure
+    fr: >-
+      Structure JSON minimale : Name (string, unique au tenant, ≤512 chars), Description (≤2048 chars), Permissions
+      (array à 1 élément) contenant Actions (string[]), NotActions (string[]), DataActions (string[]), NotDataActions
+      (string[]), AssignableScopes (string[], ≥1 élément, jamais racine pour custom). Exemple :
+      { "Name": "Storage Blob Auditor", "Description": "Peut lire les blobs pour audit.",
+      "Permissions": [ { "Actions": [ "Microsoft.Storage/storageAccounts/read", "Microsoft.Storage/storageAccounts/blobServices/read" ],
+      "DataActions": [ "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read" ] } ],
+      "AssignableScopes": [ "/subscriptions/{id1}" ] }
+    en: >-
+      Minimal JSON structure: Name (string, unique at tenant, ≤512 chars), Description (≤2048 chars), Permissions
+      (array with 1 element) containing Actions (string[]), NotActions (string[]), DataActions (string[]), NotDataActions
+      (string[]]), AssignableScopes (string[], ≥1 element, never root for custom). Example:
+      { "Name": "Storage Blob Auditor", "Description": "Can read blobs for audit.",
+      "Permissions": [ { "Actions": [ "Microsoft.Storage/storageAccounts/read", "Microsoft.Storage/storageAccounts/blobServices/read" ],
+      "DataActions": [ "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read" ] } ],
+      "AssignableScopes": [ "/subscriptions/{id1}" ] }
+    examWeight: high
+  - id: kp-actions-format
+    fr: >-
+      Format des actions : {Company}.{ProviderName}/{resourceType}/{action}. Wildcards (*) : Microsoft.Compute/* (tous les
+      Compute), Microsoft.Storage/storageAccounts/*/read (lecture de tous les types sous storageAccounts).
+      Restrictions : 1 wildcard max par string ; pas de wildcard dans AssignableScopes ; utiliser NotActions pour exclure.
+      Rechercher les actions via az provider operation show --namespace Microsoft.Compute ou le portail Azure.
+    en: >-
+      Action format: {Company}.{ProviderName}/{resourceType}/{action}. Wildcards (*): Microsoft.Compute/* (all Compute),
+      Microsoft.Storage/storageAccounts/*/read (read all types under storageAccounts). Restrictions: 1 wildcard max per string;
+      no wildcards in AssignableScopes; use NotActions to exclude. Search actions via az provider operation show --namespace
+      Microsoft.Compute or the Azure portal.
+    examWeight: high
+  - id: kp-control-vs-data-plane
+    fr: >-
+      Actions = plan de contrôle (gestion des ressources). DataActions = plan de données (accès au contenu).
+      Séparation intentionnelle : un rôle Contributor (*/write) donne un accès de gestion mais non automatique aux données.
+      Un utilisateur avec Contributor sur un Storage account peut créer des blobs mais ne peut pas les lire sans un rôle
+      de données (Storage Blob Data Reader/Contributor). Microsoft.Authorization/* (gestion des rôles) ne se mélange pas
+      avec les données. Pour les Key Vaults : Key Vault Contributor (control) vs Key Vault Secrets User (data). Pour SQL :
+      SQL Server Contributor (control) vs rôle de base (data).
+    en: >-
+      Actions = control plane (resource management). DataActions = data plane (data access). Intentional separation:
+      a Contributor role (*/write) gives management access but not automatic data access. A user with Contributor on a Storage
+      account can create blobs but cannot read them without a data role (Storage Blob Data Reader/Contributor).
+      Microsoft.Authorization/* (role management) doesn't mix with data. For Key Vaults: Key Vault Contributor (control) vs
+      Key Vault Secrets User (data). For SQL: SQL Server Contributor (control) vs database role (data).
+    examWeight: high
+  - id: kp-assignable-scopes-limit
+    fr: >-
+      AssignableScopes verrouille où le rôle peut être assigné. Un rôle créé avec AssignableScopes =
+      ["/subscriptions/{sub1}"] ne peut être assigné que dans sub1, ses RGs et ressources, jamais dans sub2.
+      Custom roles : max 1 management group, ≥1 subscription/RG. Built-in : racine ("/") uniquement.
+      Une assignation peut être plus étroite (ex : un rôle avec AssignableScopes = ["/subscriptions/{sub1}"]
+      peut être assigné à un RG spécifique de sub1, mais pas à sub2). Pas de wildcard dans AssignableScopes.
+    en: >-
+      AssignableScopes locks where the role can be assigned. A role created with AssignableScopes =
+      ["/subscriptions/{sub1}"] can only be assigned in sub1, its RGs and resources, never in sub2.
+      Custom roles: max 1 management group, ≥1 subscription/RG. Built-in: root ("/") only.
+      An assignment can be narrower (e.g. a role with AssignableScopes = ["/subscriptions/{sub1}"]
+      can be assigned to a specific RG in sub1, but not sub2). No wildcards in AssignableScopes.
+    examWeight: high
+  - id: kp-wildcard-risks
+    fr: >-
+      Wildcards (*) : pratiques mais dangereux. Microsoft.Compute/* englobe toutes les actions Compute présentes ET futures
+      (quand Azure ajoute Microsoft.Compute/newThing/action, votre rôle l'inclut). Mêmes risques : Microsoft.Authorization/*
+      (trop pour les rôles), */read (tous les reads, y compris Data plane si supporté). Mieux : lister les actions explicites.
+      Si wildcard utilisé, documenter et revoir annuellement. Pour les audits/compliance, un rôle générique devient imprévisible
+      avec le temps.
+    en: >-
+      Wildcards (*): convenient but risky. Microsoft.Compute/* includes all Compute actions present AND future (when Azure adds
+      Microsoft.Compute/newThing/action, your role includes it). Similar risks: Microsoft.Authorization/* (too much for roles),
+      */read (all reads, including Data plane if supported). Better: list explicit actions. If wildcard used, document and review
+      yearly. For audits/compliance, a generic role becomes unpredictable over time.
+    examWeight: high
+  - id: kp-create-update-delete
+    fr: >-
+      Créer un custom role : action Microsoft.Authorization/roleDefinitions/write sur tous les AssignableScopes.
+      Inclus dans Owner et User Access Administrator. Modifier (update) : même action. Supprimer : même action.
+      Avant suppression, lister et retirer toutes les role assignments qui l'utilisent (sinon erreur
+      "RoleDefinitionHasAssignments"). Voir le rôle : Microsoft.Authorization/roleDefinitions/read.
+      Immuabilité du GUID : renommer le rôle ne change pas l'ID ; scripts utilisant l'ID continuent de fonctionner.
+    en: >-
+      Create a custom role: action Microsoft.Authorization/roleDefinitions/write on all AssignableScopes.
+      Included in Owner and User Access Administrator. Update: same action. Delete: same action.
+      Before deletion, list and remove all role assignments using it (else error "RoleDefinitionHasAssignments").
+      View the role: Microsoft.Authorization/roleDefinitions/read. GUID immutability: renaming the role doesn't
+      change the ID; scripts using the ID keep working.
+    examWeight: medium
+  - id: kp-one-permission-object
+    fr: >-
+      API Azure RBAC : un custom role ne peut contenir qu'UN seul objet dans le tableau Permissions (même si le modèle
+      en supporte plusieurs). Implication : toutes les Actions, NotActions, DataActions, NotDataActions du rôle sont
+      dans ce seul objet. Contournement : créer plusieurs custom roles si les stratégies de permission sont radicalement
+      différentes.
+    en: >-
+      Azure RBAC API: a custom role can contain only ONE object in the Permissions array (even if the model supports
+      multiple). Implication: all Actions, NotActions, DataActions, NotDataActions of the role are in that single object.
+      Workaround: create multiple custom roles if permission policies are radically different.
+    examWeight: low
+  - id: kp-tenant-limit
+    fr: >-
+      Limite stricte : 5000 custom roles par tenant (2000 pour 21Vianet). Limites additionnelles : max 2000
+      role assignments par scope. Dépassement : les appels échouent. Stratégie : consolider les rôles similaires,
+      supprimer les unused, auditer régulièrement avec Get-AzRoleDefinition | Where IsCustom. Monitoring :
+      pnpm content:drift rapporte les rôles orphelins.
+    en: >-
+      Hard limit: 5000 custom roles per tenant (2000 for 21Vianet). Additional limits: max 2000 role assignments per scope.
+      Exceeded: calls fail. Strategy: consolidate similar roles, remove unused, audit regularly with
+      Get-AzRoleDefinition | Where IsCustom. Monitoring: report orphaned roles.
+    examWeight: medium
+  - id: kp-least-privilege-workflow
+    fr: >-
+      Workflow : 1) Documenter les tâches de l'utilisateur. 2) Consulter les built-in roles (Owner, Contributor, Reader,
+      Operator roles spécialisés). 3) Si aucun ne convient, lister les actions exactes nécessaires (pas de copie-colle).
+      4) Créer un custom role avec ces actions + NotActions pour exclure les risques. 5) Tester l'assignation dans un RG de test.
+      6) Auditer les logs (Activity, Key Vault logs, etc.). 7) Revoir annuellement. Erreurs fréquentes : copier Contributor
+      entièrement et retirer quelques actions (reste trop) ; assigner au subscription scope au-lieu du RG.
+    en: >-
+      Workflow: 1) Document user tasks. 2) Review built-in roles (Owner, Contributor, Reader, specialized Operator roles).
+      3) If none fit, list exact needed actions (no copy-paste). 4) Create a custom role with those actions + NotActions
+      to exclude risks. 5) Test the assignment in a test RG. 6) Audit logs (Activity, Key Vault logs, etc.). 7) Review
+      annually. Common mistakes: copy Contributor entirely and remove a few actions (still too much); assign at subscription
+      scope instead of RG.
+    examWeight: high
+  - id: kp-overprivileged-detection
+    fr: >-
+      Détection des rôles overprivileged : 1) Wildcards génériques (*/*, Microsoft.Authorization/*). 2) Actions qui ne
+      servent pas la tâche (Microsoft.Network/* pour un app developer). 3) DataActions sans restriction (*/*, toutes les data
+      actions). 4) NotActions mal utilisé (exclusion insuffisante de risques). 5) Assigné au subscription scope quand RG suffit.
+      Audit : Microsoft Entra PIM access reviews, Activity logs (filtrer par principal et action), Azure Policy (deny custom roles
+      trop larges via conditions). Remédiation : réviser le rôle, réduire les actions, réassigner à scope plus étroit.
+    en: >-
+      Overprivileged role detection: 1) Broad wildcards (*/*, Microsoft.Authorization/*). 2) Actions not serving the task
+      (Microsoft.Network/* for an app developer). 3) Unrestricted DataActions (*/*, all data actions). 4) Misused NotActions
+      (insufficient risk exclusion). 5) Assigned at subscription scope when RG suffices. Audit: Microsoft Entra PIM access
+      reviews, Activity logs (filter by principal and action), Azure Policy (deny overly broad custom roles via conditions).
+      Remediation: review the role, reduce actions, reassign to narrower scope.
+    examWeight: medium
+comparison:
+  title:
+    fr: "Custom roles vs Built-in roles"
+    en: "Custom roles vs Built-in roles"
+  columns:
+    - "Built-in"
+    - "Custom"
+  rows:
+    - label: { fr: "Étendue d'utilisation", en: "Scope of use" }
+      cells:
+        - {
+            fr: "Générique (Contributor, Reader, Owner, spécialisés par service)",
+            en: "Generic (Contributor, Reader, Owner, service-specific)",
+          }
+        - {
+            fr: "Spécifique à un besoin organisationnel précis",
+            en: "Specific to a precise organizational need",
+          }
+    - label: { fr: "Permissions", en: "Permissions" }
+      cells:
+        - {
+            fr: "Définis par Microsoft, large couverture, changent avec les mises à jour Azure",
+            en: "Defined by Microsoft, broad coverage, change with Azure updates",
+          }
+        - {
+            fr: "Définis par l'organisation, minimal + explicite (least privilege)",
+            en: "Defined by org, minimal + explicit (least privilege)",
+          }
+    - label: { fr: "Wildcards", en: "Wildcards" }
+      cells:
+        - {
+            fr: "Souvent (*, Microsoft.Compute/*, etc.)",
+            en: "Often (*, Microsoft.Compute/*, etc.)",
+          }
+        - { fr: "À éviter (Microsoft déconseille)", en: "Avoid (Microsoft discourages)" }
+    - label: { fr: "AssignableScopes", en: "AssignableScopes" }
+      cells:
+        - { fr: "Racine (/) : disponible partout", en: "Root (/): available everywhere" }
+        - {
+            fr: "Subscriptions, RGs, max 1 management group",
+            en: "Subscriptions, RGs, max 1 management group",
+          }
+    - label: { fr: "Limite par tenant", en: "Per-tenant limit" }
+      cells:
+        - { fr: "Pas de limite (predfined Microsoft)", en: "No limit (Microsoft predefined)" }
+        - { fr: "5000 (2000 pour 21Vianet)", en: "5000 (2000 for 21Vianet)" }
+    - label: { fr: "Mise à jour", en: "Update" }
+      cells:
+        - {
+            fr: "Automatique (Azure ajoute actions futures)",
+            en: "Automatic (Azure adds future actions)",
+          }
+        - { fr: "Manuel (créer une nouvelle version)", en: "Manual (create a new version)" }
+    - label: { fr: "Audit & maintenance", en: "Audit & maintenance" }
+      cells:
+        - { fr: "Faible entretien ; Microsoft gère", en: "Low maintenance; Microsoft manages" }
+        - {
+            fr: "Entretien actif : revoir, documenter, retirer les unused",
+            en: "Active maintenance: review, document, remove unused",
+          }
+    - label: { fr: "Piège principal", en: "Main pitfall" }
+      cells:
+        - { fr: "Trop large pour le besoin spécifique", en: "Too broad for the specific need" }
+        - {
+            fr: "Oublier la data plane, wildcards génériques, AssignableScopes trop larges",
+            en: "Forget data plane, broad wildcards, overly broad AssignableScopes",
+          }
+decisionRules:
+  - fr: "Si un built-in role couvre exactement le besoin → l'utiliser (maintenance par Microsoft, moins d'erreurs)."
+    en: "If a built-in role covers the need exactly → use it (Microsoft maintains, fewer mistakes)."
+  - fr: "Si le built-in role couvre 80% et il faut exclure 20% → vérifier si NotActions suffit, sinon créer custom."
+    en: "If a built-in role covers 80% and you need to exclude 20% → check if NotActions suffices, else create custom."
+  - fr: "Si aucun built-in ne convient → créer custom avec actions explicites, pas de wildcard générique."
+    en: "If no built-in fits → create custom with explicit actions, no broad wildcard."
+  - fr: "Wildcard utilisé (Microsoft.Compute/*) → documenter pourquoi, prévoir une reiew annuelle."
+    en: "Wildcard used (Microsoft.Compute/*) → document why, plan annual review."
+  - fr: "Data plane requis (lire blobs, messages) → créer un custom role DataActions séparé ou combiner avec Actions selon besoin, ne pas compter sur control plane."
+    en: "Data plane needed (read blobs, messages) → create separate custom role with DataActions or combine with Actions per need, don't rely on control plane."
+  - fr: "AssignableScopes défini → scope d'assignation ultérieure ≤ scope des AssignableScopes (jamais plus large)."
+    en: "AssignableScopes set → later assignment scope ≤ AssignableScopes scope (never broader)."
+  - fr: "Managed identity assignée → appliquer le custom role directement, pas via groupe Microsoft Entra (cache ~24h)."
+    en: "Managed identity assigned → apply the custom role directly, not via Microsoft Entra group (cache ~24h)."
+  - fr: "Audit des custom roles → revoir annuellement, supprimer les unused, mettre à jour les descriptions."
+    en: "Audit custom roles → review yearly, remove unused, update descriptions."
+examTraps:
+  - fr: "Croire qu'assigner un built-in role Contributor suffit pour access data : plan de contrôle ≠ plan de données. Il faut un rôle de données."
+    en: "Thinking assigning a Contributor built-in role gives data access: control plane ≠ data plane. A data role is needed."
+  - fr: "Utiliser un wildcard général (Microsoft.Authorization/*, */write, */*) « pour être safe » : ouvre l'accès à des actions futures non prévues."
+    en: 'Using a broad wildcard (Microsoft.Authorization/*, */write, */*) "to be safe": opens access to unintended future actions.'
+  - fr: "Assigner un custom role en dehors de ses AssignableScopes : impossible. Le rôle n'est pas visible dans les autres subscriptions/RGs."
+    en: "Assigning a custom role outside its AssignableScopes: impossible. The role isn't visible in other subscriptions/RGs."
+  - fr: "Copier un built-in role entièrement et retirer 2-3 actions : reste trop large (ex : copier Contributor, retirer Microsoft.Authorization/*/write = still Contributor-ish)."
+    en: "Copying a built-in role entirely and removing 2–3 actions: still too broad (e.g. copy Contributor, remove Microsoft.Authorization/*/write = still Contributor-ish)."
+  - fr: "Oublier que renommer un custom role ne change pas le GUID : scripts utilisant le Name peuvent casser, ceux utilisant l'ID continuent."
+    en: "Forgetting that renaming a custom role doesn't change the GUID: scripts using the Name may break, those using the ID continue."
+  - fr: "Croire qu'un custom role avec DataActions peut être assigné au management group scope : impossible (subscription ou RG seulement)."
+    en: "Thinking a custom role with DataActions can be assigned at management group scope: impossible (subscription or RG only)."
+  - fr: "Ne pas documenter pourquoi un wildcard est utilisé : lors d'un audit, le rôle semble « générique et dangereux » sans contexte."
+    en: 'Not documenting why a wildcard is used: during audit, the role looks "generic and dangerous" without context.'
+  - fr: "Assigner un custom role au subscription scope quand un resource group ou resource scope suffit : escalade inutile."
+    en: "Assigning a custom role at subscription scope when RG or resource scope suffices: unnecessary escalation."
+  - fr: "Atteindre la limite 5000 custom roles du tenant sans le réaliser : nouvelles créations échouent. Audit et consolidation nécessaires."
+    en: "Hitting the 5000 custom role limit per tenant unknowingly: new creations fail. Audit and consolidation needed."
+  - fr: "Supposer qu'un custom role s'applique automatiquement après création : il faut l'assigner (role assignment) à une identité pour agir."
+    en: "Assuming a custom role applies automatically after creation: it must be assigned (role assignment) to an identity to take effect."
+miniLab:
+  goal:
+    fr: "Créer un custom role avec actions explicites (lecture Storage + restart VM), assigner à une managed identity, vérifier avec az role assignment list."
+    en: "Create a custom role with explicit actions (read Storage + restart VM), assign to a managed identity, verify with az role assignment list."
+  language: azcli
+  code: |
+    # 1. Create a custom role JSON file
+    cat > custom-role.json << 'EOF'
+    {
+      "Name": "VM & Storage Reader",
+      "Description": "Can read storage accounts and restart VMs in a specific subscription.",
+      "Actions": [
+        "Microsoft.Storage/storageAccounts/read",
+        "Microsoft.Storage/storageAccounts/blobServices/containers/read",
+        "Microsoft.Compute/virtualMachines/read",
+        "Microsoft.Compute/virtualMachines/restart/action",
+        "Microsoft.Resources/subscriptions/resourceGroups/read"
+      ],
+      "NotActions": [],
+      "DataActions": [
+        "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read"
+      ],
+      "NotDataActions": [],
+      "AssignableScopes": [
+        "/subscriptions/<subscription-id>"
+      ]
+    }
+    EOF
+
+    # 2. Create the custom role
+    az role definition create --role-definition custom-role.json
+
+    # 3. List the custom role to verify creation
+    az role definition list --custom-role-only | grep -A5 "VM & Storage Reader"
+
+    # 4. Create a managed identity (or use existing one)
+    msiId=$(az identity create -g myResourceGroup -n myMSI --query id -o tsv)
+    principalId=$(az identity show --ids "$msiId" --query principalId -o tsv)
+
+    # 5. Assign the custom role to the managed identity
+    az role assignment create \
+      --role "VM & Storage Reader" \
+      --assignee-object-id "$principalId" \
+      --assignee-principal-type ServicePrincipal \
+      --scope "/subscriptions/<subscription-id>/resourceGroups/myResourceGroup"
+
+    # 6. List role assignments to confirm
+    az role assignment list \
+      --assignee-object-id "$principalId" \
+      --include-inherited
+
+  notes:
+    fr: "Remplacer <subscription-id> par un ID réel. Les actions sont explicites : pas de wildcard. DataActions limités à la lecture de blobs. NotActions vides car on énumère directement (best practice). L'assignation se fait sur un RG ou une subscription, jamais au-delà de AssignableScopes."
+    en: "Replace <subscription-id> with a real ID. Actions are explicit: no wildcard. DataActions limited to blob read. NotActions empty since we enumerate directly (best practice). Assignment is to a RG or subscription, never beyond AssignableScopes."
+sources:
+  - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+  - https://learn.microsoft.com/azure/role-based-access-control/custom-roles
+  - https://learn.microsoft.com/azure/role-based-access-control/best-practices
+  - https://learn.microsoft.com/azure/role-based-access-control/custom-roles-rest
+  - https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-cli
+  - https://learn.microsoft.com/azure/role-based-access-control/role-definitions-list
+  - https://learn.microsoft.com/azure/role-based-access-control/custom-roles-powershell
+  - https://learn.microsoft.com/en-us/azure/chaos-studio/chaos-studio-workspaces-least-privilege-roles
+  - https://learn.microsoft.com/en-us/security/benchmark/azure/mcsb-v2-privileged-access
+status: verified
+verified: true
+verifiedAt: 2026-09-27
+needsHumanReview: false
+previewFeature: false

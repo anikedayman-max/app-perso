@@ -1,0 +1,268 @@
+questions:
+  - id: ccarf-q-0007
+    certId: ccar-f
+    skillIds:
+      - D2.1.2
+    type: single
+    difficulty: 1
+    caseStudyId: support-agent
+    stem:
+      fr: Un outil MCP d'un agent de support interroge la base de commandes pour un identifiant de commande fourni par un client. Aucune commande ne correspond à cet identifiant, alors que l'appelant a bien le droit d'interroger cette base. Quel result l'outil doit-il renvoyer ?
+      en: A support-agent MCP tool queries the order database for a customer-supplied order ID. No order matches that ID, even though the caller is fully authorized to query the database. Which result should the tool return?
+    options:
+      - id: a
+        fr: "isError: false, avec un content qui indique clairement qu'aucune commande ne correspond à cet identifiant"
+        en: "isError: false, with content that clearly states no order matches that ID"
+        correct: true
+        why:
+          fr: "Une recherche autorisée qui ne trouve légitimement rien reste un appel réussi ; ce n'est pas un échec d'exécution."
+          en: "An authorized search that legitimately finds nothing is still a successful call; it is not an execution failure."
+      - id: b
+        fr: "isError: true, errorCategory validation, car l'identifiant fourni était incorrect"
+        en: "isError: true, errorCategory validation, because the supplied ID was wrong"
+        correct: false
+        why:
+          fr: "Rien n'indique que l'identifiant était mal formé ; il est simplement absent de la base, ce qui est un résultat vide valide, pas une erreur de validation."
+          en: "Nothing indicates the ID was malformed; it is simply absent from the database, which is a valid empty result, not a validation error."
+      - id: c
+        fr: "isError: true, avec un message générique « Operation failed »"
+        en: 'isError: true, with a generic "Operation failed" message'
+        correct: false
+        why:
+          fr: "Cela transformerait un résultat vide normal en fausse alerte d'échec, et un message générique ne donnerait de toute façon aucune information exploitable à l'agent."
+          en: "This would turn a normal empty result into a false failure alarm, and a generic message would give the agent nothing actionable anyway."
+    explanation:
+      fr: "Une requête qui échoue à trouver une correspondance, avec un accès autorisé, est un succès du point de vue du protocole : isError reste false, seul le contenu du résultat change."
+      en: "A query that fails to find a match, with authorized access, is a success from the protocol's point of view: isError stays false, only the result's content changes."
+    lessonId: ccarf-d2-mcp-tool-errors
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-0008
+    certId: ccar-f
+    skillIds:
+      - D2.1.2
+    type: single
+    difficulty: 1
+    caseStudyId: data-extraction
+    stem:
+      fr: Un pipeline d'extraction de données appelle un outil MCP par un nom qui a été déprécié et retiré de la liste d'outils du serveur. Selon la spécification MCP, comment ce cas est-il signalé ?
+      en: A data-extraction pipeline calls an MCP tool by a name that has been deprecated and removed from the server's tool list. Per the MCP specification, how is this case reported?
+    options:
+      - id: a
+        fr: "Comme une erreur JSON-RPC (erreur de protocole), en dehors de tout result, avec un code et un message"
+        en: "As a JSON-RPC error (a protocol error), outside any result, with a code and a message"
+        correct: true
+        why:
+          fr: "Un nom d'outil inconnu est l'exemple que la spécification donne pour une erreur de protocole ; elle n'atteint jamais isError."
+          en: "An unknown tool name is the specification's own example of a protocol error; it never reaches isError."
+      - id: b
+        fr: "Comme un result normal avec isError: true et errorCategory validation"
+        en: "As a normal result with isError: true and errorCategory validation"
+        correct: false
+        why:
+          fr: "isError décrit l'échec d'un outil qui s'est exécuté ; ici l'outil n'a même pas pu être identifié, donc il n'y a pas de result à ce niveau."
+          en: "isError describes the failure of a tool that ran; here the tool could not even be identified, so there is no result at that level."
+      - id: c
+        fr: "Comme un result avec isError: false et un content vide"
+        en: "As a result with isError: false and empty content"
+        correct: false
+        why:
+          fr: "isError: false signifierait un succès, alors que l'appel n'a pas pu aboutir faute d'outil correspondant."
+          en: "isError: false would signal success, while the call could not proceed at all for lack of a matching tool."
+    explanation:
+      fr: "Un outil inconnu casse la requête elle-même, avant toute exécution : la spécification MCP classe cela parmi les erreurs de protocole, renvoyées comme un objet JSON-RPC error."
+      en: "An unknown tool breaks the request itself, before any execution: the MCP specification classifies this as a protocol error, returned as a JSON-RPC error object."
+    lessonId: ccarf-d2-mcp-tool-errors
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-0009
+    certId: ccar-f
+    skillIds:
+      - D2.1.2
+    type: single
+    difficulty: 2
+    caseStudyId: claude-code-dev
+    stem:
+      fr: Vous développez un serveur MCP personnalisé pour Claude Code. Un de ses outils appelle une API météo instable qui expire parfois. Vous voulez que l'agent sache qu'il peut retenter l'appel sans avoir à deviner. Quelle conception suit correctement la spécification MCP et les recommandations d'Anthropic sur l'écriture d'outils ?
+      en: You are building a custom MCP server for Claude Code. One of its tools calls a flaky weather API that occasionally times out. You want the calling agent to know it can safely retry without guessing. Which design correctly follows the MCP specification and Anthropic's tool-writing guidance?
+    options:
+      - id: a
+        fr: 'isError: true, avec dans le content un court JSON conventionnel du style {"errorCategory":"transient","isRetryable":true,...}, sachant que ces noms de champs sont un choix de conception de l''outil, pas un standard MCP'
+        en: 'isError: true, with a short conventional JSON in content such as {"errorCategory":"transient","isRetryable":true,...}, knowing those field names are the tool''s own design choice, not an MCP standard'
+        correct: true
+        why:
+          fr: "Comme signal d'erreur, la spécification ne définit qu'isError ; encoder une catégorie et un indicateur de retry dans content est la convention du guide d'examen, et cela suit le conseil d'Anthropic de renvoyer des erreurs précises et exploitables plutôt que des codes opaques."
+          en: "As an error signal, the specification only defines isError; encoding a category and a retry flag inside content is the exam guide's convention, and it follows Anthropic's advice to return specific, actionable errors rather than opaque codes."
+      - id: b
+        fr: "isError: true, en s'appuyant sur le fait que la spécification MCP définit un champ errorCategory que le client saura lire automatiquement"
+        en: "isError: true, relying on the MCP specification to define an errorCategory field the client will automatically read"
+        correct: false
+        why:
+          fr: "La spécification MCP ne définit aucun champ errorCategory ; s'y fier reviendrait à supposer un comportement de client qui n'existe pas."
+          en: "The MCP specification defines no errorCategory field; relying on it assumes client behavior that does not exist."
+      - id: c
+        fr: "isError: false, avec un texte expliquant l'expiration, puisqu'un timeout n'est pas vraiment un échec de l'outil"
+        en: "isError: false, with text explaining the timeout, since a timeout is not really a tool failure"
+        correct: false
+        why:
+          fr: "Un échec d'API, y compris un timeout, est l'un des exemples que la spécification donne pour une erreur d'exécution d'outil : cela doit rester isError: true."
+          en: "An API failure, including a timeout, is one of the specification's own examples of a tool execution error: this must stay isError: true."
+    explanation:
+      fr: "isError est le seul signal d'erreur standardisé par la spécification MCP 2026-07-28 ; le reste (catégorie, indicateur de retry) est une convention que l'auteur de l'outil conçoit pour aider l'agent à décider, jamais un champ du protocole lui-même."
+      en: "isError is the only error signal the MCP 2026-07-28 specification standardizes; the rest (category, retry flag) is a convention the tool author designs to help the agent decide, never a field of the protocol itself."
+    lessonId: ccarf-d2-mcp-tool-errors
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+      - https://www.anthropic.com/engineering/writing-tools-for-agents
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-0010
+    certId: ccar-f
+    skillIds:
+      - D2.1.2
+    type: multi
+    difficulty: 2
+    caseStudyId: research-system
+    stem:
+      fr: Un sous-agent de recherche appelle trois outils MCP en parallèle. L'un des outils de recherche expire deux fois de suite ; après ses tentatives locales, il échoue toujours. Les deux autres outils réussissent. Quelles affirmations décrivent le bon comportement du sous-agent ? (Choisir deux réponses.)
+      en: A research-system subagent calls three MCP tools in parallel. One search tool times out twice; after its local retries, it still fails. The other two tools succeed. Which statements describe the subagent's correct behavior? (Select two.)
+    options:
+      - id: a
+        fr: "Retenter l'appel qui a expiré localement, avec un backoff borné, avant d'envisager toute remontée"
+        en: "Retry the timed-out call locally, with a bounded backoff, before considering any escalation"
+        correct: true
+        why:
+          fr: "Une erreur transitoire doit d'abord être traitée localement par le sous-agent, sans déranger le coordinateur."
+          en: "A transient error should first be handled locally by the subagent, without bothering the coordinator."
+      - id: b
+        fr: "Une fois les tentatives locales épuisées, remonter au coordinateur l'erreur non résolue avec les résultats déjà obtenus des deux autres outils et une note sur ce qui a été tenté"
+        en: "Once local retries are exhausted, propagate the unresolved error to the coordinator along with the results already gathered from the other two tools and a note on what was attempted"
+        correct: true
+        why:
+          fr: "Seule une erreur non résolue localement doit remonter, accompagnée des résultats partiels et de ce qui a été tenté, pas d'une erreur brute sans contexte."
+          en: "Only an error that cannot be resolved locally should be propagated, together with partial results and what was attempted, not a raw error with no context."
+      - id: c
+        fr: "Ignorer silencieusement l'échec et rapporter un succès complet au coordinateur"
+        en: "Silently drop the failure and report full success to the coordinator"
+        correct: false
+        why:
+          fr: "Cela cacherait une information importante au coordinateur, qui prendrait ses décisions sur une base incomplète et fausse."
+          en: "This would hide important information from the coordinator, which would then make decisions on an incomplete and false basis."
+      - id: d
+        fr: "Remonter immédiatement au coordinateur dès le premier timeout, sans tenter de nouvel essai local"
+        en: "Escalate to the coordinator immediately on the first timeout, without attempting any local retry"
+        correct: false
+        why:
+          fr: "Cela noierait le coordinateur sous des incidents transitoires qu'un simple nouvel essai local aurait pu résoudre."
+          en: "This would flood the coordinator with transient hiccups that a simple local retry could have resolved."
+    explanation:
+      fr: "Le bon pattern est une récupération locale d'abord (nouvel essai borné pour l'erreur transitoire), puis une remontée qui ne contient que ce qui n'a pas pu être résolu, avec les résultats partiels et ce qui a été tenté."
+      en: "The right pattern is local recovery first (a bounded retry for the transient error), then an escalation that carries only what could not be resolved, with partial results and what was attempted."
+    lessonId: ccarf-d2-mcp-tool-errors
+    sources:
+      - https://code.claude.com/docs/en/sub-agents
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-0011
+    certId: ccar-f
+    skillIds:
+      - D2.1.2
+    type: single
+    difficulty: 2
+    caseStudyId: support-agent
+    stem:
+      fr: Dans un agent de support client, l'outil MCP process_refund refuse un remboursement parce que la commande a dépassé le délai de retour de 30 jours fixé par la politique. L'entrée est bien formée et l'agent est autorisé à rembourser. Comment concevoir le result de l'outil pour que l'agent ne perde pas de temps à retenter et sache quoi dire au client ?
+      en: In a customer support agent, the process_refund MCP tool rejects a refund because the order is past the policy's 30-day return window. The input is well formed and the agent is authorized to issue refunds. How should the tool's result be designed so the agent doesn't waste turns retrying and knows what to tell the customer?
+    options:
+      - id: a
+        fr: "isError: true, errorCategory métier, retriable: false, avec une explication présentable au client sur le délai de retour"
+        en: "isError: true, errorCategory business, retriable: false, with a customer-friendly explanation of the return window"
+        correct: true
+        why:
+          fr: "C'est une violation de règle métier, pas un incident d'infrastructure : la même requête échouera à chaque tentative, donc retriable: false et une explication claire évitent une boucle inutile et donnent à l'agent de quoi répondre au client."
+          en: "This is a business rule violation, not an infrastructure hiccup: the identical request will fail on every attempt, so retriable: false plus a clear explanation avoids a pointless loop and gives the agent something to tell the customer."
+      - id: b
+        fr: "isError: true, errorCategory transitoire, isRetryable: true, au cas où la base de commandes aurait renvoyé une date erronée"
+        en: "isError: true, errorCategory transient, isRetryable: true, in case the order database returned a wrong date"
+        correct: false
+        why:
+          fr: "Rien n'indique un incident d'infrastructure : la politique bloque la requête, et la retenter à l'identique produira le même refus. Marquer l'erreur retryable pousserait l'agent à boucler."
+          en: "Nothing points to an infrastructure issue: the policy blocks the request, and resending it unchanged will produce the same refusal. Marking it retryable would push the agent into a loop."
+      - id: c
+        fr: "isError: true avec un message générique « Operation failed », pour ne pas exposer les règles internes"
+        en: 'isError: true with a generic "Operation failed" message, to avoid exposing internal rules'
+        correct: false
+        why:
+          fr: "Un message générique empêche l'agent de comprendre pourquoi la demande a échoué et de le communiquer correctement à l'utilisateur."
+          en: "A generic message stops the agent from understanding why the request failed and from communicating that correctly to the user."
+    explanation:
+      fr: "Une violation de règle métier doit porter retriable: false et une explication exploitable, pour que l'agent informe l'utilisateur au lieu de retenter une requête vouée à échouer."
+      en: "A business rule violation should carry retriable: false and an actionable explanation, so the agent informs the user instead of retrying a request that is bound to fail."
+    lessonId: ccarf-d2-mcp-tool-errors
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-0012
+    certId: ccar-f
+    skillIds:
+      - D2.1.2
+    type: single
+    difficulty: 3
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Un agent de productivité pour développeurs utilise deux fois un outil MCP de recherche de code sur un index à accès restreint. Premier appel : l'appelant n'a pas la permission de lire le dépôt ciblé. Second appel : l'appelant a la permission, mais la recherche ne correspond légitimement à aucun fichier. Comment les deux results doivent-ils différer ?"
+      en: "A dev-productivity agent uses a permissions-scoped code-search MCP tool twice. First call: the caller lacks permission to read the target repository. Second call: the caller has permission, but the search legitimately matches no files. How should the two results differ?"
+    options:
+      - id: a
+        fr: "Premier appel : isError: true, errorCategory permission, retriable: false. Second appel : isError: false, avec un content indiquant 0 correspondance"
+        en: "First call: isError: true, errorCategory permission, retriable: false. Second call: isError: false, with content reporting 0 matches"
+        correct: true
+        why:
+          fr: "Seul le premier cas est un échec réel d'accès ; le second est une recherche qui a fonctionné et n'a simplement rien trouvé, donc un succès."
+          en: "Only the first case is a genuine access failure; the second is a search that worked and simply found nothing, so it is a success."
+      - id: b
+        fr: "Les deux appels doivent renvoyer isError: true, puisque ni l'un ni l'autre n'a produit de code exploitable"
+        en: "Both calls should return isError: true, since neither produced usable code for the agent"
+        correct: false
+        why:
+          fr: "Confondre un refus de permission avec une recherche sans résultat transforme un succès normal en fausse alerte d'échec."
+          en: "Conflating a permission denial with a search that found nothing turns a normal success into a false failure alarm."
+      - id: c
+        fr: "Les deux appels doivent renvoyer isError: false, puisque l'outil lui-même n'a planté dans aucun des deux cas"
+        en: "Both calls should return isError: false, since the tool itself did not crash in either case"
+        correct: false
+        why:
+          fr: "Le refus vient de la logique de l'outil, et le schéma MCP demande de signaler les erreurs issues de l'outil dans le result avec isError: true, même si le processus ne plante pas ; le guide d'examen le classe comme erreur de permission."
+          en: "The denial comes from the tool's own logic, and the MCP schema says errors originating from the tool should be reported in the result with isError: true, even though the process does not crash; the exam guide classes it as a permission error."
+    explanation:
+      fr: "Il faut distinguer les échecs d'accès, qui appellent une vraie décision de récupération (escalade, pas de retry), des résultats vides légitimes, qui sont de simples succès sans correspondance."
+      en: "Access failures, which call for a real recovery decision (escalation, not a retry), must be distinguished from legitimate empty results, which are plain successes with no match."
+    lessonId: ccarf-d2-mcp-tool-errors
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+      - https://modelcontextprotocol.io/specification/2026-07-28/schema
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"

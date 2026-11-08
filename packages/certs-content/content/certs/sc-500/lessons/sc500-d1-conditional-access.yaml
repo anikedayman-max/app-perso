@@ -1,0 +1,378 @@
+id: sc500-d1-conditional-access
+certId: sc-500
+kind: skill
+skillIds: [D1.1.2]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-entra-foundations]
+title:
+  fr: "Implémenter des stratégies Conditional Access"
+  en: "Implement Conditional Access policies"
+tldr:
+  fr:
+    - "Conditional Access est le moteur de stratégies Zero Trust de Microsoft Entra ID : si les affectations correspondent, alors les contrôles d'accès s'appliquent, après le premier facteur d'authentification."
+    - "Toutes les stratégies applicables doivent être satisfaites ; un Block dans une stratégie activée l'emporte ; une exclusion l'emporte sur une inclusion ; sans stratégie applicable, l'accès est accordé par défaut."
+    - "Principaux contrôles d'octroi : MFA, authentication strength, appareil conforme ou Microsoft Entra hybrid joined, app protection policy, changement de mot de passe ; les contrôles de session encadrent ensuite la session."
+    - "Déployer sans risque : mode Report-only et outil What If, et exclure au moins deux comptes d'accès d'urgence (break-glass)."
+    - "Licences : Microsoft Entra ID P1 pour Conditional Access, P2 pour les conditions de risque, Workload Identities Premium pour les principaux de service ; les security defaults sont gratuits, tout-ou-rien et ne se combinent pas avec Conditional Access."
+  en:
+    - "Conditional Access is the Zero Trust policy engine of Microsoft Entra ID: if the assignments match, then the access controls apply, after first-factor authentication."
+    - "Every applicable policy must be satisfied; a Block in any enabled policy wins; an exclusion beats an inclusion; with no applicable policy, access is granted by default."
+    - "Main grant controls: MFA, authentication strength, compliant or Microsoft Entra hybrid joined device, app protection policy, password change; session controls then shape the session."
+    - "Deploy safely: Report-only mode and the What If tool, and exclude at least two emergency access (break-glass) accounts."
+    - "Licences: Microsoft Entra ID P1 for Conditional Access, P2 for risk conditions, Workload Identities Premium for service principals; security defaults are free, on-or-off and not combined with Conditional Access."
+visual:
+  kind: flow
+  direction: LR
+  caption:
+    fr: "Conditional Access agrège des signaux, détermine quelles stratégies s'appliquent, puis bloque ou impose les contrôles d'octroi et de session."
+    en: "Conditional Access gathers signals, works out which policies apply, then blocks or enforces grant and session controls."
+  recall: true
+  groups:
+    - { id: grp_signals, label: { fr: "Signaux", en: "Signals" } }
+    - { id: grp_decision, label: { fr: "Décision", en: "Decision" } }
+    - { id: grp_enforce, label: { fr: "Application", en: "Enforcement" } }
+  nodes:
+    - id: signin
+      label: { fr: "Connexion (1er facteur)", en: "Sign-in (first factor)" }
+      shape: round
+      detail:
+        fr: "Conditional Access n'intervient qu'après la réussite du premier facteur d'authentification."
+        en: "Conditional Access runs only after the first authentication factor has succeeded."
+    - id: s_identity
+      label: { fr: "Utilisateur ou identité", en: "User or workload identity" }
+      group: grp_signals
+      detail:
+        fr: "Utilisateurs, groupes, rôles d'annuaire, invités, ou principaux de service monolocataires ciblés comme workload identities."
+        en: "Users, groups, directory roles, guests, or single-tenant service principals targeted as workload identities."
+    - id: s_resource
+      label: { fr: "Ressource cible", en: "Target resource" }
+      group: grp_signals
+      detail:
+        fr: "Application cloud, action utilisateur (par exemple Register security information) ou authentication context."
+        en: "Cloud app, user action (for example Register security information) or authentication context."
+    - id: s_context
+      label: { fr: "Réseau, appareil, client", en: "Network, device, client app" }
+      group: grp_signals
+      detail:
+        fr: "Emplacements nommés ou approuvés, plateforme de l'appareil ou filtre d'appareils, type d'application cliente (navigateur, mobile et bureau, authentification héritée)."
+        en: "Named or trusted locations, device platform or filter for devices, and client app type (browser, mobile and desktop, legacy authentication)."
+    - id: s_risk
+      label: { fr: "Risque (ID Protection)", en: "Risk (ID Protection)" }
+      group: grp_signals
+      detail:
+        fr: "Risque de connexion et risque utilisateur calculés par Microsoft Entra ID Protection ; exige Microsoft Entra ID P2."
+        en: "Sign-in risk and user risk computed by Microsoft Entra ID Protection; requires Microsoft Entra ID P2."
+    - id: phase1
+      label: { fr: "Phase 1 : collecte", en: "Phase 1: collect details" }
+      group: grp_decision
+      detail:
+        fr: "Rassemble les détails de session (emplacement réseau, identité de l'appareil) pour les stratégies activées et en Report-only."
+        en: "Gathers session details such as network location and device identity, for enabled and report-only policies."
+    - id: applies
+      label: { fr: "Une stratégie s'applique ?", en: "Any policy applies?" }
+      shape: decision
+      group: grp_decision
+      detail:
+        fr: "Une stratégie s'applique seulement si toutes ses affectations correspondent (ET logique) et que l'utilisateur n'est pas exclu ; l'exclusion l'emporte sur l'inclusion."
+        en: "A policy applies only if all its assignments match (logical AND) and the user isn't excluded; exclusion beats inclusion."
+    - id: anyblock
+      label: { fr: "Un Block ?", en: "Any Block control?" }
+      shape: decision
+      group: grp_decision
+      detail:
+        fr: "Début de la phase 2 (application) : si une stratégie applicable utilise Block access, l'évaluation s'arrête là."
+        en: "Phase 2 (enforcement) starts: if any applicable policy uses Block access, enforcement stops here."
+    - id: block
+      label: { fr: "Accès bloqué", en: "Access blocked" }
+      shape: stadium
+      group: grp_enforce
+      detail:
+        fr: "Décision la plus restrictive : les contrôles d'octroi d'autres stratégies ne peuvent pas la lever."
+        en: "The most restrictive decision: grant controls from other policies can't override it."
+    - id: grant
+      label: { fr: "Contrôles d'octroi", en: "Grant controls" }
+      group: grp_enforce
+      detail:
+        fr: "Les exigences non satisfaites de toutes les stratégies applicables sont demandées dans un ordre fixe : MFA, appareil conforme, appareil Microsoft Entra hybrid joined, etc."
+        en: "Unmet requirements from all applicable policies are prompted in a fixed order: MFA, compliant device, Microsoft Entra hybrid joined device, and so on."
+    - id: session
+      label: { fr: "Contrôles de session", en: "Session controls" }
+      group: grp_enforce
+      detail:
+        fr: "Appliqués une fois l'octroi satisfait : fréquence de connexion, session de navigateur persistante, restrictions appliquées par l'application, Conditional Access App Control."
+        en: "Applied once grants are satisfied: sign-in frequency, persistent browser session, app enforced restrictions, Conditional Access App Control."
+    - id: access
+      label: { fr: "Accès accordé (jeton)", en: "Access granted (token)" }
+      shape: stadium
+      group: grp_enforce
+      detail:
+        fr: "Un jeton est émis. Si aucune stratégie ne s'applique, l'accès est accordé par défaut."
+        en: "A token is issued. When no policy applies, access is granted by default."
+  edges:
+    - { from: signin, to: phase1 }
+    - { from: s_identity, to: phase1 }
+    - { from: s_resource, to: phase1 }
+    - { from: s_context, to: phase1 }
+    - { from: s_risk, to: phase1 }
+    - { from: phase1, to: applies }
+    - { from: applies, to: access, label: { fr: "Aucune", en: "None apply" } }
+    - { from: applies, to: anyblock, label: { fr: "Oui", en: "Yes" } }
+    - { from: anyblock, to: block, label: { fr: "Oui", en: "Yes" } }
+    - { from: anyblock, to: grant, label: { fr: "Non", en: "No" } }
+    - { from: grant, to: session, label: { fr: "Satisfaits", en: "All satisfied" } }
+    - { from: session, to: access }
+  recap:
+    - title:
+        fr: Recueillir les signaux
+        en: Collect signals
+      nodeIds:
+        - signin
+        - s_identity
+        - s_resource
+        - s_context
+        - s_risk
+        - phase1
+    - title:
+        fr: Évaluer les stratégies
+        en: Evaluate policies
+      nodeIds:
+        - applies
+        - anyblock
+    - title:
+        fr: Bloquer
+        en: Block
+      nodeIds:
+        - block
+    - title:
+        fr: Exiger les contrôles
+        en: Require controls
+      nodeIds:
+        - grant
+        - session
+    - title:
+        fr: Accorder l’accès
+        en: Grant access
+      nodeIds:
+        - access
+concepts:
+  - fr: "Conditional Access est le moteur de stratégies Zero Trust de Microsoft Entra ID. Chaque stratégie est une instruction si-alors : si les affectations correspondent (qui, quelle ressource, dans quelles conditions), alors les contrôles d'accès s'appliquent (blocage, ou octroi assorti d'exigences). Le moteur agrège des signaux (identité, application cible, réseau, appareil, application cliente, risque calculé par Microsoft Entra ID Protection), décide, puis applique. L'évaluation n'a lieu qu'après la réussite du premier facteur : ce n'est pas une première ligne de défense contre un déni de service."
+    en: "Conditional Access is the Zero Trust policy engine of Microsoft Entra ID. Each policy is an if-then statement: if the assignments match (who, which resource, under which conditions), then the access controls apply (block, or grant with requirements). The engine gathers signals such as identity, target app, network, device, client app and Microsoft Entra ID Protection risk, decides, then enforces. Evaluation happens only after first-factor authentication succeeds, so it is not a frontline defence against attacks such as denial of service."
+  - fr: "Les affectations définissent la portée : utilisateurs, groupes, rôles d'annuaire ou invités (et workload identities, sous licence) ; ressources cibles (applications cloud, actions utilisateur, authentication contexts) ; réseau (emplacements nommés ou approuvés, pays) ; conditions : risque de connexion, risque utilisateur, plateformes d'appareil, applications clientes, filtre d'appareils. Les contrôles d'accès définissent le résultat : Block access, ou Grant access exigeant, entre autres, MFA, une authentication strength, un appareil conforme ou hybrid joined, une app protection policy ou un changement de mot de passe. Les contrôles de session encadrent ensuite la session."
+    en: "Assignments set the scope: users, groups, built-in directory roles or guests (and workload identities with the right licence); target resources (cloud apps, user actions, authentication contexts); network (named locations, trusted locations, countries); and conditions such as sign-in risk, user risk, device platforms, client apps or filter for devices. Access controls set the outcome: Block access, or Grant access requiring, among others, MFA, an authentication strength, a compliant or hybrid joined device, an app protection policy or a password change. Session controls then shape the session."
+  - fr: "Dans une stratégie, toutes les affectations configurées doivent correspondre (ET logique), et une exclusion l'emporte toujours sur une inclusion. Quand plusieurs stratégies s'appliquent, toutes doivent être satisfaites : MFA exigée par l'une, appareil conforme par l'autre. L'évaluation se fait en deux phases : collecte des détails de session, puis application. Si une stratégie applicable contient Block, l'utilisateur est bloqué. Sinon, les contrôles manquants sont demandés, puis les contrôles de session s'appliquent. Sans stratégie applicable, un jeton est émis par défaut : réserver une application à un groupe exige donc une stratégie Block distincte."
+    en: "Within one policy, every configured assignment must match (logical AND), and an exclusion always overrides an inclusion. When several policies apply, all of them must be satisfied: MFA from one, a compliant device from another. Evaluation runs in two phases: collect session details, then enforce. If any applicable policy contains Block, the user is blocked. Otherwise missing grant controls are prompted, then session controls apply. When no policy applies, a token is issued by default, so restricting an app to one group needs a separate block policy."
+  - fr: "Une stratégie est On, Off ou Report-only. Le mode Report-only évalue la stratégie à la connexion sans l'appliquer et consigne le résultat dans l'onglet Report-only des journaux de connexion ; il ne couvre pas les actions utilisateur. L'outil What If simule une connexion pour un utilisateur ou un principal de service monolocataire et liste les stratégies activées ou en Report-only qui s'appliqueraient, avec la raison pour les autres. Avant d'appliquer, exclure au moins deux comptes d'accès d'urgence cloud-only, idéalement via un groupe dédié ; les modèles n'excluent que l'administrateur qui les crée."
+    en: "A policy is On, Off or Report-only. Report-only evaluates the policy at sign-in without enforcing it and logs the outcome in the Report-only tab of the sign-in logs; it doesn't support the User Actions scope. The What If tool simulates a sign-in for a user or single-tenant service principal and lists the enabled or report-only policies that would apply, with the reason others don't. Before enforcing, exclude at least two cloud-only emergency access accounts, ideally through a dedicated group; templates only exclude the admin who creates them."
+  - fr: "Conditional Access exige Microsoft Entra ID P1 ; les clients Microsoft 365 Business Premium peuvent aussi l'utiliser. Les risques de connexion et utilisateur reposent sur Microsoft Entra ID Protection, fonctionnalité de Microsoft Entra ID P2. Cibler des principaux de service exige Workload Identities Premium. Les security defaults sont une protection de base gratuite, tout-ou-rien (inscription MFA de tous, MFA des administrateurs et, quand c'est nécessaire, des utilisateurs, MFA pour la gestion Azure, blocage de l'authentification héritée). Ils ne se combinent pas avec Conditional Access : créer des stratégies empêche de les activer, et passer à Conditional Access implique de les désactiver."
+    en: "Conditional Access requires Microsoft Entra ID P1; customers with Microsoft 365 Business Premium can also use it. Sign-in risk and user risk conditions rely on Microsoft Entra ID Protection, a Microsoft Entra ID P2 feature. Policies scoped to service principals need Workload Identities Premium licences. Security defaults are a free, on-or-off baseline (MFA registration for everyone, MFA for admins and, when needed, for users, MFA for Azure management, blocking legacy authentication). They aren't combined with Conditional Access: creating policies prevents enabling security defaults, and moving to Conditional Access means disabling them."
+keyPoints:
+  - id: kp-and-logic
+    fr: "Dans une stratégie Conditional Access, toutes les affectations configurées se combinent en ET ; entre stratégies, chaque stratégie applicable doit être satisfaite (par exemple MFA exigée par l'une et appareil conforme par l'autre)."
+    en: "Within a Conditional Access policy, all configured assignments combine with AND; across policies, every applicable policy must be satisfied (for example MFA from one policy and a compliant device from another)."
+    examWeight: high
+  - id: kp-exclude-wins
+    fr: "Si un utilisateur est à la fois inclus et exclu d'une stratégie (directement, par groupe ou par rôle), l'exclusion l'emporte : la stratégie ne s'applique pas à lui."
+    en: "If a user is both included in and excluded from a policy (directly, through a group or a role), the exclusion wins: the policy doesn't apply to that user."
+    examWeight: high
+  - id: kp-block-wins
+    fr: "Block access est la décision la plus restrictive : si une stratégie applicable et activée utilise Block, l'évaluation s'arrête et la connexion est bloquée, quels que soient les octrois des autres stratégies."
+    en: "Block access is the most restrictive decision: if any applicable, enabled policy uses Block, enforcement stops and the sign-in is blocked, whatever other policies grant."
+    examWeight: high
+  - id: kp-default-allow
+    fr: "Conditional Access ne refuse pas par défaut : sans stratégie applicable, un jeton est émis. Pour tenir les non-membres à l'écart d'une application, ajouter une stratégie Block (inclure All users, exclure le groupe autorisé)."
+    en: "Conditional Access isn't deny-by-default: when no policy applies, a token is issued. To keep non-members out of an app, add a Block policy (include All users, exclude the allowed group)."
+    examWeight: high
+  - id: kp-grant-operator
+    fr: "Avec plusieurs contrôles d'octroi, le choix par défaut est « Require all the selected controls » (ET) ; « Require one of the selected controls » agit comme un OU. Require multifactor authentication et Require authentication strength ne peuvent pas coexister dans une même stratégie."
+    en: "With several grant controls, the default is 'Require all the selected controls' (AND); 'Require one of the selected controls' acts as OR. Require multifactor authentication and Require authentication strength can't be combined in the same policy."
+    examWeight: medium
+  - id: kp-report-only
+    fr: "Le mode Report-only évalue une stratégie sans l'appliquer (ni invite MFA ni blocage) et consigne le résultat dans l'onglet Report-only des journaux de connexion ; il ne couvre pas les actions utilisateur. Les stratégies créées depuis un modèle démarrent en Report-only, et la limite de 240 stratégies par locataire compte tous les états."
+    en: "Report-only mode evaluates a policy without enforcing it (no MFA prompt, no block) and logs the result in the Report-only tab of the sign-in logs; it doesn't cover user actions. Policies created from templates start in report-only, and the 240-policy tenant limit counts every state."
+    examWeight: high
+  - id: kp-what-if
+    fr: "L'outil What If simule une connexion (identité, ressource cible, plateforme d'appareil et application cliente obligatoires) et liste les stratégies applicables avec leurs contrôles, ainsi que la première condition non remplie pour les autres. Il ne tient compte que des stratégies activées ou en Report-only et ignore les dépendances de service."
+    en: "The What If tool simulates a sign-in (identity, target resource, device platform and client app are required) and lists the applicable policies with their controls, plus the first unmet condition for the others. It only considers enabled and report-only policies and ignores service dependencies."
+    examWeight: medium
+  - id: kp-break-glass
+    fr: "Conserver au moins deux comptes d'accès d'urgence cloud-only (domaine *.onmicrosoft.com), protégés par une méthode résistante au hameçonnage, exclus de toute stratégie qui bloque ou restreint la connexion, idéalement via un groupe dédié. Les stratégies Report-only ne nécessitent pas d'exclusion."
+    en: "Keep at least two cloud-only emergency access accounts (*.onmicrosoft.com domain), protected by a phishing-resistant method and excluded from every policy that blocks or restricts sign-in, ideally through a dedicated group. Report-only policies need no exclusion."
+    examWeight: high
+  - id: kp-licensing
+    fr: "Conditional Access exige Microsoft Entra ID P1 ; les conditions de risque de connexion et de risque utilisateur exigent Microsoft Entra ID P2 (Microsoft Entra ID Protection) ; les stratégies ciblant des principaux de service exigent Workload Identities Premium."
+    en: "Conditional Access requires Microsoft Entra ID P1; sign-in risk and user risk conditions require Microsoft Entra ID P2 (Microsoft Entra ID Protection); policies targeting service principals require Workload Identities Premium."
+    examWeight: high
+  - id: kp-security-defaults
+    fr: "Les security defaults sont gratuits et seulement activables ou désactivables ; Conditional Access exige au moins P1 et se personnalise entièrement. Les deux ne se combinent pas : créer des stratégies Conditional Access empêche d'activer les security defaults."
+    en: "Security defaults are free and only on or off; Conditional Access needs at least P1 and is fully customisable. The two aren't combined: creating Conditional Access policies prevents enabling security defaults."
+    examWeight: high
+comparison:
+  title:
+    { fr: "Security defaults ou Conditional Access", en: "Security defaults vs Conditional Access" }
+  columns: ["Security defaults", "Conditional Access"]
+  rows:
+    - label: { fr: "Licence requise", en: "Required licence" }
+      cells:
+        - { fr: "Aucune (disponible pour tous)", en: "None (available to everyone)" }
+        - { fr: "Au minimum Microsoft Entra ID P1", en: "At least Microsoft Entra ID P1" }
+    - label: { fr: "Personnalisation", en: "Customisation" }
+      cells:
+        - { fr: "Aucune : activé ou désactivé", en: "None: on or off" }
+        - {
+            fr: "Complète : identités, ressources, conditions, contrôles",
+            en: "Full: identities, resources, conditions, controls",
+          }
+    - label: { fr: "Authentification multifacteur", en: "Multifactor authentication" }
+      cells:
+        - fr: "Inscription pour tous ; à chaque connexion pour les rôles d'administrateur listés ; pour les utilisateurs quand Microsoft le juge nécessaire"
+          en: "Registration for everyone; every sign-in for the listed admin roles; for users when Microsoft deems it necessary"
+        - fr: "Selon les stratégies (modèles Require multifactor authentication for all users, for admins…)"
+          en: "As defined by policies (templates such as Require multifactor authentication for all users, for admins…)"
+    - label: { fr: "Authentification héritée", en: "Legacy authentication" }
+      cells:
+        - { fr: "Bloquée", en: "Blocked" }
+        - {
+            fr: "Bloquée par une stratégie (modèle Block legacy authentication)",
+            en: "Blocked by a policy (Block legacy authentication template)",
+          }
+    - label:
+        {
+          fr: "Gestion Azure (Azure Resource Manager)",
+          en: "Azure management (Azure Resource Manager)",
+        }
+      cells:
+        - fr: "MFA pour tout accès au portail Azure, au Microsoft Entra admin center, à Azure PowerShell et à Azure CLI"
+          en: "MFA for anyone using the Azure portal, Microsoft Entra admin center, Azure PowerShell or Azure CLI"
+        - fr: "Modèle Require multifactor authentication for Azure management"
+          en: "Require multifactor authentication for Azure management template"
+    - label: { fr: "Coexistence", en: "Coexistence" }
+      cells:
+        - {
+            fr: "À désactiver quand des stratégies le remplacent",
+            en: "Must be disabled when policies replace it",
+          }
+        - {
+            fr: "Créer des stratégies empêche d'activer les security defaults",
+            en: "Creating policies prevents enabling security defaults",
+          }
+    - label: { fr: "Public visé", en: "Intended for" }
+      cells:
+        - {
+            fr: "Offre gratuite, organisations qui débutent",
+            en: "Free tier, organisations starting out",
+          }
+        - {
+            fr: "Organisations P1/P2 aux exigences complexes",
+            en: "P1/P2 organisations with complex requirements",
+          }
+decisionRules:
+  - fr: "Si le locataire n'a que Microsoft Entra ID Free et doit imposer la MFA et bloquer l'authentification héritée → activer les security defaults (Conditional Access exige au moins P1)."
+    en: "If the tenant only has Microsoft Entra ID Free and must enforce MFA and block legacy authentication → turn on security defaults (Conditional Access needs at least P1)."
+  - fr: "Si la MFA doit être exigée uniquement hors du réseau de l'entreprise → condition Network : inclure Any location, exclure All trusted locations ; octroi Require multifactor authentication."
+    en: "If MFA must be required only off the corporate network → Network condition: include Any location, exclude All trusted locations; grant Require multifactor authentication."
+  - fr: "Si les connexions à risque moyen ou élevé doivent passer par la MFA → condition Sign-in risk (Medium, High), Require authentication strength (Multifactor authentication), fréquence de connexion Every time ; licence Microsoft Entra ID P2."
+    en: "If medium or high-risk sign-ins must complete MFA → Sign-in risk condition (Medium, High), Require authentication strength (Multifactor authentication), sign-in frequency Every time; Microsoft Entra ID P2 licence."
+  - fr: "Si les utilisateurs à risque élevé doivent se corriger eux-mêmes → condition User risk (High), All resources, octroi Require risk remediation ; licence Microsoft Entra ID P2."
+    en: "If high-risk users must self-remediate → User risk condition (High), All resources, grant Require risk remediation; Microsoft Entra ID P2 licence."
+  - fr: "Si les administrateurs doivent utiliser FIDO2, Windows Hello for Business ou l'authentification par certificat → Require authentication strength avec la force intégrée Phishing-resistant MFA, pas un simple Require multifactor authentication."
+    en: "If admins must use FIDO2, Windows Hello for Business or certificate-based authentication → Require authentication strength with the built-in Phishing-resistant MFA strength, not plain Require multifactor authentication."
+  - fr: "Si seul le groupe Finance doit accéder à l'application Paie → une stratégie d'octroi pour Finance plus une stratégie Block : inclure All users, exclure Finance."
+    en: "If only the Finance group may reach the Payroll app → a grant policy for Finance plus a Block policy: include All users, exclude Finance."
+  - fr: "Si le principal de service d'une application ne doit appeler que depuis des plages IP connues → Conditional Access pour workload identities : principal de service affecté directement, All resources, inclure Any location, exclure les emplacements autorisés, Block ; licence Workload Identities Premium."
+    en: "If an app's service principal may only call from known IP ranges → Conditional Access for workload identities: service principal assigned directly, All resources, include Any location, exclude the allowed locations, Block; Workload Identities Premium licence."
+  - fr: "Si l'impact d'une nouvelle stratégie doit être mesuré sur des connexions réelles sans gêner les utilisateurs → mode Report-only, puis journaux de connexion ou classeur Conditional Access Insights and Reporting."
+    en: "If a new policy's impact must be measured on real sign-ins without disrupting users → Report-only mode, then the sign-in logs or the Conditional Access Insights and Reporting workbook."
+  - fr: "S'il faut comprendre pourquoi une stratégie s'applique ou non à un utilisateur donné dans un scénario précis → outil What If."
+    en: "If you need to understand why a policy does or doesn't apply to a given user in a specific scenario → What If tool."
+  - fr: "Si ChromeOS ou d'autres plateformes non prises en charge doivent être bloquées → Device platforms : inclure tout appareil, exclure les plateformes prises en charge ; octroi Block access."
+    en: "If ChromeOS or other unsupported platforms must be blocked → Device platforms: include any device, exclude the supported platforms; grant Block access."
+  - fr: "Si l'inscription des informations de sécurité doit être protégée (par exemple depuis des emplacements approuvés) → cibler l'action utilisateur Register security information."
+    en: "If security information registration must be protected (for example from trusted locations only) → target the Register security information user action."
+examTraps:
+  - fr: "Block l'emporte : un utilisateur visé par une stratégie Block et par une stratégie MFA est bloqué ; réussir la MFA n'y change rien."
+    en: "Block wins: a user matched by a Block policy and by an MFA policy is blocked; completing MFA changes nothing."
+  - fr: "Absence de stratégie ne veut pas dire blocage : Conditional Access n'est pas un refus par défaut, les utilisateurs non ciblés obtiennent un jeton."
+    en: "No applicable policy doesn't mean blocked: Conditional Access isn't deny-by-default, so untargeted users get a token."
+  - fr: "Verrouillage des administrateurs : All users + All resources + Block sans exclure les comptes d'accès d'urgence peut bloquer tout le monde ; les modèles n'excluent que l'utilisateur qui crée la stratégie."
+    en: "Admin lockout: All users + All resources + Block without excluding emergency access accounts can lock everyone out; templates only exclude the user who creates the policy."
+  - fr: "Les conditions Sign-in risk et User risk exigent Microsoft Entra ID P2 (Microsoft Entra ID Protection) ; P1 ne suffit pas, même si P1 suffit pour le reste de Conditional Access."
+    en: "Sign-in risk and User risk conditions require Microsoft Entra ID P2 (Microsoft Entra ID Protection); P1 isn't enough, even though P1 covers the rest of Conditional Access."
+  - fr: "Une exclusion n'exempte que de la stratégie concernée : une autre stratégie peut toujours exiger la MFA de l'utilisateur exclu, d'où l'importance de tester les exclusions."
+    en: "An exclusion only exempts from that one policy: another policy can still require MFA from the excluded user, so exclusions must be tested."
+  - fr: "Report-only n'impose aucun contrôle (ni invite MFA ni blocage), donc les comptes d'accès d'urgence n'ont pas à en être exclus. Deux exceptions documentées : une stratégie Report-only exigeant un appareil conforme peut afficher une demande de certificat sur macOS, iOS et Android, et une stratégie Report-only fondée sur des emplacements nommés GPS demande à l'utilisateur de partager sa position (un refus peut aboutir à un blocage)."
+    en: "Report-only enforces no control (no MFA prompt, no block), so emergency access accounts needn't be excluded from it. Two documented exceptions: a report-only compliant-device policy can show a certificate prompt on macOS, iOS and Android, and a report-only policy using GPS-based named locations asks users to share their location (declining may result in a block)."
+  - fr: "La plateforme d'appareil provient de données non vérifiées (chaîne user agent) : ne pas s'en servir seule pour accorder l'accès ; la combiner avec la conformité Intune ou l'utiliser dans une stratégie Block."
+    en: "Device platform comes from unverified data (user agent string): don't rely on it alone to grant access; pair it with Intune compliance or use it in a Block policy."
+  - fr: "Conditional Access pour workload identities ne couvre que les principaux de service monolocataires : ni managed identities, ni applications multilocataires ou SaaS, ni principal de service ciblé seulement via un groupe ; seul Block est disponible en octroi."
+    en: "Conditional Access for workload identities covers only single-tenant service principals: not managed identities, not multitenant or SaaS apps, not a service principal targeted only through a group; Block is the only grant option."
+  - fr: "Require multifactor authentication et Require authentication strength ne peuvent pas figurer ensemble dans une stratégie ; la force intégrée Multifactor authentication équivaut au premier."
+    en: "Require multifactor authentication and Require authentication strength can't sit in the same policy; the built-in Multifactor authentication strength is equivalent to the former."
+  - fr: "Les clients d'authentification héritée ne gèrent ni la MFA ni l'état de l'appareil : ils échouent aux octrois MFA ou appareil conforme ; les bloquer via les applications clientes Exchange ActiveSync et Other clients."
+    en: "Legacy authentication clients support neither MFA nor device state: they fail MFA or compliant-device grants; block them through the Exchange ActiveSync and Other clients client apps."
+  - fr: "Activer à la fois security defaults et Conditional Access « pour une défense en profondeur » est une mauvaise réponse : les deux ne se combinent pas."
+    en: "Turning on both security defaults and Conditional Access 'for defence in depth' is a wrong answer: the two aren't combined."
+  - fr: "Une stratégie ciblant un rôle ou un groupe n'est évaluée qu'à l'émission d'un jeton : un membre ajouté n'y est soumis qu'au prochain jeton."
+    en: "A policy targeting a role or group is evaluated only when a token is issued: a newly added member is subject to it only with the next token."
+  # review: migrate-approved-client-app (read 2026-09-26) says the retirement date moved from March 2026 to 30 June 2026 (control and policies using it become read-only), but concept-conditional-access-grant still says "retiring in early March 2026"; confirm in a tenant that the read-only state is in effect.
+  - fr: "Require approved client app est retiré : depuis le 30 juin 2026, ce contrôle et toute stratégie qui l'utilise sont en lecture seule (impossible d'en créer ou d'en modifier, seulement de les désactiver ou de les supprimer), mais les stratégies existantes restent appliquées tant qu'elles sont activées. Pour toute nouvelle stratégie, utiliser uniquement Require app protection policy."
+    en: "Require approved client app is retired: since 30 June 2026 the control and any policy using it are read-only (you can't create or edit such policies, only disable or delete them), yet existing policies are still enforced while enabled. For any new policy, use only Require app protection policy."
+miniLab:
+  goal:
+    fr: "Créer avec Microsoft Graph PowerShell une stratégie qui exige la MFA pour tous les utilisateurs sur toutes les ressources, en Report-only, en excluant le groupe des comptes d'accès d'urgence."
+    en: "With Microsoft Graph PowerShell, create a policy requiring MFA for all users on all resources, in report-only mode, excluding the emergency access accounts group."
+  language: powershell
+  code: |
+    Connect-MgGraph -Scopes "Policy.Read.All", "Policy.ReadWrite.ConditionalAccess"
+    Import-Module Microsoft.Graph.Identity.SignIns
+
+    $params = @{
+      displayName   = "CA01 - All resources - Require MFA - All users"
+      state         = "enabledForReportingButNotEnforced"
+      conditions    = @{
+        clientAppTypes = @("browser", "mobileAppsAndDesktopClients")
+        applications   = @{ includeApplications = @("All") }
+        users          = @{
+          includeUsers  = @("All")
+          excludeGroups = @("<EmergencyAccess-group-object-id>")
+        }
+      }
+      grantControls = @{
+        operator        = "OR"
+        builtInControls = @("mfa")
+      }
+    }
+
+    New-MgIdentityConditionalAccessPolicy -BodyParameter $params
+  notes:
+    fr: "Connect-MgGraph doit précéder toute commande Graph. Autorisations Graph : Policy.Read.All et Policy.ReadWrite.ConditionalAccess, avec le rôle Conditional Access Administrator (ou Security Administrator). Seuls les clients d'authentification moderne sont ciblés, car les clients hérités ne peuvent pas faire de MFA. Vérifier l'onglet Report-only des journaux de connexion, puis passer state à enabled."
+    en: "Connect-MgGraph must run before any Graph command. Graph permissions: Policy.Read.All and Policy.ReadWrite.ConditionalAccess, with the Conditional Access Administrator (or Security Administrator) role. Only modern authentication clients are targeted because legacy clients can't do MFA. Check the Report-only tab of the sign-in logs, then set state to enabled."
+sources:
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policies
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-users-groups
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-assignment-network
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-session
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-report-only
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/what-if-tool
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-common
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/plan-conditional-access
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/workload-identity
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-risk-based-sign-in
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-risk-based-user
+  - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths
+  - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/security-emergency-access
+  - https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults
+  - https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-post-policies?view=graph-rest-1.0
+  - https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessusers?view=graph-rest-1.0
+  - https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccesspolicy?view=graph-rest-1.0
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/migrate-approved-client-app
+  - https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.identity.signins/new-mgidentityconditionalaccesspolicy?view=graph-powershell-1.0
+  - https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.authentication/connect-mggraph?view=graph-powershell-1.0
+status: verified
+verifiedAt: 2026-09-26
+previewFeature: false
+needsHumanReview: true

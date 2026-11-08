@@ -1,0 +1,174 @@
+id: sc500-d1-d1-3-3-defender-controls
+certId: sc-500
+kind: foundation
+sectionIds: [D1.3]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-3-2-defender-compliance]
+title:
+  fr: "Contrôles de sécurité dans Defender for Cloud"
+  en: "Security Controls in Defender for Cloud"
+tldr:
+  fr:
+    - "Cinq normes de sécurité par défaut: MCSB (Azure, AWS, GCP), AWS Foundational Security Best Practices, GCP Default."
+    - "Les normes de sécurité évaluent la posture de configuration continuellement. Chaque norme est assignée à une portée (abonnement, compte, projet) avec trois états: conforme (vert), non-conforme (rouge), non évaluable (gris)."
+    - "Secure Score n'augmente que quand TOUS les défauts d'une ressource dans un contrôle sont corrigés (règle tout-ou-rien)."
+    - "Defender CSPM (payant) offre des capacités avancées comme attack path analysis, governance rules, custom recommendations. Foundational CSPM (gratuit) = recommandations et Secure Score."
+    - "Distinction critique: recommandations (posture CSPM) vs. alertes (menaces temps réel CWPP). Les alertes disparaissent après 90 jours; les recommandations persistent jusqu'à correction."
+  en:
+    - "Five default security standards: MCSB (Azure, AWS, GCP), AWS Foundational Security Best Practices, GCP Default."
+    - "Security standards continuously assess configuration posture. Each standard is assigned to a scope (subscription, account, project) with three states: compliant (green), non-compliant (red), unavailable (gray)."
+    - "Secure Score increases only when ALL issues for a resource in a control are fixed (all-or-nothing rule)."
+    - "Defender CSPM (paid) offers advanced capabilities like attack path analysis, governance rules, custom recommendations. Foundational CSPM (free) = recommendations and Secure Score."
+    - "Critical distinction: recommendations (posture CSPM) vs. alerts (real-time threats CWPP). Alerts disappear after 90 days; recommendations persist until fixed."
+
+visual:
+  kind: matrix
+  caption:
+    fr: "Les trois états d'un contrôle de conformité dans Defender for Cloud"
+    en: "The three states of a compliance control in Defender for Cloud"
+  columns:
+    - fr: "Indicateur"
+      en: "Indicator"
+    - fr: "Signification"
+      en: "Meaning"
+    - fr: "Impact sur Secure Score"
+      en: "Impact on Secure Score"
+  rows:
+    - label:
+        fr: "Conforme"
+        en: "Compliant"
+      cells:
+        - fr: "Cercle vert"
+          en: "Green circle"
+        - fr: "Toutes les ressources satisfont la norme"
+          en: "All resources meet the standard"
+        - fr: "Score plein pour ce contrôle"
+          en: "Full score for this control"
+    - label:
+        fr: "Non-conforme"
+        en: "Non-compliant"
+      cells:
+        - fr: "Cercle rouge"
+          en: "Red circle"
+        - fr: "Au moins une ressource ne satisfait pas"
+          en: "At least one resource does not meet"
+        - fr: "Zéro point jusqu'à remédiation complète"
+          en: "Zero points until complete remediation"
+    - label:
+        fr: "Non évaluable"
+        en: "Unavailable"
+      cells:
+        - fr: "Cercle gris"
+          en: "Gray circle"
+        - fr: "Évaluation manuelle requise"
+          en: "Manual evaluation required"
+        - fr: "Pas d'évaluation automatique"
+          en: "No automatic assessment"
+
+concepts:
+  - fr: "Normes de sécurité et évaluations continues pour évaluer la posture des ressources cloud"
+    en: "Security standards and continuous assessment to evaluate cloud resource posture"
+  - fr: "Contrôles de conformité regroupent des recommandations de sécurité liées avec trois états possibles"
+    en: "Compliance controls group related security recommendations with three possible states"
+  - fr: "Secure Score mesure la conformité aux standards et augmente seulement avec une remediation complète"
+    en: "Secure Score measures compliance with standards and increases only with complete remediation"
+  - fr: "Plans Defender spécialisés protègent des workloads spécifiques (Serveurs, Bases de données, Stockage, Conteneurs)"
+    en: "Specialized Defender plans protect specific workloads (Servers, Databases, Storage, Containers)"
+  - fr: "Distinction critique entre recommandations CSPM et alertes CWPP pour prioriser les actions"
+    en: "Critical distinction between CSPM recommendations and CWPP alerts for prioritizing actions"
+
+keyPoints:
+  - id: mcsb-default
+    fr: "MCSB est la norme par défaut appliquée automatiquement à Azure, AWS et GCP"
+    en: "MCSB is the default standard applied automatically to Azure, AWS, and GCP"
+    examWeight: high
+
+  - id: compliance-controls
+    fr: "Les contrôles de conformité regroupent des recommandations connexes avec trois états: conforme (vert), non-conforme (rouge), non évaluable (gris)"
+    en: "Compliance controls group related recommendations with three states: compliant (green), non-compliant (red), unavailable (gray)"
+    examWeight: high
+
+  - id: standards-scope
+    fr: "Chaque norme est assignée à une portée (abonnement Azure, compte AWS, projet GCP) et évaluée continuellement"
+    en: "Each standard is assigned to a scope (Azure subscription, AWS account, GCP project) and continuously assessed"
+    examWeight: medium
+
+  - id: secure-score-all-or-nothing
+    fr: "Secure Score n'augmente que quand TOUS les défauts d'une ressource dans un contrôle sont corrigés"
+    en: "Secure Score increases only when ALL issues for a resource in a control are fixed"
+    examWeight: high
+
+  - id: cspm-plans
+    fr: "Defender CSPM (payant) offre attack path, governance rules, custom recommendations. Foundational (gratuit) = recommandations et Secure Score"
+    en: "Defender CSPM (paid) offers attack path, governance rules, custom recommendations. Foundational (free) = recommendations and Secure Score"
+    examWeight: medium
+
+  - id: workload-protections
+    fr: "Plans Defender spécialisés protègent Servers (Plan 1/2), Databases, Storage (Azure), App Service (Azure), Containers (multicloud)"
+    en: "Specialized Defender plans protect Servers (Plan 1/2), Databases, Storage (Azure), App Service (Azure), Containers (multicloud)"
+    examWeight: high
+
+  - id: multicloud-coverage
+    fr: "Seuls Servers, Containers, CSPM, DevOps fonctionnent uniformément sur AWS/GCP. Storage, App Service, Key Vault = Azure uniquement"
+    en: "Only Servers, Containers, CSPM, DevOps work uniformly on AWS/GCP. Storage, App Service, Key Vault = Azure only"
+    examWeight: high
+
+  - id: alerts-vs-recommendations
+    fr: "Recommandations = évaluation posture CSPM. Alertes = détections temps réel CWPP. Les alertes disparaissent après 90 jours"
+    en: "Recommendations = posture assessment CSPM. Alerts = real-time threat detection CWPP. Alerts disappear after 90 days"
+    examWeight: high
+
+  - id: storage-threats
+    fr: "Defender for Storage détecte malware, fuite données sensibles, abus jeton SAS, corruption de données"
+    en: "Defender for Storage detects malware, sensitive data exfiltration, SAS token abuse, data corruption"
+    examWeight: medium
+
+  - id: databases-subplans
+    fr: "Defender for Databases offre 4 sous-plans: Azure SQL (Azure), SQL Servers on Machines (multicloud), Open-source (Azure/AWS), Cosmos DB (Azure)"
+    en: "Defender for Databases offers 4 sub-plans: Azure SQL (Azure), SQL Servers on Machines (multicloud), Open-source (Azure/AWS), Cosmos DB (Azure)"
+    examWeight: medium
+
+  - id: app-service-dangling-dns
+    fr: "Defender for App Service détecte les entrées DNS orphelines, prévenant les attaques de takeover de sous-domaine"
+    en: "Defender for App Service detects orphaned DNS entries, preventing subdomain takeover attacks"
+    examWeight: low
+
+relatedResources:
+  - title:
+      fr: "Concepts de la conformité réglementaire"
+      en: "Regulatory Compliance Concepts"
+    url: https://learn.microsoft.com/azure/defender-for-cloud/concept-regulatory-compliance-standards
+
+  - title:
+      fr: "Remédier aux recommandations"
+      en: "Remediate Security Recommendations"
+    url: https://learn.microsoft.com/azure/defender-for-cloud/implement-security-recommendations
+
+  - title:
+      fr: "Gérer et répondre aux alertes de sécurité"
+      en: "Manage and Respond to Security Alerts"
+    url: https://learn.microsoft.com/azure/defender-for-cloud/manage-respond-alerts
+
+  - title:
+      fr: "Matrice de support multicloud"
+      en: "Multicloud Workload Protection Support Matrix"
+    url: https://learn.microsoft.com/azure/defender-for-cloud/multicloud-support-matrix
+
+  - title:
+      fr: "Planifier Defender for Servers"
+      en: "Plan Defender for Servers Deployment"
+    url: https://learn.microsoft.com/azure/defender-for-cloud/plan-defender-for-servers
+
+sources:
+  - https://learn.microsoft.com/azure/defender-for-cloud/concept-regulatory-compliance-standards
+  - https://learn.microsoft.com/azure/defender-for-cloud/concept-regulatory-compliance
+  - https://learn.microsoft.com/azure/defender-for-cloud/secure-score-security-controls
+  - https://learn.microsoft.com/azure/defender-for-cloud/alerts-overview
+  - https://learn.microsoft.com/azure/defender-for-cloud/defender-for-cloud-introduction#cloud-workload-protection-platform-cwpp
+  - https://learn.microsoft.com/azure/defender-for-cloud/multicloud-support-matrix
+  - https://learn.microsoft.com/azure/defender-for-cloud/defender-for-storage-introduction
+  - https://learn.microsoft.com/azure/defender-for-cloud/defender-for-app-service-introduction
+
+status: verified
+verifiedAt: "2026-09-27"

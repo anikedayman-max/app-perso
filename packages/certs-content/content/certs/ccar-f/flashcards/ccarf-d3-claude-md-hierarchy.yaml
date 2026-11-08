@@ -1,0 +1,104 @@
+lessonId: ccarf-d3-claude-md-hierarchy
+cards:
+  - id: what-is-claude-md
+    kind: definition
+    front:
+      en: "What is a CLAUDE.md file, in Claude Code's memory model?"
+      fr: "Qu'est-ce qu'un fichier CLAUDE.md, dans le modèle de mémoire de Claude Code ?"
+    back:
+      en: "A markdown file with plain-text instructions you write, loaded at the start of every session as an extra message. It's contrasted with auto memory, which Claude writes itself."
+      fr: "Un fichier markdown d'instructions en texte brut que vous rédigez, chargé au début de chaque session comme un message supplémentaire. À distinguer de la mémoire automatique, que Claude rédige lui-même."
+    sources:
+      - https://code.claude.com/docs/en/memory
+  - id: scope-load-order
+    kind: fact
+    front:
+      en: "In which order does Claude Code load CLAUDE.md scopes into context at launch?"
+      fr: "Dans quel ordre Claude Code charge-t-il les portées de CLAUDE.md dans le contexte au lancement ?"
+    back:
+      en: "Managed policy, then user (~/.claude/CLAUDE.md), then project (CLAUDE.md or .claude/CLAUDE.md), then that project's CLAUDE.local.md."
+      fr: "Politique managée, puis utilisateur (~/.claude/CLAUDE.md), puis projet (CLAUDE.md ou .claude/CLAUDE.md), puis le CLAUDE.local.md de ce projet."
+    sources:
+      - https://code.claude.com/docs/en/memory
+  - id: concatenation-not-override
+    kind: trap
+    front:
+      en: "Does a project CLAUDE.md override a conflicting instruction in ~/.claude/CLAUDE.md?"
+      fr: "Un CLAUDE.md de projet écrase-t-il une instruction contradictoire de ~/.claude/CLAUDE.md ?"
+    back:
+      en: "No. CLAUDE.md files are concatenated into context, not layered by override like settings.json; on a conflict, Claude may follow either instruction."
+      fr: "Non. Les fichiers CLAUDE.md sont concaténés dans le contexte, pas superposés par écrasement comme settings.json ; en cas de conflit, Claude peut suivre l'une ou l'autre instruction."
+    sources:
+      - https://code.claude.com/docs/en/memory
+  - id: subdirectory-on-demand
+    kind: fact
+    front:
+      en: "You launch Claude Code at the repository root. When does packages/api/CLAUDE.md load?"
+      fr: "Vous lancez Claude Code à la racine du dépôt. Quand packages/api/CLAUDE.md se charge-t-il ?"
+    back:
+      en: "Not at launch. Only on demand, when Claude reads a file inside packages/api/. (Launched from packages/api/ itself, it would load at startup.)"
+      fr: "Pas au lancement. Seulement à la demande, quand Claude lit un fichier de packages/api/. (Lancé depuis packages/api/ lui-même, il se chargerait au démarrage.)"
+    sources:
+      - https://code.claude.com/docs/en/memory
+  - id: claude-local-purpose
+    kind: definition
+    front:
+      en: "What is CLAUDE.local.md for?"
+      fr: "À quoi sert CLAUDE.local.md ?"
+    back:
+      en: "Personal, project-specific preferences (sandbox URLs, test data) that load alongside the project's CLAUDE.md but stay out of version control — add it to .gitignore."
+      fr: "Des préférences personnelles propres à un projet (URLs de bac à sable, données de test) qui se chargent aux côtés du CLAUDE.md du projet, mais restent hors du contrôle de version — l'ajouter au .gitignore."
+    sources:
+      - https://code.claude.com/docs/en/memory
+  - id: import-recursion-limit
+    kind: fact
+    front:
+      en: "What is the recursion limit for @path imports in CLAUDE.md?"
+      fr: "Quelle est la limite de récursion des imports @chemin dans CLAUDE.md ?"
+    back:
+      en: "An imported file can itself import others, up to a maximum depth of four hops."
+      fr: "Un fichier importé peut lui-même en importer d'autres, jusqu'à une profondeur maximale de quatre niveaux."
+    sources:
+      - https://code.claude.com/docs/en/memory
+  - id: import-skips-code-spans
+    kind: trap
+    front:
+      en: "Does writing `@README` inside backticks import that file?"
+      fr: "Écrire `@README` entre backticks importe-t-il ce fichier ?"
+    back:
+      en: "No. Import parsing skips Markdown code spans and fenced code blocks, so backticked text stays literal."
+      fr: "Non. L'analyse des imports ignore les spans de code et les blocs de code markdown, donc ce texte entre backticks reste littéral."
+    sources:
+      - https://code.claude.com/docs/en/memory
+  - id: per-directory-vs-rules
+    kind: comparison
+    front:
+      en: "Per-directory CLAUDE.md vs a .claude/rules/ topic file: where do they live and when do they load?"
+      fr: "CLAUDE.md par répertoire ou fichier .claude/rules/ : où vivent-ils et quand se chargent-ils ?"
+    back:
+      en: "A per-directory CLAUDE.md sits inside its own directory and loads at launch (if you start there) or on demand. A .claude/rules/ file sits centrally and loads at launch unless a paths pattern scopes it to matching files."
+      fr: "Un CLAUDE.md par répertoire vit dans son propre répertoire et se charge au lancement (si l'on démarre là) ou à la demande. Un fichier .claude/rules/ est centralisé et se charge au lancement, sauf si un motif paths le restreint aux fichiers correspondants."
+    sources:
+      - https://code.claude.com/docs/en/memory
+      - https://code.claude.com/docs/en/large-codebases
+  - id: user-file-not-shared
+    kind: fact
+    front:
+      en: "Are instructions in ~/.claude/CLAUDE.md shared with teammates through version control?"
+      fr: "Les instructions de ~/.claude/CLAUDE.md sont-elles partagées avec les coéquipiers par le contrôle de version ?"
+    back:
+      en: "No. It's personal to that user's machine; to share instructions with the team, put them in the project's CLAUDE.md instead."
+      fr: "Non. Il est personnel à la machine de cet utilisateur ; pour partager des instructions avec l'équipe, il faut les mettre dans le CLAUDE.md de projet."
+    sources:
+      - https://code.claude.com/docs/en/memory
+  - id: memory-vs-context-command
+    kind: trap
+    front:
+      en: "Which command does the exam guide name for verifying loaded memory files, and what does current Claude Code add?"
+      fr: "Quelle commande le guide d'examen désigne-t-il pour vérifier les fichiers de mémoire chargés, et qu'ajoute Claude Code actuel ?"
+    back:
+      en: "/memory, which lists and opens memory file locations (including files not created yet). Current docs add /context, whose Memory files list confirms what actually loaded into the session."
+      fr: "/memory, qui liste et ouvre les emplacements de fichiers de mémoire (y compris des fichiers pas encore créés). La documentation actuelle ajoute /context, dont la liste Memory files confirme ce qui a réellement été chargé dans la session."
+    sources:
+      - https://code.claude.com/docs/en/memory
+      - https://code.claude.com/docs/en/commands

@@ -1,0 +1,495 @@
+# SC-500 blueprint. English titles are copied verbatim from the official study guide
+# (studyGuideUrl) so `pnpm content:drift` can compare them; French titles are translations
+# that keep official product and feature names in English.
+id: sc-500
+code: SC-500
+title:
+  en: Implementing End-to-End Security Controls for Cloud and AI Workloads
+  fr: Mise en œuvre de contrôles de sécurité de bout en bout pour les charges de travail cloud et IA
+studyGuideUrl: https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/sc-500
+blueprintVerifiedAt: "2026-09-26"
+sourceHosts: [learn.microsoft.com]
+passingScore: 700
+
+exam:
+  # Microsoft does not publish the question count; most exams have 40-60 questions.
+  questionCount:
+    value: 50
+    confirmed: false
+    source: https://learn.microsoft.com/en-us/credentials/support/exam-duration-exam-experience
+  # 100 min for associate exams without labs, 120 min with labs; SC-500 lab status is unknown.
+  durationMinutes:
+    value: 100
+    confirmed: false
+    source: https://learn.microsoft.com/en-us/credentials/support/exam-duration-exam-experience
+
+officialResources:
+  - kind: study-guide
+    label: { en: Study guide, fr: Guide d'étude }
+    url: https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/sc-500
+  - kind: certification-page
+    label:
+      {
+        en: "Certification: Cloud and AI Security Engineer Associate",
+        fr: "Certification : Cloud and AI Security Engineer Associate",
+      }
+    url: https://learn.microsoft.com/en-us/credentials/certifications/cloud-and-ai-security-engineer-associate/
+  - kind: training
+    label: { en: "Official course SC-500T00", fr: "Cours officiel SC-500T00" }
+    url: https://learn.microsoft.com/en-us/training/courses/sc-500t00
+  - kind: exam-sandbox
+    label:
+      { en: Exam sandbox (exam interface demo), fr: "Bac à sable d'examen (démo de l'interface)" }
+    url: https://aka.ms/examdemo
+  # Not published yet: usually available within 8 weeks after the exam leaves beta.
+  - kind: practice-assessment
+    label: { en: Official practice assessment, fr: Évaluation d'entraînement officielle }
+
+domains:
+  - id: D1
+    title:
+      en: Manage identity, access, and governance
+      fr: Gérer l'identité, l'accès et la gouvernance
+    weight: { min: 20, max: 25 }
+    sections:
+      - id: D1.1
+        title:
+          en: Secure access to resources by using Microsoft Entra ID
+          fr: Sécuriser l'accès aux ressources avec Microsoft Entra ID
+        skills:
+          - id: D1.1.1
+            title:
+              en: Implement and configure Privileged Identity Management (PIM)
+              fr: Implémenter et configurer Privileged Identity Management (PIM)
+          - id: D1.1.2
+            title:
+              en: Implement conditional access policies
+              fr: Implémenter des stratégies Conditional Access
+          - id: D1.1.3
+            title:
+              en: Implement and configure authentication methods, including multifactor authentication (MFA) and passwordless
+              fr: Implémenter et configurer les méthodes d'authentification, dont l'authentification multifacteur (MFA) et le passwordless
+          - id: D1.1.4
+            title:
+              en: Implement and configure identity for applications, including enterprise applications and app registrations
+              fr: Implémenter et configurer l'identité des applications, dont les enterprise applications et les app registrations
+          - id: D1.1.5
+            title:
+              en: Manage OAuth permission grants and consent settings
+              fr: Gérer les autorisations OAuth accordées et les paramètres de consentement
+          - id: D1.1.6
+            title:
+              en: Implement and configure managed identities for Azure resources
+              fr: Implémenter et configurer les managed identities pour les ressources Azure
+      - id: D1.2
+        title:
+          en: Secure secrets and keys by using Azure Key Vault
+          fr: Sécuriser les secrets et les clés avec Azure Key Vault
+        skills:
+          - id: D1.2.1
+            title: { en: Deploy Key Vault, fr: Déployer Key Vault }
+          - id: D1.2.2
+            title: { en: Configure Key Vault settings, fr: Configurer les paramètres de Key Vault }
+          - id: D1.2.3
+            title: { en: Configure access to Key Vault, fr: Configurer l'accès à Key Vault }
+          - id: D1.2.4
+            title:
+              en: Configure firewall settings on Key Vault
+              fr: Configurer les paramètres de pare-feu de Key Vault
+          - id: D1.2.5
+            title:
+              {
+                en: "Manage keys, secrets, and certificates",
+                fr: "Gérer les clés, les secrets et les certificats",
+              }
+          - id: D1.2.6
+            title:
+              en: Scan for secrets by using Defender Cloud Security Posture Management (Defender CSPM)
+              fr: Rechercher des secrets exposés avec Defender Cloud Security Posture Management (Defender CSPM)
+          - id: D1.2.7
+            title:
+              { en: Implement Defender for Key Vault, fr: Mettre en œuvre Defender for Key Vault }
+      - id: D1.3
+        title:
+          en: Implement governance to enforce security and regulatory compliance
+          fr: Mettre en œuvre la gouvernance pour imposer la sécurité et la conformité réglementaire
+        skills:
+          - id: D1.3.1
+            title:
+              en: Implement and configure security controls by using Azure Policy, including built-in and custom policy definitions
+              fr: Implémenter et configurer des contrôles de sécurité avec Azure Policy, dont les définitions de stratégie intégrées et personnalisées
+          - id: D1.3.2
+            title:
+              en: Evaluate regulatory compliance by using Microsoft Defender for Cloud
+              fr: Évaluer la conformité réglementaire avec Microsoft Defender for Cloud
+          - id: D1.3.3
+            title:
+              en: Implement and configure security controls in Defender for Cloud, including security standards and recommendations
+              fr: Implémenter et configurer des contrôles de sécurité dans Defender for Cloud, dont les standards de sécurité et les recommandations
+          - id: D1.3.4
+            title:
+              {
+                en: Implement resource locks,
+                fr: Implémenter des resource locks (verrous de ressources),
+              }
+          - id: D1.3.5
+            title:
+              {
+                en: Manage Azure built-in role assignments,
+                fr: Gérer les attributions de rôles intégrés Azure,
+              }
+          - id: D1.3.6
+            title:
+              en: Manage custom roles, including Azure roles and Microsoft Entra roles
+              fr: Gérer les rôles personnalisés, dont les rôles Azure et les rôles Microsoft Entra
+          - id: D1.3.7
+            title:
+              en: Evaluate and remediate overprivileged access assignments by using Azure role-based access control (RBAC)
+              fr: Évaluer et corriger les attributions d'accès surprivilégiées avec Azure RBAC
+          - id: D1.3.8
+            title:
+              en: Configure security controls for backup protection by using Azure Backup security features
+              fr: Configurer les contrôles de sécurité protégeant les sauvegardes avec les fonctionnalités de sécurité d'Azure Backup
+          - id: D1.3.9
+            title:
+              en: Implement and configure security controls by using infrastructure as code
+              fr: Implémenter et configurer des contrôles de sécurité avec l'infrastructure as code (IaC)
+
+  - id: D2
+    title:
+      en: Secure storage, databases, and networking
+      fr: Sécuriser le stockage, les bases de données et le réseau
+    weight: { min: 25, max: 30 }
+    sections:
+      - id: D2.1
+        title:
+          { en: Implement security for storage accounts, fr: Sécuriser les comptes de stockage }
+        skills:
+          - id: D2.1.1
+            title:
+              en: Implement and configure security for storage accounts
+              fr: Implémenter et configurer la sécurité des comptes de stockage
+          - id: D2.1.2
+            title:
+              {
+                en: Configure Azure Storage firewall rules,
+                fr: Configurer les règles de pare-feu d'Azure Storage,
+              }
+          - id: D2.1.3
+            title:
+              en: Implement Defender for Storage threat protection configurations
+              fr: Mettre en œuvre les configurations de protection contre les menaces de Defender for Storage
+          - id: D2.1.4
+            title:
+              en: Manage access to storage, including access policies
+              fr: Gérer l'accès au stockage, dont les access policies (stratégies d'accès)
+      - id: D2.2
+        title: { en: Implement security for databases, fr: Sécuriser les bases de données }
+        skills:
+          - id: D2.2.1
+            title:
+              en: Implement platform-level security configurations in Azure SQL
+              fr: Implémenter les configurations de sécurité au niveau plateforme dans Azure SQL
+          - id: D2.2.2
+            title:
+              en: Configure database auditing for Azure SQL Database and Azure SQL Managed Instance
+              fr: Configurer l'audit de base de données pour Azure SQL Database et Azure SQL Managed Instance
+          - id: D2.2.3
+            title:
+              en: Configure Defender for Databases protection across Azure database services
+              fr: Configurer la protection Defender for Databases sur les services de base de données Azure
+      - id: D2.3
+        title:
+          {
+            en: Implement security for Azure network services,
+            fr: Sécuriser les services réseau Azure,
+          }
+        skills:
+          - id: D2.3.1
+            title:
+              en: Implement and manage network security groups (NSGs) and application security groups (ASGs)
+              fr: Implémenter et gérer les network security groups (NSG) et les application security groups (ASG)
+          - id: D2.3.2
+            title:
+              en: Implement and configure network access policies by using Azure Virtual Network Manager
+              fr: Implémenter et configurer des stratégies d'accès réseau avec Azure Virtual Network Manager
+          - id: D2.3.3
+            title:
+              {
+                en: Configure security for an Azure Virtual WAN,
+                fr: Configurer la sécurité d'un Azure Virtual WAN,
+              }
+          - id: D2.3.4
+            title:
+              en: Implement and configure security for virtual private network (VPN) connections
+              fr: Implémenter et configurer la sécurité des connexions VPN (réseau privé virtuel)
+          - id: D2.3.5
+            title:
+              en: Implement and configure Microsoft Entra Private Access
+              fr: Implémenter et configurer Microsoft Entra Private Access
+          - id: D2.3.6
+            title:
+              en: Configure Azure private endpoints to secure access to Azure platform as a service (PaaS) resources
+              fr: Configurer des private endpoints Azure pour sécuriser l'accès aux ressources PaaS Azure
+          - id: D2.3.7
+            title:
+              en: Configure Azure Private Link services to secure access to network resources
+              fr: Configurer des services Azure Private Link pour sécuriser l'accès aux ressources réseau
+          - id: D2.3.8
+            title:
+              {
+                en: Implement and configure Azure Firewall,
+                fr: Implémenter et configurer Azure Firewall,
+              }
+          - id: D2.3.9
+            title:
+              en: Evaluate effective security rules by using Azure Network Watcher diagnostics
+              fr: Évaluer les règles de sécurité effectives avec les diagnostics d'Azure Network Watcher
+
+  - id: D3
+    title: { en: Secure compute, fr: Sécuriser le calcul (compute) }
+    weight: { min: 20, max: 25 }
+    sections:
+      - id: D3.1
+        title: { en: Implement security for AI, fr: Sécuriser l'IA }
+        tags: [ai]
+        skills:
+          - id: D3.1.1
+            title:
+              en: Identify overexposure of data in SharePoint
+              fr: Identifier la surexposition des données dans SharePoint
+          - id: D3.1.2
+            title:
+              en: Identify risks related to Microsoft Copilot and AI apps by using Microsoft Purview Data Security Posture Management (DSPM)
+              fr: Identifier les risques liés à Microsoft Copilot et aux applications d'IA avec Microsoft Purview Data Security Posture Management (DSPM)
+          - id: D3.1.3
+            title:
+              en: Enable and configure real-time protection for Microsoft Copilot Studio agents
+              fr: Activer et configurer la protection en temps réel des agents Microsoft Copilot Studio
+          - id: D3.1.4
+            title:
+              en: Implement conditional access for Microsoft Entra Agent ID
+              fr: Implémenter Conditional Access pour Microsoft Entra Agent ID
+          - id: D3.1.5
+            title:
+              en: Analyze blast radius for security risks related to Entra Agent ID by using Defender XDR
+              fr: Analyser le blast radius (rayon d'impact) des risques de sécurité liés à Entra Agent ID avec Defender XDR
+          - id: D3.1.6
+            title: { en: Manage Entra Agent ID access, fr: Gérer les accès d'Entra Agent ID }
+          - id: D3.1.7
+            title:
+              en: Configure and deploy AI Gateway in Azure API Management for Microsoft Foundry
+              fr: Configurer et déployer AI Gateway dans Azure API Management pour Microsoft Foundry
+          - id: D3.1.8
+            title:
+              en: Enable Defender for AI Service in Cloud Workload Protection in Defender for Cloud
+              fr: Activer Defender for AI Service dans la protection des charges de travail cloud (CWP) de Defender for Cloud
+          - id: D3.1.9
+            title:
+              en: Configure guardrails for agent security in Foundry
+              fr: Configurer des guardrails pour la sécurité des agents dans Foundry
+          - id: D3.1.10
+            title:
+              en: Monitor AI security by using the Data and AI security dashboard in Defender for Cloud
+              fr: Surveiller la sécurité de l'IA avec le tableau de bord Data and AI security de Defender for Cloud
+          - id: D3.1.11
+            title:
+              {
+                en: Manage agents in Microsoft 365 admin center,
+                fr: Gérer les agents dans le Microsoft 365 admin center,
+              }
+      - id: D3.2
+        title:
+          en: Implement security for servers and virtual machines (VMs)
+          fr: Sécuriser les serveurs et les machines virtuelles (VM)
+        skills:
+          - id: D3.2.1
+            title:
+              {
+                en: Implement and configure disk encryption,
+                fr: Implémenter et configurer le chiffrement des disques,
+              }
+          - id: D3.2.2
+            title:
+              { en: Plan and implement Azure Bastion, fr: Planifier et implémenter Azure Bastion }
+          - id: D3.2.3
+            title:
+              en: Enable and enforce use of just-in-time (JIT) VM access
+              fr: Activer et imposer l'accès just-in-time (JIT) aux VM
+          - id: D3.2.4
+            title:
+              en: Extend security controls to hybrid and multicloud servers by using Azure Arc
+              fr: Étendre les contrôles de sécurité aux serveurs hybrides et multicloud avec Azure Arc
+          - id: D3.2.5
+            title:
+              en: Onboard servers to Defender for Servers in Defender for Cloud, including hybrid and multicloud scenarios
+              fr: Intégrer des serveurs à Defender for Servers dans Defender for Cloud, y compris en hybride et multicloud
+          - id: D3.2.6
+            title:
+              en: Configure Defender for Servers settings, including vulnerability scanning, and endpoint detection and response (EDR)
+              fr: Configurer les paramètres de Defender for Servers, dont l'analyse des vulnérabilités et l'EDR (endpoint detection and response)
+          - id: D3.2.7
+            title:
+              en: Implement and manage agentless scanning for VMs in Defender for Servers
+              fr: Implémenter et gérer l'agentless scanning (analyse sans agent) des VM dans Defender for Servers
+          - id: D3.2.8
+            title:
+              en: Configure security features on a VM, including secure boot, virtual Trusted Platform Module (vTPM), integrity monitoring, and security type
+              fr: "Configurer les fonctionnalités de sécurité d'une VM : secure boot, virtual Trusted Platform Module (vTPM), integrity monitoring et security type"
+          - id: D3.2.9
+            title:
+              en: Enforce security configuration of Azure-managed servers by using Azure Machine Configuration
+              fr: Imposer la configuration de sécurité des serveurs gérés par Azure avec Azure Machine Configuration
+      - id: D3.3
+        title:
+          en: Implement security for application platform services
+          fr: Sécuriser les services de plateforme applicative
+        skills:
+          - id: D3.3.1
+            title:
+              en: Detect misconfigurations and runtime risks in container workloads by using Defender for Containers
+              fr: Détecter les erreurs de configuration et les risques à l'exécution des conteneurs avec Defender for Containers
+          - id: D3.3.2
+            title:
+              en: Implement and configure security controls for Azure Kubernetes Service (AKS)
+              fr: Implémenter et configurer les contrôles de sécurité d'Azure Kubernetes Service (AKS)
+          - id: D3.3.3
+            title:
+              en: Implement and configure security controls for Azure Container Registry
+              fr: Implémenter et configurer les contrôles de sécurité d'Azure Container Registry
+          - id: D3.3.4
+            title:
+              en: Implement and configure security controls for Azure Container Instances and Azure Container Apps
+              fr: Implémenter et configurer les contrôles de sécurité d'Azure Container Instances et d'Azure Container Apps
+          - id: D3.3.5
+            title:
+              en: Implement and configure security controls for Azure Functions, including authentication and network access
+              fr: Implémenter et configurer les contrôles de sécurité d'Azure Functions, dont l'authentification et l'accès réseau
+          - id: D3.3.6
+            title:
+              en: Implement and configure security controls for Azure Logic Apps
+              fr: Implémenter et configurer les contrôles de sécurité d'Azure Logic Apps
+          - id: D3.3.7
+            title:
+              en: Implement and configure security controls for Azure App Service
+              fr: Implémenter et configurer les contrôles de sécurité d'Azure App Service
+          - id: D3.3.8
+            title:
+              en: Implement and configure Azure Web Application Firewall
+              fr: Implémenter et configurer Azure Web Application Firewall
+          - id: D3.3.9
+            title:
+              en: Implement security policies for back-end API protection by using API Management
+              fr: Mettre en œuvre des stratégies de sécurité pour protéger les API back-end avec API Management
+
+  - id: D4
+    title:
+      { en: Manage and monitor security posture, fr: Gérer et surveiller la posture de sécurité }
+    weight: { min: 20, max: 25 }
+    sections:
+      - id: D4.1
+        title:
+          en: Manage security posture by using Defender for Cloud
+          fr: Gérer la posture de sécurité avec Defender for Cloud
+        skills:
+          - id: D4.1.1
+            title:
+              {
+                en: Identify security risks by using Defender CSPM,
+                fr: Identifier les risques de sécurité avec Defender CSPM,
+              }
+          - id: D4.1.2
+            title:
+              en: Evaluate compliance against security frameworks by using Defender for Cloud
+              fr: Évaluer la conformité aux référentiels de sécurité avec Defender for Cloud
+          - id: D4.1.3
+            title:
+              en: Enable and configure Defender for Cloud workload protection plans
+              fr: Activer et configurer les plans de protection des charges de travail de Defender for Cloud
+          - id: D4.1.4
+            title:
+              en: Connect hybrid cloud and multicloud environments to Defender for Cloud, including Amazon Web Services (AWS) and Google Cloud Platform (GCP)
+              fr: Connecter des environnements hybrides et multicloud à Defender for Cloud, dont Amazon Web Services (AWS) et Google Cloud Platform (GCP)
+          - id: D4.1.5
+            title:
+              en: Configure Microsoft Defender Vulnerability Management settings for Azure VMs
+              fr: Configurer les paramètres de Microsoft Defender Vulnerability Management pour les VM Azure
+          - id: D4.1.6
+            title:
+              en: Discover unprotected assets and vulnerabilities by using Microsoft Defender External Attack Surface Management (EASM)
+              fr: Découvrir les ressources non protégées et les vulnérabilités avec Microsoft Defender External Attack Surface Management (EASM)
+      - id: D4.2
+        title:
+          en: Implement activity and event collection in Microsoft Sentinel
+          fr: Mettre en œuvre la collecte d'activités et d'événements dans Microsoft Sentinel
+        skills:
+          - id: D4.2.1
+            title:
+              en: Create and connect workspaces in Microsoft Sentinel
+              fr: Créer et connecter des espaces de travail dans Microsoft Sentinel
+          - id: D4.2.2
+            title:
+              {
+                en: Assign roles in Microsoft Sentinel,
+                fr: Attribuer des rôles dans Microsoft Sentinel,
+              }
+          - id: D4.2.3
+            title:
+              {
+                en: Implement and use content hub solutions,
+                fr: Mettre en œuvre et utiliser les solutions du Content hub,
+              }
+          - id: D4.2.4
+            title:
+              en: Configure and use Microsoft data connectors for Azure resources
+              fr: Configurer et utiliser les connecteurs de données Microsoft pour les ressources Azure
+          - id: D4.2.5
+            title:
+              en: Implement and configure syslog and Common Event Format (CEF) event collections
+              fr: Implémenter et configurer la collecte d'événements Syslog et Common Event Format (CEF)
+          - id: D4.2.6
+            title:
+              en: Implement and configure collection of Windows Security events by using data collection rules, including Windows Event Forwarding (WEF)
+              fr: Implémenter et configurer la collecte des événements de sécurité Windows avec des data collection rules (DCR), dont Windows Event Forwarding (WEF)
+          - id: D4.2.7
+            title:
+              en: Create custom log tables in the workspace to store ingested data
+              fr: Créer des tables de logs personnalisées dans l'espace de travail pour stocker les données ingérées
+          - id: D4.2.8
+            title:
+              en: Implement automation rules and playbooks in Microsoft Sentinel
+              fr: Mettre en œuvre des automation rules et des playbooks dans Microsoft Sentinel
+          - id: D4.2.9
+            title:
+              en: Implement data retention in Microsoft Sentinel data stores
+              fr: Mettre en œuvre la rétention des données dans les magasins de données de Microsoft Sentinel
+          - id: D4.2.10
+            title:
+              {
+                en: Query Microsoft Purview Audit in Defender XDR,
+                fr: Interroger Microsoft Purview Audit dans Defender XDR,
+              }
+      - id: D4.3
+        title:
+          {
+            en: Implement Microsoft Security Copilot,
+            fr: Mettre en œuvre Microsoft Security Copilot,
+          }
+        tags: [ai]
+        skills:
+          - id: D4.3.1
+            title:
+              {
+                en: Configure workspaces for Security Copilot,
+                fr: Configurer les espaces de travail de Security Copilot,
+              }
+          - id: D4.3.2
+            title:
+              en: Manage permissions and roles in Security Copilot
+              fr: Gérer les autorisations et les rôles dans Security Copilot
+          - id: D4.3.3
+            title: { en: Enable and configure plugins, fr: Activer et configurer les plugins }
+          - id: D4.3.4
+            title:
+              en: Enable and configure Microsoft agents and Security Store agents
+              fr: Activer et configurer les agents Microsoft et les agents du Security Store

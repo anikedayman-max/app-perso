@@ -1,0 +1,124 @@
+questions:
+  - id: sc500-q-0021
+    certId: sc-500
+    skillIds:
+      - D2.1.2
+    type: single
+    difficulty: 2
+    stem:
+      fr: Vous avez ajouté une règle de réseau virtuel pour un sous-réseau sur un compte de stockage dont l'action par défaut est Allow. Quel est l'effet ?
+      en: You added a virtual network rule for a subnet on a storage account whose default network access action is Allow. What is the effect?
+    options:
+      - id: a
+        fr: La règle n'a aucun effet restrictif tant que l'action par défaut n'est pas Deny
+        en: The rule has no restricting effect until the default action is set to Deny
+        correct: true
+        why:
+          fr: Les règles de réseau virtuel n'ont d'effet qu'avec l'action par défaut Deny.
+          en: Virtual network rules only take effect with the default action set to Deny.
+      - id: b
+        fr: Seul le sous-réseau peut accéder au compte
+        en: Only the subnet can access the account
+        correct: false
+        why:
+          fr: Avec l'action par défaut Allow, les autres réseaux restent autorisés.
+          en: With default action Allow, other networks are still allowed.
+      - id: c
+        fr: Tout accès est bloqué
+        en: All access is blocked
+        correct: false
+        why:
+          fr: Rien n'est refusé tant que l'action par défaut est Allow.
+          en: Nothing is denied while the default action is Allow.
+    explanation:
+      fr: Définir l'action par défaut sur Deny pour qu'une règle de réseau virtuel restreigne l'accès.
+      en: Set the default action to Deny for a virtual network rule to restrict access.
+    lessonId: sc500-d2-private-endpoints
+    sources:
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-virtual-networks
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-set-default-access
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0022
+    certId: sc-500
+    skillIds:
+      - D2.1.2
+    type: single
+    difficulty: 2
+    stem:
+      fr: Un sous-réseau doté du service endpoint Azure Storage ne doit joindre que certains comptes de stockage. Que faut-il utiliser ?
+      en: A subnet that has the Azure Storage service endpoint must be limited to reaching only certain storage accounts. What should you use?
+    options:
+      - id: a
+        fr: Une service endpoint policy sur ce sous-réseau
+        en: A service endpoint policy on that subnet
+        correct: true
+        why:
+          fr: Les service endpoint policies limitent les comptes Azure Storage joignables.
+          en: Service endpoint policies limit which Azure Storage accounts are reachable.
+      - id: b
+        fr: Un second service endpoint sur le même sous-réseau
+        en: A second service endpoint on the same subnet
+        correct: false
+        why:
+          fr: Un service endpoint vaut pour tout le service, pas pour des comptes choisis.
+          en: A service endpoint covers the whole service, not selected accounts.
+      - id: c
+        fr: Une zone Private DNS privatelink
+        en: A privatelink Private DNS zone
+        correct: false
+        why:
+          fr: Les zones Private DNS servent aux private endpoints, pas aux service endpoints.
+          en: Private DNS zones support private endpoints, not service endpoints.
+    explanation:
+      fr: Utiliser une service endpoint policy pour limiter un sous-réseau doté du service endpoint Azure Storage à certains comptes.
+      en: Use a service endpoint policy to restrict a subnet with the Azure Storage service endpoint to specific accounts.
+    lessonId: sc500-d2-private-endpoints
+    sources:
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoint-policies-overview
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0023
+    certId: sc-500
+    skillIds:
+      - D2.1.2
+    type: single
+    difficulty: 3
+    stem:
+      fr: Une règle de réseau virtuel Storage doit couvrir un compte situé dans une autre région. Quel service endpoint le sous-réseau doit-il avoir ?
+      en: A storage virtual network rule must cover a storage account located in another region. Which service endpoint should the subnet have?
+    options:
+      - id: a
+        fr: Microsoft.Storage.Global
+        en: Microsoft.Storage.Global
+        correct: true
+        why:
+          fr: Microsoft.Storage.Global fournit la connectivité aux comptes de n'importe quelle région.
+          en: Microsoft.Storage.Global provides connectivity to storage accounts in any region.
+      - id: b
+        fr: Microsoft.Storage seul
+        en: Microsoft.Storage only
+        correct: false
+        why:
+          fr: Microsoft.Storage ne fournit la connectivité qu'aux comptes situés dans la même région que le réseau virtuel.
+          en: Microsoft.Storage only provides connectivity to storage accounts in the same region as the virtual network.
+      - id: c
+        fr: Microsoft.Sql
+        en: Microsoft.Sql
+        correct: false
+        why:
+          fr: C'est le service endpoint SQL, sans rapport avec Azure Storage.
+          en: That is the SQL service endpoint, unrelated to Azure Storage.
+    explanation:
+      fr: Utiliser Microsoft.Storage.Global pour couvrir les comptes de stockage d'autres régions.
+      en: Use Microsoft.Storage.Global to cover storage accounts in other regions.
+    lessonId: sc500-d2-private-endpoints
+    sources:
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-virtual-networks
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27

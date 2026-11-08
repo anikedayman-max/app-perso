@@ -1,0 +1,400 @@
+id: ccarf-d2-tool-distribution
+certId: ccar-f
+kind: skill
+skillIds: [D2.1.3]
+estMinutes: 13
+level: core
+prerequisites: [ccarf-d1-agentic-loop]
+title:
+  fr: "Répartir les outils entre agents et configurer tool_choice"
+  en: "Distributing tools across agents and configuring tool_choice"
+tldr:
+  fr:
+    - "Donner à un agent plus d'outils que son rôle n'en a besoin augmente la complexité de la décision à chaque tour : Anthropic note que trop d'outils, ou des outils qui se recoupent, détournent l'agent de stratégies efficaces."
+    - "Un agent doté d'outils hors de sa spécialisation tend à les utiliser à mauvais escient (par exemple un agent de synthèse qui tente une recherche web) : chaque sous-agent devrait recevoir un accès scopé, limité aux outils de son rôle."
+    - "Pour un besoin fréquent qui traverse les rôles, le guide d'examen recommande un outil scopé et étroit (par exemple verify_fact pour l'agent de synthèse) plutôt que le jeu d'outils complet d'un autre rôle, et de router les cas complexes vers le coordinateur."
+    - 'tool_choice a quatre valeurs documentées : "auto" (Claude décide, réglage par défaut si tools est fourni), "any" (un outil quelconque est obligatoire), {"type": "tool", "name": "..."} (un outil précis est obligatoire), et "none" (aucun outil, réglage par défaut sans tools).'
+    - '"any" et "tool" forcent le préremplissage du message assistant : Claude ne produit aucun texte avant le bloc tool_use, et cette contrainte est incompatible avec le mode de pensée étendue manuel.'
+  en:
+    - "Giving an agent more tools than its role needs increases the decision complexity of every turn: Anthropic notes that too many tools, or overlapping tools, distract an agent from pursuing efficient strategies."
+    - "An agent holding tools outside its specialization tends to misuse them (for example, a synthesis agent attempting a web search): each subagent should get scoped access limited to its role's tools."
+    - "For a high-frequency need that crosses roles, the exam guide recommends one narrow, scoped tool (for example verify_fact for the synthesis agent) instead of another role's full toolset, and routing complex cases through the coordinator."
+    - 'tool_choice has four documented values: "auto" (Claude decides, the default when tools is provided), "any" (some tool call is mandatory), {"type": "tool", "name": "..."} (one specific tool call is mandatory), and "none" (no tool call, the default when tools is omitted).'
+    - '"any" and "tool" force the assistant message to be prefilled: Claude produces no text before the tool_use block, and this constraint is incompatible with manual extended thinking.'
+visual:
+  kind: architecture
+  direction: TB
+  caption:
+    fr: "Le coordinateur décompose la tâche et ne délègue à chaque sous-agent que les outils de son rôle. L'agent de synthèse ne reçoit aucun outil de recherche web ; pour son besoin fréquent de vérification, il reçoit uniquement verify_fact, un outil scopé, et renvoie les cas complexes au coordinateur plutôt que d'improviser avec des outils hors de sa spécialisation."
+    en: "The coordinator decomposes the task and delegates to each subagent only the tools its role needs. The synthesis agent gets no web-search tool; for its frequent verification need it gets only verify_fact, a scoped tool, and hands complex cases back to the coordinator instead of improvising with tools outside its specialization."
+  recall: true
+  nodes:
+    - id: coordinator
+      label: { fr: "Agent coordinateur", en: "Coordinator agent" }
+      shape: stadium
+      detail:
+        fr: "Décompose la tâche de recherche et délègue chaque sous-tâche à un sous-agent spécialisé, sans lui donner le jeu d'outils complet du système."
+        en: "Decomposes the research task and delegates each subtask to a specialized subagent, without handing it the system's full toolset."
+    - id: webAgent
+      label: { fr: "Sous-agent de recherche web", en: "Web-search subagent" }
+      shape: box
+      detail:
+        fr: "Reçoit uniquement les outils de recherche et de récupération de pages ; aucun outil de rédaction ou de vérification de faits."
+        en: "Receives only search and page-fetch tools; no drafting or fact-checking tool."
+    - id: docAgent
+      label: { fr: "Sous-agent d'analyse documentaire", en: "Document-analysis subagent" }
+      shape: box
+      detail:
+        fr: "Reçoit uniquement les outils de lecture de documents et d'extraction de citations."
+        en: "Receives only document-reading and citation-extraction tools."
+    - id: synthesisAgent
+      label: { fr: "Sous-agent de synthèse", en: "Synthesis agent" }
+      shape: box
+      detail:
+        fr: "N'a ni outil de recherche web ni outil de lecture de documents : il rédige le rapport à partir des résultats renvoyés par les autres sous-agents."
+        en: "Has neither a web-search tool nor a document-reading tool: it drafts the report from the findings the other subagents already returned."
+    - id: verifyFact
+      label: "verify_fact"
+      shape: round
+      detail:
+        fr: "Outil scopé, à portée cross-rôle, ajouté à l'agent de synthèse pour son besoin fréquent de vérifier une affirmation ponctuelle, sans lui donner l'accès complet à la recherche web."
+        en: "A scoped, cross-role tool added to the synthesis agent for its frequent need to check a single claim, without granting full web-search access."
+    - id: complexCheck
+      label: { fr: "Vérification trop complexe ?", en: "Verification too complex?" }
+      shape: decision
+      detail:
+        fr: "L'agent de synthèse évalue si verify_fact suffit ou si le cas dépasse ce qu'un outil scopé peut résoudre."
+        en: "The synthesis agent judges whether verify_fact is enough, or whether the case exceeds what a scoped tool can resolve."
+    - id: escalate
+      label: { fr: "Retour au coordinateur", en: "Escalate to coordinator" }
+      shape: box
+      detail:
+        fr: "Les cas complexes ou ambigus sont renvoyés au coordinateur, qui peut redéléguer une recherche complète au sous-agent web plutôt que de laisser l'agent de synthèse improviser."
+        en: "Complex or ambiguous cases go back to the coordinator, which can re-delegate a full search to the web subagent instead of letting the synthesis agent improvise."
+  edges:
+    - { from: coordinator, to: webAgent, label: { fr: "délègue", en: "delegates" } }
+    - { from: coordinator, to: docAgent, label: { fr: "délègue", en: "delegates" } }
+    - { from: coordinator, to: synthesisAgent, label: { fr: "délègue", en: "delegates" } }
+    - { from: synthesisAgent, to: verifyFact, label: { fr: "appelle", en: "calls" } }
+    - { from: verifyFact, to: complexCheck }
+    - { from: complexCheck, to: escalate, label: { fr: "oui", en: "yes" } }
+    - { from: complexCheck, to: synthesisAgent, label: { fr: "non, résolu", en: "no, resolved" } }
+    - { from: escalate, to: coordinator }
+  recap:
+    - title:
+        fr: Coordonner
+        en: Coordinate
+      nodeIds:
+        - coordinator
+    - title:
+        fr: Spécialiser
+        en: Specialize
+      nodeIds:
+        - webAgent
+        - docAgent
+        - synthesisAgent
+    - title:
+        fr: Vérifier
+        en: Verify
+      nodeIds:
+        - verifyFact
+        - complexCheck
+    - title:
+        fr: Remonter
+        en: Escalate
+      nodeIds:
+        - escalate
+concepts:
+  - fr: >-
+      Répartir les outils entre agents veut dire que chaque agent (ou sous-agent) ne reçoit, dans le
+      tableau tools de sa requête, que les outils utiles à son rôle, au lieu du catalogue complet du
+      système. Dans Claude Code, un sous-agent défini par fichier accepte un champ tools (liste
+      d'autorisation) ou disallowedTools (liste d'exclusion) ; s'il n'a ni l'un ni l'autre, il hérite
+      de tous les outils intégrés et MCP disponibles dans la conversation principale. Quand les deux
+      champs sont présents, disallowedTools s'applique en premier, puis tools est résolu sur ce qui
+      reste.
+    en: >-
+      Distributing tools across agents means each agent (or subagent) receives, in its request's
+      tools array, only the tools its role needs, instead of the system's full catalogue. In Claude
+      Code, a file-defined subagent accepts a tools field (an allowlist) or a disallowedTools field
+      (a denylist); with neither field, it inherits every built-in and MCP tool available in the main
+      conversation. When both fields are present, disallowedTools applies first, then tools is
+      resolved against what remains.
+  - fr: >-
+      Anthropic a observé, en concevant des outils pour des agents, que trop d'outils ou des outils
+      qui se recoupent détournent l'agent de stratégies efficaces : chaque outil ajouté augmente le
+      nombre d'options que le modèle doit évaluer avant de choisir la bonne. Le guide d'examen
+      illustre cette idée avec un exemple chiffré (par exemple 18 outils contre 4 ou 5) pour montrer
+      que la complexité de la décision croît avec le nombre d'outils accessibles à un même agent ; ce
+      chiffre est une illustration pédagogique du guide, pas une limite documentée de l'API.
+    en: >-
+      While designing tools for agents, Anthropic observed that too many tools, or overlapping ones,
+      distract an agent from pursuing efficient strategies: every added tool increases the number of
+      options the model must weigh before picking the right one. The exam guide illustrates this idea
+      with a numeric example (for instance 18 tools versus 4 or 5) to show that decision complexity
+      grows with the number of tools available to a single agent; that figure is the guide's teaching
+      illustration, not a documented API limit.
+  - fr: >-
+      Un agent qui reçoit des outils hors de sa spécialisation tend à les utiliser à mauvais escient,
+      par exemple un agent de synthèse qui tente une recherche web au lieu de rédiger à partir des
+      résultats déjà renvoyés par les sous-agents de recherche. Dans le système de recherche multi-
+      agents décrit par Anthropic, chaque sous-agent apporte une séparation des préoccupations
+      (outils, prompts et trajectoires d'exploration distincts), ce qui réduit la dépendance au chemin
+      suivi et permet des investigations indépendantes et complètes.
+    en: >-
+      An agent given tools outside its specialization tends to misuse them, for example a synthesis
+      agent attempting a web search instead of drafting from the findings the research subagents
+      already returned. In the multi-agent research system Anthropic describes, each subagent
+      provides separation of concerns (distinct tools, prompts, and exploration trajectories), which
+      reduces path dependency and enables thorough, independent investigations.
+  - fr: >-
+      Pour un besoin cross-rôle fréquent, le guide d'examen recommande d'ajouter à l'agent spécialisé
+      un outil étroit et prévu pour ce seul usage (par exemple verify_fact pour l'agent de synthèse),
+      plutôt que de lui donner le jeu d'outils complet d'un autre rôle. Les cas plus complexes ou
+      inhabituels sont routés vers le coordinateur, qui peut redéléguer la tâche au sous-agent
+      spécialisé concerné (par exemple relancer une recherche web) au lieu de laisser l'agent de
+      synthèse improviser avec un outil qui ne couvre pas ce cas.
+    en: >-
+      For a frequent cross-role need, the exam guide recommends adding one narrow, purpose-built tool
+      to the specialized agent (for example verify_fact for the synthesis agent), rather than handing
+      it another role's full toolset. More complex or unusual cases are routed through the
+      coordinator, which can re-delegate the task to the relevant specialist (for example re-running a
+      web search) instead of letting the synthesis agent improvise with a tool that doesn't cover that
+      case.
+  - fr: >-
+      tool_choice contrôle, pour une requête donnée, si et comment Claude appelle un outil : "auto"
+      laisse Claude décider librement (réglage par défaut quand tools est fourni) ; "any" oblige
+      Claude à appeler l'un des outils fournis, sans imposer lequel ; {"type": "tool", "name": "..."}
+      force l'appel de cet outil précis ; "none" empêche tout appel d'outil (réglage par défaut
+      quand tools est absent). Avec "any" ou "tool", l'API préremplit le message assistant pour
+      forcer l'usage d'un outil : Claude ne produit alors aucun texte libre avant le bloc tool_use,
+      même si on le lui demande explicitement.
+    en: >-
+      tool_choice controls, for a given request, whether and how Claude calls a tool: "auto" lets
+      Claude decide freely (the default when tools is provided); "any" requires Claude to call one of
+      the provided tools without dictating which; {"type": "tool", "name": "..."} forces that exact
+      tool to be called; "none" prevents any tool call (the default when tools is omitted). With
+      "any" or "tool", the API prefills the assistant message to force a tool to be used: Claude then
+      produces no free-form text before the tool_use block, even if explicitly asked to.
+keyPoints:
+  - id: kp-scoped-tools
+    fr: >-
+      Dans Claude Code, le champ tools d'un sous-agent (liste d'autorisation) ou disallowedTools
+      (liste d'exclusion) restreint les outils qu'il reçoit ; sans l'un ou l'autre, le sous-agent
+      hérite de tous les outils intégrés et MCP disponibles dans la conversation principale.
+    en: >-
+      In Claude Code, a subagent's tools field (an allowlist) or disallowedTools field (a denylist)
+      restricts the tools it receives; without either, the subagent inherits every built-in and MCP
+      tool available in the main conversation.
+    examWeight: high
+  - id: kp-too-many-tools
+    fr: >-
+      Trop d'outils, ou des outils qui se recoupent, détournent un agent de stratégies efficaces
+      (Anthropic) : chaque outil supplémentaire accru le nombre d'options à évaluer avant de choisir
+      la bonne, ce qui augmente le risque de sélection incorrecte.
+    en: >-
+      Too many tools, or overlapping tools, distract an agent from pursuing efficient strategies
+      (Anthropic): every additional tool grows the number of options to weigh before picking the
+      right one, raising the odds of a wrong selection.
+    examWeight: high
+  - id: kp-specialization-misuse
+    fr: >-
+      Un agent doté d'outils hors de sa spécialisation tend à les utiliser à mauvais escient (par
+      exemple un agent de synthèse qui tente une recherche web) ; donner à chaque sous-agent des
+      outils, prompts et trajectoires d'exploration distincts réduit la dépendance au chemin suivi.
+    en: >-
+      An agent holding tools outside its specialization tends to misuse them (for example, a
+      synthesis agent attempting a web search); giving each subagent distinct tools, prompts, and
+      exploration trajectories reduces path dependency.
+    examWeight: high
+  - id: kp-cross-role-tool
+    fr: >-
+      Pour un besoin fréquent qui traverse les rôles, le guide d'examen recommande un outil scopé et
+      étroit pour l'agent spécialisé (par exemple verify_fact pour un agent de synthèse) plutôt que le
+      jeu d'outils complet d'un autre rôle, en routant les cas complexes vers le coordinateur.
+    en: >-
+      For a frequent need that crosses roles, the exam guide recommends one narrow, scoped tool for
+      the specialized agent (for example verify_fact for a synthesis agent) instead of another role's
+      full toolset, routing complex cases through the coordinator.
+    examWeight: medium
+  - id: kp-tool-choice-values
+    fr: >-
+      tool_choice a quatre valeurs documentées : "auto" (Claude décide, réglage par défaut si tools
+      est fourni), "any" (un outil quelconque est obligatoire), {"type": "tool", "name": "..."} (un
+      outil précis est obligatoire), et "none" (aucun outil, réglage par défaut sans tools).
+    en: >-
+      tool_choice has four documented values: "auto" (Claude decides, the default when tools is
+      provided), "any" (some tool call is mandatory), {"type": "tool", "name": "..."} (one specific
+      tool call is mandatory), and "none" (no tool call, the default when tools is omitted).
+    examWeight: high
+  - id: kp-forced-prefill
+    fr: >-
+      Avec tool_choice "any" ou "tool", l'API préremplit le message assistant pour forcer l'usage
+      d'un outil : Claude ne produit aucun texte libre avant le bloc tool_use, même si on le lui
+      demande explicitement.
+    en: >-
+      With tool_choice "any" or "tool", the API prefills the assistant message to force a tool to
+      be used: Claude produces no free-form text before the tool_use block, even if explicitly
+      asked to.
+    examWeight: medium
+  - id: kp-thinking-interaction
+    fr: >-
+      La pensée étendue manuelle (thinking: {"type": "enabled"}) n'accepte que tool_choice "auto" ou
+      "none" ; "any" ou un outil forcé produit une erreur. La pensée étendue adaptative accepte le
+      forçage d'outil, sauf sur Claude Opus 5.5, Claude Fable 5.1 et Claude Mythos 5.1, qui le
+      rejettent avec une erreur 400 quelle que soit la configuration de pensée.
+    en: >-
+      Manual extended thinking (thinking: {"type": "enabled"}) only accepts tool_choice "auto" or
+      "none"; "any" or a forced tool produces an error. Adaptive extended thinking accepts forced
+      tool use, except on Claude Opus 5.5, Claude Fable 5.1, and Claude Mythos 5.1, which reject it
+      with a 400 error regardless of the thinking configuration.
+    examWeight: high
+  - id: kp-disable-parallel
+    fr: >-
+      disable_parallel_tool_use est un champ imbriqué dans tool_choice, pas un paramètre de premier
+      niveau. Avec tool_choice "auto", il limite Claude à au plus un appel d'outil par réponse (une
+      réponse en texte seul reste possible). Avec "any" ou "tool", il force exactement un appel
+      d'outil.
+    en: >-
+      disable_parallel_tool_use is a field nested inside tool_choice, not a top-level parameter.
+      With tool_choice "auto", it limits Claude to at most one tool call per response (a text-only
+      answer is still possible). With "any" or "tool", it forces exactly one tool call.
+    examWeight: high
+  - id: kp-strict-alternative
+    fr: >-
+      Sur les modèles qui rejettent le forçage d'outil (Claude Opus 5.5, Claude Fable 5.1, Claude
+      Mythos 5.1), la documentation recommande tool_choice "auto" combiné à l'usage strict des
+      outils ou aux sorties structurées pour garantir un appel d'outil valide sans forcer le choix.
+    en: >-
+      On models that reject forced tool use (Claude Opus 5.5, Claude Fable 5.1, Claude Mythos 5.1),
+      the docs recommend tool_choice "auto" combined with strict tool use or structured outputs to
+      guarantee a valid tool call without forcing the choice.
+    examWeight: medium
+comparison:
+  title: { fr: "Les quatre valeurs de tool_choice", en: "The four tool_choice values" }
+  columns: ["auto", "any", "tool", "none"]
+  rows:
+    - label:
+        {
+          fr: "Claude décide-t-il d'appeler un outil ?",
+          en: "Does Claude decide whether to call a tool?",
+        }
+      cells:
+        - {
+            fr: "Oui, librement ; peut répondre en texte",
+            en: "Yes, freely; may answer in plain text",
+          }
+        - {
+            fr: "Non, un outil est obligatoire, mais lequel reste au choix de Claude",
+            en: "No, some tool call is mandatory, but which one is Claude's choice",
+          }
+        - { fr: "Non, l'outil nommé est imposé", en: "No, the named tool is imposed" }
+        - { fr: "Non, aucun outil n'est autorisé", en: "No, no tool call is allowed" }
+    - label:
+        { fr: "Texte libre avant le bloc tool_use ?", en: "Free text before the tool_use block?" }
+      cells:
+        - { fr: "Possible", en: "Possible" }
+        - {
+            fr: "Non : le message assistant est préremplis",
+            en: "No: the assistant message is prefilled",
+          }
+        - {
+            fr: "Non : le message assistant est préremplis",
+            en: "No: the assistant message is prefilled",
+          }
+        - { fr: "Oui, c'est la seule sortie possible", en: "Yes, it is the only possible output" }
+    - label:
+        {
+          fr: "Compatible avec la pensée étendue manuelle ?",
+          en: "Compatible with manual extended thinking?",
+        }
+      cells:
+        - { fr: "Oui", en: "Yes" }
+        - { fr: "Non, erreur", en: "No, errors" }
+        - { fr: "Non, erreur", en: "No, errors" }
+        - { fr: "Oui", en: "Yes" }
+    - label: { fr: "Réglage par défaut quand", en: "Default setting when" }
+      cells:
+        - { fr: "tools est fourni", en: "tools is provided" }
+        - { fr: "réglé explicitement", en: "set explicitly" }
+        - { fr: "réglé explicitement, avec un name", en: "set explicitly, with a name" }
+        - { fr: "tools est absent", en: "tools is omitted" }
+decisionRules:
+  - fr: "Si un sous-agent n'a jamais besoin d'un outil pour son rôle → ne pas le lui donner, même si un autre sous-agent du même système l'utilise."
+    en: "If a subagent never needs a tool for its role → do not give it that tool, even if another subagent in the same system uses it."
+  - fr: "Si un même agent accumule beaucoup d'outils qui se recoupent → chercher à en retirer ou à les consolider avant d'en ajouter d'autres, car chaque ajout augmente le risque d'une sélection incorrecte."
+    en: "If a single agent accumulates many overlapping tools → look to remove or consolidate them before adding more, since each addition raises the odds of an incorrect selection."
+  - fr: "Si un agent spécialisé a un besoin ponctuel mais fréquent hors de son rôle (par exemple vérifier un fait) → lui donner un seul outil étroit prévu pour ce besoin plutôt que le jeu d'outils complet d'un autre rôle, et router les cas complexes vers le coordinateur."
+    en: "If a specialized agent has an occasional but frequent need outside its role (for example checking a fact) → give it one narrow tool built for that need rather than another role's full toolset, and route complex cases through the coordinator."
+  - fr: 'Si l''application doit pouvoir répondre en texte ou ne pas appeler d''outil du tout → utiliser tool_choice "auto" (ou "none" pour interdire tout appel).'
+    en: 'If the application must be able to answer in text or call no tool at all → use tool_choice "auto" (or "none" to forbid any call).'
+  - fr: 'Si un appel d''outil est obligatoire mais que lequel n''importe pas → utiliser tool_choice "any".'
+    en: 'If some tool call is mandatory but which one doesn''t matter → use tool_choice "any".'
+  - fr: 'Si une étape précise doit s''exécuter avant les autres, par exemple extract_metadata avant les outils d''enrichissement → forcer cet outil avec tool_choice {"type": "tool", "name": "extract_metadata"} sur ce tour, puis repasser à "auto" (ou forcer l''outil suivant) sur la requête de suivi.'
+    en: 'If a precise step must run before the others, for example extract_metadata before enrichment tools → force it with tool_choice {"type": "tool", "name": "extract_metadata"} on that turn, then switch back to "auto" (or force the next tool) on the follow-up request.'
+  - fr: 'Si la pensée étendue manuelle (thinking: {"type": "enabled"}) est activée → tool_choice ne peut être que "auto" ou "none" ; forcer "any" ou un outil nommé produit une erreur.'
+    en: 'If manual extended thinking (thinking: {"type": "enabled"}) is on → tool_choice can only be "auto" or "none"; forcing "any" or a named tool produces an error.'
+  - fr: 'Si le modèle utilisé est Claude Opus 5.5, Claude Fable 5.1 ou Claude Mythos 5.1 et qu''un appel d''outil garanti est nécessaire → utiliser tool_choice "auto" avec l''usage strict des outils ou les sorties structurées, car ces modèles rejettent tout forçage d''outil.'
+    en: 'If the model in use is Claude Opus 5.5, Claude Fable 5.1, or Claude Mythos 5.1 and a guaranteed tool call is needed → use tool_choice "auto" with strict tool use or structured outputs, since these models reject any forced tool use.'
+  - fr: 'Si l''on veut au plus un appel d''outil par tour sans imposer lequel → ajouter disable_parallel_tool_use: true à l''intérieur d''un tool_choice de type "auto".'
+    en: 'If you want at most one tool call per turn without dictating which → add disable_parallel_tool_use: true inside a tool_choice of type "auto".'
+examTraps:
+  - fr: "Traiter « 18 outils au lieu de 4 ou 5 » comme une limite officielle et documentée de l'API : c'est une illustration du guide d'examen sur la complexité de décision, pas un plafond que l'API impose."
+    en: 'Treating "18 tools instead of 4 or 5" as an official, documented API limit: it is the exam guide''s illustration of decision complexity, not a cap the API enforces.'
+  - fr: "Croire qu'un sous-agent Claude Code est automatiquement limité aux outils utiles à son rôle : sans champ tools ou disallowedTools, il hérite de tous les outils intégrés et MCP de la conversation principale."
+    en: "Assuming a Claude Code subagent is automatically limited to tools relevant to its role: without a tools or disallowedTools field, it inherits every built-in and MCP tool from the main conversation."
+  - fr: 'Confondre tool_choice "any" et "auto" : "any" force toujours un appel d''outil (jamais de réponse en texte seul), alors que "auto" laisse Claude décider de ne rien appeler.'
+    en: 'Confusing tool_choice "any" with "auto": "any" always forces a tool call (never a text-only answer), while "auto" lets Claude decide to call nothing.'
+  - fr: "Oublier que disable_parallel_tool_use se règle à l'intérieur de l'objet tool_choice, pas comme paramètre de premier niveau de la requête."
+    en: "Forgetting that disable_parallel_tool_use is set inside the tool_choice object, not as a top-level request parameter."
+  - fr: 'Supposer que tool_choice "any" ou un outil forcé fonctionne sur tous les modèles : Claude Opus 5.5, Claude Fable 5.1 et Claude Mythos 5.1 renvoient une erreur 400 pour ces réglages, quelle que soit la configuration de pensée.'
+    en: 'Assuming tool_choice "any" or a forced tool works on every model: Claude Opus 5.5, Claude Fable 5.1, and Claude Mythos 5.1 return a 400 error for these settings regardless of the thinking configuration.'
+  - fr: "Penser que la pensée étendue manuelle se combine avec un outil forcé : seule la pensée étendue adaptative le permet, et seulement sur certains modèles."
+    en: "Assuming manual extended thinking combines with a forced tool: only adaptive extended thinking allows that, and only on some models."
+miniLab:
+  goal:
+    fr: "Forcer l'exécution d'extract_metadata avant tout autre outil, puis laisser Claude choisir librement parmi les outils d'enrichissement sur la requête de suivi."
+    en: "Force extract_metadata to run before any other tool, then let Claude choose freely among the enrichment tools on the follow-up request."
+  language: python
+  code: |
+    import anthropic
+
+    client = anthropic.Anthropic()
+    tools = [extract_metadata_schema, enrich_taxonomy_schema, enrich_sentiment_schema]
+    messages = [{"role": "user", "content": "Process this incoming support ticket."}]
+
+    # Turn 1: force the extraction step so nothing else can run first.
+    response = client.messages.create(
+        model="claude-opus-5",
+        max_tokens=1024,
+        tools=tools,
+        tool_choice={"type": "tool", "name": "extract_metadata"},
+        messages=messages,
+    )
+
+    messages.append({"role": "assistant", "content": response.content})
+    tool_result = run_extract_metadata(response.content)  # your dispatch code
+    messages.append({"role": "user", "content": [tool_result]})
+
+    # Turn 2: let Claude pick freely among the remaining enrichment tools.
+    response = client.messages.create(
+        model="claude-opus-5",
+        max_tokens=1024,
+        tools=tools,
+        tool_choice={"type": "auto"},
+        messages=messages,
+    )
+  notes:
+    fr: 'Omis pour rester minimal : la gestion d''is_error et la suite de la boucle agentique tant que stop_reason vaut "tool_use" (voir la leçon sur la boucle agentique).'
+    en: 'Omitted to stay minimal: is_error handling and continuing the agentic loop while stop_reason is "tool_use" (see the agentic-loop lesson).'
+sources:
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use
+  - https://platform.claude.com/docs/en/build-with-claude/thinking
+  - https://code.claude.com/docs/en/sub-agents.md
+  - https://www.anthropic.com/engineering/writing-tools-for-agents
+  - https://www.anthropic.com/engineering/multi-agent-research-system
+  - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+status: draft
+previewFeature: false
+needsHumanReview: false

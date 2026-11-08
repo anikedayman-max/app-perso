@@ -1,0 +1,471 @@
+id: sc500-d1-app-identity-consent
+certId: sc-500
+kind: skill
+skillIds: [D1.1.4, D1.1.5]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-entra-foundations]
+title:
+  fr: "Identité des applications et consentement OAuth : app registrations, enterprise applications, permissions accordées"
+  en: "Application identity and OAuth consent: app registrations, enterprise applications, granted permissions"
+tldr:
+  fr:
+    - "Une app registration porte la définition de l'application (redirect URIs, identifiants, API exposées) ; l'enterprise application, son instance locale, porte les paramètres d'accès : Assignment required, Enabled for users to sign in, Visible to users, consentements accordés."
+    - "Choisir la bonne identité : une managed identity dès que le service tourne dans Azure, ne connecte pas d'utilisateurs, n'est pas une API et reste mono-tenant ; sinon une app registration, avec identité fédérée ou certificat plutôt qu'un secret."
+    - "Les permissions déléguées agissent au nom d'un utilisateur (l'utilisateur ou un admin peut consentir) ; les permissions d'application agissent sans utilisateur et exigent un consentement administrateur."
+    - "Le consentement des utilisateurs se règle pour tout le tenant, avec trois options intégrées : désactivé, limité aux éditeurs vérifiés et aux permissions classées low impact, ou ouvert (la doc cite aussi une politique gérée par Microsoft) ; l'admin consent workflow permet de demander l'approbation d'un admin."
+    - "Réviser et révoquer les consentements se fait dans Enterprise apps > Permissions ; révoquer n'empêche pas un nouveau consentement, et un consentement utilisateur ne se révoque pas dans le portail."
+  en:
+    - "An app registration holds the application's definition (redirect URIs, credentials, exposed APIs); the enterprise application, its local instance, holds the access settings: Assignment required, Enabled for users to sign in, Visible to users, granted consents."
+    - "Pick the right identity: a managed identity whenever the service runs in Azure, does not sign in users, is not an API and stays single-tenant; otherwise an app registration, with a federated identity or certificate rather than a secret."
+    - "Delegated permissions act on behalf of a user (the user or an admin can consent); application permissions act without a user and need admin consent."
+    - "User consent is set tenant-wide, with three built-in options: disabled, limited to verified publishers and permissions classified low impact, or open (the docs also mention a Microsoft-managed policy); the admin consent workflow lets users ask an admin for approval."
+    - "Reviewing and revoking consents happens in Enterprise apps > Permissions; revoking does not stop a new consent, and a user consent cannot be revoked in the portal."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: "Ce qui se passe quand une application demande des permissions : la politique de consentement décide si l'utilisateur peut accorder lui-même, sinon la demande passe par l'admin consent workflow ; les consentements sont enregistrés sur le service principal."
+    en: "What happens when an application asks for permissions: the consent policy decides whether the user can grant them, otherwise the request goes through the admin consent workflow; consents are recorded on the service principal."
+  recall: true
+  nodes:
+    - id: signin
+      label: { fr: "Connexion à l'application", en: "App sign-in" }
+      shape: stadium
+      detail:
+        fr: "Après l'authentification, Microsoft Entra ID cherche un consentement utilisateur ou administrateur déjà enregistré pour les permissions demandées. Sans enregistrement, la suite dépend de la politique de consentement."
+        en: "After authentication, Microsoft Entra ID looks for an existing user or admin consent covering the requested permissions. With none on record, what follows depends on the consent policy."
+    - id: policy
+      label: { fr: "L'utilisateur peut consentir ?", en: "Can the user consent?" }
+      shape: decision
+      detail:
+        fr: "Dépend du réglage User consent for applications (désactivé, éditeurs vérifiés et permissions low impact, ou tout). Les permissions d'application et beaucoup de permissions déléguées à privilèges élevés exigent toujours un admin."
+        en: "Depends on the User consent for applications setting (disabled, verified publishers with low-impact permissions, or everything). Application permissions and many high-privilege delegated permissions always need an admin."
+    - id: userGrant
+      label: { fr: "Consentement utilisateur", en: "User consent" }
+      shape: box
+      detail:
+        fr: "L'utilisateur accepte les permissions déléguées pour lui-même. Le consentement est enregistré et n'est en général plus redemandé aux connexions suivantes."
+        en: "The user accepts the delegated permissions for themselves. The consent is recorded and usually not asked again on later sign-ins."
+    - id: request
+      label: { fr: "Approval required", en: "Approval required" }
+      shape: box
+      detail:
+        fr: "Si l'admin consent workflow est activé, l'utilisateur saisit une justification et demande l'approbation. Les administrateurs désignés comme reviewers sont notifiés."
+        en: "If the admin consent workflow is enabled, the user types a justification and requests approval. Admins designated as reviewers are notified."
+    - id: review
+      label: { fr: "Décision du reviewer", en: "Reviewer decision" }
+      shape: decision
+      detail:
+        fr: "Le reviewer approuve (ce qui accorde le consentement administrateur), refuse ou bloque. Pour approuver, il doit avoir les droits pour consentir à cette application : sa désignation ne les lui donne pas. Pour les app roles Microsoft Graph, la page du workflow ne cite que le Global Administrator."
+        en: "The reviewer approves (which grants admin consent), denies or blocks. To approve, they need the rights to consent to that application: being designated does not give them those rights. For Microsoft Graph app roles, the workflow page names only the Global Administrator."
+    - id: adminGrant
+      label: { fr: "Consentement administrateur", en: "Admin consent" }
+      shape: box
+      detail:
+        fr: "Accordé pour toute l'organisation, ou pour un seul utilisateur via Microsoft Graph. Opération sensible : elle peut ouvrir un accès étendu aux données du tenant."
+        en: "Granted for the whole organization, or for a single user through Microsoft Graph. A sensitive operation: it can open broad access to tenant data."
+    - id: denied
+      label: { fr: "Demande refusée", en: "Request denied" }
+      shape: round
+      detail:
+        fr: "Un refus n'empêche pas de nouvelles demandes de consentement pour la même application."
+        en: "A denial does not stop users from requesting consent for the same application again."
+    - id: blocked
+      label: { fr: "Demande bloquée", en: "Request blocked" }
+      shape: round
+      detail:
+        fr: "Bloquer crée le service principal de l'application dans le tenant à l'état désactivé, et empêche toute nouvelle demande de consentement pour cette application."
+        en: "Blocking creates the application's service principal in the tenant in a disabled state and stops any further consent request for that application."
+    - id: sp
+      label: { fr: "Service principal", en: "Service principal" }
+      shape: database
+      detail:
+        fr: "Les consentements utilisateur et administrateur, les attributions d'utilisateurs et de groupes et les stratégies Conditional Access locales sont enregistrés sur le service principal de l'enterprise application."
+        en: "User and admin consents, user and group assignments and local Conditional Access policies are recorded on the enterprise application's service principal."
+    - id: access
+      label: { fr: "Accès effectif", en: "Effective access" }
+      shape: box
+      detail:
+        fr: "Le consentement n'ouvre pas l'application à tous à lui seul : si Assignment required vaut Yes, seuls les utilisateurs et applications affectés obtiennent un jeton."
+        en: "Consent alone does not open the app to everyone: if Assignment required is Yes, only assigned users and applications get a token."
+  edges:
+    - { from: signin, to: policy }
+    - { from: policy, to: userGrant, label: { fr: "oui", en: "yes" } }
+    - { from: policy, to: request, label: { fr: "non", en: "no" } }
+    - { from: request, to: review }
+    - { from: review, to: adminGrant, label: { fr: "approuvée", en: "approved" } }
+    - { from: review, to: denied, label: { fr: "refusée", en: "denied" } }
+    - { from: review, to: blocked, label: { fr: "bloquée", en: "blocked" } }
+    - { from: userGrant, to: sp, label: { fr: "enregistré", en: "recorded" } }
+    - { from: adminGrant, to: sp, label: { fr: "enregistré", en: "recorded" } }
+    - { from: sp, to: access }
+  recap:
+    - title:
+        fr: Demander
+        en: Request
+      nodeIds:
+        - signin
+        - policy
+    - title:
+        fr: Consentir
+        en: Consent
+      nodeIds:
+        - userGrant
+        - request
+    - title:
+        fr: Décider
+        en: Decide
+      nodeIds:
+        - review
+        - adminGrant
+        - denied
+        - blocked
+    - title:
+        fr: Accéder
+        en: Access
+      nodeIds:
+        - sp
+        - access
+concepts:
+  - fr: >-
+      L'app registration, gérée dans App registrations, est l'application object : redirect URIs, identifiants,
+      permissions demandées, API exposées, app roles. L'enterprise application, gérée dans Enterprise
+      apps, est le service principal du tenant : elle porte les affectations, les consentements
+      accordés et les stratégies locales. Par défaut, tout utilisateur peut enregistrer une
+      application, réglage désactivable (Users can register applications). Une nouvelle app registration est
+      masquée aux utilisateurs (Visible to users vaut No). Le premier consentement crée le service principal.
+    en: >-
+      The app registration, managed under App registrations, is the application object: redirect URIs,
+      credentials, requested permissions, exposed APIs, app roles. The enterprise application, managed
+      under Enterprise apps, is the tenant's service principal: it holds assignments, granted consents
+      and local policies. By default any user can register an application, a setting you can turn off
+      (Users can register applications). A new app registration is hidden from users (Visible to users
+      is No). The first consent creates the service principal.
+  - fr: >-
+      Les propriétés de l'enterprise application contrôlent l'accès. Enabled for users to sign in à No
+      empêche toute émission de jeton, y compris pour les service principals qui utilisent des
+      permissions d'application. Assignment required à Yes réserve les jetons aux utilisateurs et
+      applications affectés ; à No, tout le monde peut se connecter, invités compris. Un consentement
+      administrateur n'ouvre donc pas l'application à tous si l'affectation est requise. Visible to users
+      ne règle que l'affichage dans My Apps.
+    en: >-
+      Enterprise application properties control access. Enabled for users to sign in set to No stops
+      every token, including for service principals that use application permissions. Assignment
+      required set to Yes limits tokens to assigned users and applications; set to No, everyone can
+      sign in, guests included. An admin consent therefore does not open the application to everyone
+      when assignment is required. Visible to users only governs display in My Apps.
+  - fr: >-
+      Choix de l'identité et des identifiants. Une managed identity est recommandée si le service
+      tourne dans Azure, ne connecte pas d'utilisateurs, n'agit pas comme API et n'est pas multi-tenant.
+      Pour une app registration, l'ordre de préférence des identifiants est : managed identity ou
+      identité fédérée, puis certificat (dans Azure Key Vault, émis par une autorité de confiance),
+      jamais les secrets. Autres réglages de sécurité : redirect URIs sans wildcard ni http, flux
+      implicite remplacé par le code d'autorisation, app instance lock, propriétaires peu nombreux.
+    en: >-
+      Choosing the identity and its credentials. A managed identity is recommended when the service
+      runs in Azure, does not sign in users, does not act as an API and is not multitenant. For an app
+      registration, the credential preference is: managed identity or federated identity, then a
+      certificate (in Azure Key Vault, from a trusted authority), never secrets. Other security
+      settings: redirect URIs without wildcards or http, implicit flow replaced by the authorization
+      code flow, app instance lock, few owners.
+  - fr: >-
+      Les permissions déléguées permettent à l'application d'agir au nom d'un utilisateur connecté,
+      sans jamais dépasser ce que cet utilisateur peut faire ; l'utilisateur consent pour ses données,
+      un admin pour tous. Les permissions d'application (app roles) servent sans utilisateur, par
+      exemple une tâche de fond ; elles donnent accès à toutes les données concernées et seul un
+      administrateur peut consentir. Les permissions déléguées accordées deviennent un OAuth2PermissionGrant, les
+      permissions d'application un appRoleAssignment. Le moindre privilège et le délégué sont préférables.
+    en: >-
+      Delegated permissions let the application act on behalf of a signed-in user, never beyond what
+      that user can do; the user consents for their own data, an admin for everyone. Application
+      permissions (app roles) work without a user, for example a background job; they reach all the
+      data concerned and only an admin can consent. Granted delegated permissions become an
+      OAuth2PermissionGrant, granted application permissions an appRoleAssignment. Least privilege and
+      delegated access are preferred.
+  - fr: >-
+      Le consentement se gouverne à trois niveaux. Réglage utilisateur (Privileged Role Administrator, ou
+      Global Administrator dans le portail) : désactiver, autoriser pour les éditeurs vérifiés et les
+      permissions classées low impact, ou tout autoriser ; il n'agit que sur les consentements futurs.
+      Politiques de consentement : intégrées ou personnalisées, avec conditions d'inclusion et d'exclusion,
+      rattachées à des rôles personnalisés ou choisies comme politique par défaut des utilisateurs. La vue
+      d'ensemble liste trois options intégrées ; la page sur les politiques mentionne en plus « Let Microsoft
+      manage your consent settings », politique gérée par Microsoft et défaut d'un nouveau tenant. Admin
+      consent workflow : les utilisateurs demandent l'approbation, des reviewers tranchent. Réviser et
+      révoquer se fait sur l'enterprise application.
+    en: >-
+      Consent is governed at three levels. The user setting (Privileged Role Administrator, or Global
+      Administrator in the portal): disable it, allow it for verified publishers and permissions
+      classified low impact, or allow everything; it only affects future consents. Consent policies:
+      built-in or custom, with include and exclude conditions, attached to custom roles or chosen as
+      the users' default policy. The overview lists three built-in options; the policies page also
+      mentions "Let Microsoft manage your consent settings", a Microsoft-managed policy and the default
+      for a new tenant. The admin consent workflow: users request approval, reviewers decide. Reviewing
+      and revoking happen on the enterprise application.
+keyPoints:
+  - id: kp-delegated-vs-app
+    fr: >-
+      Permissions déléguées (scopes) : l'application agit au nom d'un utilisateur, sans dépasser ses
+      droits ; l'utilisateur peut consentir pour ses données, un admin pour tous les utilisateurs.
+      Permissions d'application (app roles) : l'application agit sans utilisateur, et seul un admin peut
+      consentir. Résultat du consentement : OAuth2PermissionGrant pour le délégué, appRoleAssignment
+      pour l'application.
+    en: >-
+      Delegated permissions (scopes): the application acts on behalf of a user, never beyond that
+      user's rights; the user can consent for their own data, an admin for all users. Application
+      permissions (app roles): the application acts without a user, and only an admin can consent.
+      Result of consent: an OAuth2PermissionGrant for delegated, an appRoleAssignment for application.
+    examWeight: high
+  - id: kp-user-consent-options
+    fr: >-
+      Réglage User consent for applications, trois options intégrées listées dans la vue d'ensemble :
+      désactiver le consentement utilisateur ; autoriser le consentement pour les applications d'éditeurs
+      vérifiés ou enregistrées dans le tenant, uniquement pour les permissions classées low impact ;
+      autoriser pour toutes les applications toute permission qui n'exige pas un admin. Microsoft
+      recommande de restreindre aux éditeurs vérifiés. La page sur les politiques mentionne aussi « Let
+      Microsoft manage your consent settings » (politique gérée par Microsoft, défaut d'un nouveau tenant).
+    en: >-
+      User consent for applications has three built-in options listed in the overview: disable user
+      consent; allow consent for apps from verified publishers or registered in the tenant, only for
+      permissions classified low impact; allow consent to any permission that does not require an
+      admin, for any app. Microsoft recommends restricting it to verified publishers. The policies page
+      also mentions "Let Microsoft manage your consent settings" (a Microsoft-managed policy, the
+      default for a new tenant).
+    examWeight: high
+  - id: kp-classifications
+    fr: >-
+      Permission classifications : Low, Medium (preview) et High (preview). Seules les permissions
+      déléguées qui n'exigent pas de consentement administrateur peuvent être classées. Classer se fait
+      au minimum en Application Administrator ou Cloud Application Administrator ; l'option limitée
+      aux éditeurs vérifiés ne s'applique qu'aux permissions classées low impact.
+    en: >-
+      Permission classifications: Low, Medium (preview) and High (preview). Only delegated permissions
+      that do not require admin consent can be classified. Classifying needs at least Application
+      Administrator or Cloud Application Administrator; the verified-publisher option only applies to
+      permissions classified low impact.
+    examWeight: medium
+  - id: kp-who-configures
+    fr: >-
+      Configurer le consentement utilisateur exige au minimum le rôle Privileged Role Administrator ;
+      Global Administrator n'est requis que dans le Microsoft Entra admin center. Activer l'admin
+      consent workflow exige Global Administrator. Modifier le réglage n'affecte que les consentements
+      futurs : les consentements déjà accordés restent.
+    en: >-
+      Configuring user consent needs at least the Privileged Role Administrator role; Global
+      Administrator is required only in the Microsoft Entra admin center. Turning on the admin consent
+      workflow needs Global Administrator. Changing the setting only affects future consents: consents
+      already granted remain.
+    examWeight: high
+  - id: kp-custom-policy
+    fr: >-
+      Une app consent policy comprend au moins un ensemble de conditions d'inclusion et zéro ou
+      plusieurs d'exclusion : une demande doit correspondre à au moins une inclusion et à aucune
+      exclusion, et dans un ensemble toutes les conditions doivent être remplies. Une politique
+      personnalisée se rattache à un rôle personnalisé (Microsoft Entra ID P1) ou se choisit comme
+      politique par défaut des utilisateurs ; le portail ne permet pas d'ajouter ces permissions à un
+      rôle, il faut Microsoft Graph PowerShell.
+    en: >-
+      An app consent policy has at least one include condition set and zero or more exclude sets: a
+      request must match at least one include and no exclude, and inside a set every condition must be
+      met. A custom policy is attached to a custom role (Microsoft Entra ID P1) or chosen as the users'
+      default policy; the portal cannot add these permissions to a role, so Microsoft Graph
+      PowerShell is needed.
+    examWeight: medium
+  - id: kp-admin-consent-roles
+    fr: >-
+      Consentement administrateur : Privileged Role Administrator pour toute permission de toute API ;
+      Cloud Application Administrator, Application Administrator ou AI Administrator pour toute permission
+      sauf les app roles (permissions d'application) de Microsoft Graph ; ou un rôle personnalisé avec
+      le droit d'accorder des permissions aux applications (page sur le consentement administrateur direct).
+      Accorder un consentement administrateur peut révoquer les permissions déjà accordées à l'échelle du
+      tenant.
+    en: >-
+      Admin consent: Privileged Role Administrator for any permission of any API; Cloud Application
+      Administrator, Application Administrator or AI Administrator for any permission except Microsoft
+      Graph app roles (application permissions); or a custom directory role with the right to grant
+      permissions to applications (grant-admin-consent page, direct consent). Granting admin consent
+      may revoke permissions already granted tenant-wide.
+    examWeight: high
+  - id: kp-workflow
+    fr: >-
+      Admin consent workflow : activé par un Global Administrator (option Users can request admin
+      consent to apps they are unable to consent to), effectif jusqu'à une heure plus tard. Les reviewers
+      peuvent voir, refuser ou bloquer, mais leur désignation n'élève pas leurs droits : ils doivent
+      pouvoir consentir. Pour les demandes portant sur des app roles Microsoft Graph, la page du workflow
+      indique que seuls les Global Administrators peuvent approuver, alors que la page du consentement
+      direct cite le Privileged Role Administrator pour toute permission : deux pages, deux formulations.
+      Approuver accorde le consentement administrateur ; refuser n'empêche pas de redemander ; bloquer crée
+      un service principal désactivé et empêche de redemander.
+    en: >-
+      Admin consent workflow: turned on by a Global Administrator (Users can request admin consent to
+      apps they are unable to consent to), effective up to an hour later. Reviewers can view, deny or
+      block, but being designated does not raise their privileges: they must be able to consent. For
+      requests involving Microsoft Graph app roles, the workflow page says only Global Administrators
+      can approve, while the direct-consent page lists Privileged Role Administrator for any
+      permission: two pages, two wordings. Approving grants admin consent; denying does not stop users
+      from asking again; blocking creates a disabled service principal and stops further requests.
+    examWeight: high
+  - id: kp-revoke
+    fr: >-
+      Réviser et révoquer : rôle Cloud Application Administrator ou Application Administrator minimum,
+      dans Enterprise apps > Permissions (onglets Admin consent et User consent). Le portail ne révoque que
+      les consentements administrateur ; les consentements utilisateur se révoquent par Microsoft Graph ou
+      PowerShell. Révoquer n'empêche pas de reconsentir : il faut aussi que l'application cesse de demander la
+      permission ou bloquer le consentement utilisateur.
+    en: >-
+      Reviewing and revoking: at least Cloud Application Administrator or Application Administrator,
+      in Enterprise apps > Permissions (Admin consent and User consent tabs). The portal only revokes
+      admin consents; user consents are revoked through Microsoft Graph or PowerShell. Revoking does
+      not stop re-consent: the application must also stop requesting the permission, or user consent
+      must be blocked.
+    examWeight: high
+  - id: kp-assignment-required
+    fr: >-
+      Un consentement administrateur autorise par défaut tous les utilisateurs à accéder à l'application ;
+      pour restreindre, mettre Assignment required à Yes puis affecter utilisateurs et groupes. Une application
+      qui exige l'affectation doit être consentie par un admin, même si la politique autorise
+      l'utilisateur. Enabled for users to sign in à No bloque tous les jetons.
+    en: >-
+      By default, admin consent lets all users access the application; to restrict it, set Assignment
+      required to Yes and assign users and groups. An application that requires assignment must be
+      consented by an admin, even if the policy would let the user consent. Enabled for users to sign in
+      set to No blocks all tokens.
+    examWeight: high
+  - id: kp-identity-credentials
+    fr: >-
+      Managed identity plutôt qu'app registration si le service tourne dans Azure, ne connecte pas
+      d'utilisateurs, n'est pas une API web et n'est pas multi-tenant (les quatre conditions). Identifiants d'une app
+      registration : managed identity ou identité fédérée d'abord, sinon certificat (Key Vault, autorité
+      de confiance) ; ne pas utiliser de secrets. Client public : aucun identifiant sur l'application object.
+    en: >-
+      Managed identity rather than an app registration if the service runs in Azure, does not sign in
+      users, is not a web API and is not multitenant (all four conditions). App registration credentials:
+      managed identity or federated identity first, otherwise a certificate (Key Vault, trusted
+      authority); do not use secrets. Public client: no credential on the application object.
+    examWeight: high
+comparison:
+  title:
+    { fr: "Permissions déléguées ou d'application", en: "Delegated vs application permissions" }
+  columns:
+    - { fr: "Déléguées", en: "Delegated" }
+    - { fr: "D'application", en: "Application" }
+  rows:
+    - label: { fr: "Contexte d'accès", en: "Access context" }
+      cells:
+        - fr: "Au nom d'un utilisateur connecté, sans dépasser ses droits"
+          en: "On behalf of a signed-in user, never beyond that user's rights"
+        - fr: "Sans utilisateur (démon, service de fond)"
+          en: "Without a user (daemon, background service)"
+    - label: { fr: "Qui peut consentir", en: "Who can consent" }
+      cells:
+        - fr: "L'utilisateur pour ses données, un admin pour tous les utilisateurs"
+          en: "The user for their own data, an admin for all users"
+        - fr: "Seulement un administrateur"
+          en: "Only an admin"
+    - label: { fr: "Méthode de consentement", en: "Consent methods" }
+      cells:
+        - fr: "Statique (liste de l'app registration) ou dynamique (à la connexion)"
+          en: "Static (app registration list) or dynamic (at sign-in)"
+        - fr: "Statique uniquement"
+          en: "Static only"
+    - label: { fr: "Autres noms", en: "Other names" }
+      cells:
+        - fr: "Scopes, OAuth2 permission scopes"
+          en: "Scopes, OAuth2 permission scopes"
+        - fr: "App roles, permissions app-only"
+          en: "App roles, app-only permissions"
+    - label: { fr: "Résultat dans Microsoft Graph", en: "Result in Microsoft Graph" }
+      cells:
+        - fr: "OAuth2PermissionGrant"
+          en: "OAuth2PermissionGrant"
+        - fr: "appRoleAssignment"
+          en: "appRoleAssignment"
+    - label: { fr: "Classification de permission", en: "Permission classification" }
+      cells:
+        - fr: "Possible si le consentement administrateur n'est pas exigé"
+          en: "Possible if admin consent is not required"
+        - fr: "Impossible : seules les permissions déléguées se classent"
+          en: "Not possible: only delegated permissions can be classified"
+decisionRules:
+  - fr: "Si le service tourne dans Azure, ne connecte pas d'utilisateurs, n'est pas une API et reste mono-tenant → managed identity plutôt qu'une app registration."
+    en: "If the service runs in Azure, does not sign in users, is not an API and stays single-tenant → a managed identity rather than an app registration."
+  - fr: "Si une app registration doit s'authentifier sans managed identity → identité fédérée quand la plateforme le permet, sinon certificat stocké dans Key Vault, jamais un secret."
+    en: "If an app registration must authenticate without a managed identity → a federated identity when the platform allows it, otherwise a certificate stored in Key Vault, never a secret."
+  - fr: "Si les utilisateurs ne doivent pas pouvoir enregistrer eux-mêmes des applications → Users can register applications à No dans User settings."
+    en: "If users must not register applications themselves → Users can register applications set to No in User settings."
+  - fr: "Si seuls certains utilisateurs doivent utiliser une application déjà consentie pour le tenant → Assignment required à Yes puis affecter utilisateurs et groupes."
+    en: "If only some users may use an application already consented tenant-wide → Assignment required set to Yes, then assign users and groups."
+  - fr: "Si l'on doit bloquer immédiatement la connexion à une application, y compris l'accès par permissions d'application → Enabled for users to sign in à No sur l'enterprise application."
+    en: "If sign-in to an application must be stopped now, including access through application permissions → Enabled for users to sign in set to No on the enterprise application."
+  - fr: "Si les utilisateurs ne doivent consentir qu'aux applications d'éditeurs vérifiés et à des permissions à faible impact → autoriser le consentement pour les éditeurs vérifiés et classer les permissions concernées en low impact."
+    en: "If users may consent only to verified-publisher apps and low-impact permissions → allow consent for verified publishers and classify the relevant permissions as low impact."
+  - fr: "Si le consentement utilisateur est limité mais que les utilisateurs doivent pouvoir demander l'accès → activer l'admin consent workflow (Global Administrator) et désigner des reviewers."
+    en: "If user consent is restricted but users must be able to ask for access → turn on the admin consent workflow (Global Administrator) and designate reviewers."
+  - fr: "Si une application est jugée douteuse et ne doit plus pouvoir être redemandée → Block dans l'admin consent workflow (service principal désactivé), pas Deny."
+    en: "If an application is deemed untrustworthy and must not be requested again → Block in the admin consent workflow (disabled service principal), not Deny."
+  - fr: "Si une application demande une permission d'application Microsoft Graph et qu'un admin doit accorder le consentement directement (hors workflow) → Privileged Role Administrator (pas Application Administrator ni Cloud Application Administrator)."
+    en: "If an application requests a Microsoft Graph application permission and an admin must grant consent directly (outside the workflow) → Privileged Role Administrator (not Application Administrator or Cloud Application Administrator)."
+  - fr: "Si une application malveillante a déjà obtenu des consentements → réviser et révoquer dans Enterprise apps > Permissions, et empêcher un nouveau consentement (restreindre le consentement utilisateur, retirer la permission demandée)."
+    en: "If a malicious application already obtained consents → review and revoke in Enterprise apps > Permissions, and prevent new consent (restrict user consent, remove the requested permission)."
+examTraps:
+  - fr: "Croire que restreindre le consentement utilisateur supprime les consentements existants : le réglage n'agit que sur les consentements futurs, les permissions déjà accordées restent en vigueur jusqu'à révocation."
+    en: "Believing that restricting user consent removes existing consents: the setting only affects future consents, permissions already granted stay in force until revoked."
+  - fr: "Révoquer un consentement ne le rend pas définitif : les utilisateurs peuvent reconsentir tant que l'application redemande la permission et que le consentement utilisateur reste autorisé."
+    en: "Revoking a consent is not permanent: users can consent again as long as the app requests the permission and user consent is still allowed."
+  - fr: "Chercher à révoquer un consentement utilisateur dans l'onglet User consent du portail : le portail ne permet pas cette révocation, il faut Microsoft Graph ou PowerShell."
+    en: "Trying to revoke a user consent from the User consent tab in the portal: the portal cannot do it, Microsoft Graph or PowerShell is needed."
+  - fr: "Croire que le consentement administrateur donne accès à tous les utilisateurs de façon incontournable : Assignment required à Yes limite l'accès aux utilisateurs affectés, et un Global Administrator peut se connecter quel que soit ce réglage."
+    en: "Believing admin consent gives all users unavoidable access: Assignment required set to Yes limits access to assigned users, and a Global Administrator can sign in regardless of this setting."
+  - fr: "Prendre le rôle de reviewer pour un privilège : désigner un reviewer ne lui donne pas le droit de consentir ; il doit déjà avoir les rôles requis pour l'application demandée."
+    en: "Taking the reviewer role for a privilege: designating a reviewer does not give them the right to consent; they must already hold the roles required for the requested application."
+  - fr: "Confondre Deny et Block : Deny n'empêche pas de redemander l'accès ; Block crée un service principal désactivé et empêche toute nouvelle demande."
+    en: "Confusing Deny and Block: Deny does not stop users from asking again; Block creates a disabled service principal and stops any new request."
+  - fr: "Croire que le Cloud Application Administrator ou l'Application Administrator peut consentir à toute permission : pour un consentement direct, les app roles de Microsoft Graph exigent le Privileged Role Administrator."
+    en: "Believing Cloud Application Administrator or Application Administrator can consent to any permission: for direct consent, Microsoft Graph app roles need Privileged Role Administrator."
+  - fr: "Choisir un secret client par commodité : pour une app registration, Microsoft déconseille les secrets ; préférer managed identity, identité fédérée ou certificat, et limiter ou bloquer les secrets avec des application management policies."
+    en: "Choosing a client secret for convenience: Microsoft advises against secrets for an app registration; prefer managed identity, federated identity or a certificate, and limit or block secrets with application management policies."
+  - fr: "Confondre Enabled for users to sign in, Assignment required et Visible to users : le premier bloque les jetons, le deuxième restreint qui peut en obtenir, le troisième ne règle que l'affichage dans My Apps."
+    en: "Mixing up Enabled for users to sign in, Assignment required and Visible to users: the first blocks tokens, the second restricts who can get one, the third only governs display in My Apps."
+  - fr: "Compter sur l'API Microsoft Graph pour approuver ou refuser les demandes de consentement : elle sert à configurer le workflow et à consulter les demandes, mais pas à les approuver ni à les refuser."
+    en: "Counting on the Microsoft Graph API to approve or deny consent requests: it configures the workflow and lets you read requests, but cannot approve or deny them."
+miniLab:
+  goal:
+    fr: "Lister les permissions déléguées accordées à une enterprise application, puis en supprimer une après revue."
+    en: "List the delegated permissions granted to an enterprise application, then remove one after review."
+  language: powershell
+  code: |
+    Connect-MgGraph -Scopes "Application.ReadWrite.All", "Directory.ReadWrite.All", "DelegatedPermissionGrant.ReadWrite.All", "AppRoleAssignment.ReadWrite.All"
+
+    # Service principal of the enterprise application
+    $sp = Get-MgServicePrincipal -ServicePrincipalId '<servicePrincipal-object-id>'
+
+    # Delegated permissions granted to it (each entry is an OAuth2PermissionGrant)
+    $grants = Get-MgOauth2PermissionGrant -All | Where-Object { $_.clientId -eq $sp.Id }
+    $grants | Format-List Id, ConsentType, ResourceId, Scope
+
+    # After review, remove one grant
+    Remove-MgOauth2PermissionGrant -OAuth2PermissionGrantId '<grant-id>'
+  notes:
+    fr: "Suppose un compte au minimum Cloud Application Administrator. ConsentType AllPrincipals désigne un consentement accordé au nom de tous les utilisateurs du tenant. Microsoft avertit que les permissions accordées par programmation ne sont soumises ni à revue ni à confirmation et prennent effet immédiatement ; par prudence, vérifier l'ID avant de supprimer. Le script complet de la documentation supprime tous les consentements de l'application ; ici un seul est retiré."
+    en: "Assumes an account of at least Cloud Application Administrator. ConsentType AllPrincipals means a consent granted on behalf of all users in the tenant. Microsoft warns that permissions granted programmatically are not subject to review or confirmation and take effect immediately; as a precaution, check the ID before removing. Microsoft's full script removes every consent of the application; here only one is removed."
+sources:
+  - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/user-admin-consent-overview
+  - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent
+  - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-admin-consent-workflow
+  - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/review-admin-consent-requests
+  - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent
+  - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-application-permissions
+  - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-consent-requests
+  - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-permission-classifications
+  - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies
+  - https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/application-properties
+  - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/custom-consent-permissions
+  - https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview
+  - https://learn.microsoft.com/en-us/entra/identity-platform/how-applications-are-added
+  - https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app
+  - https://learn.microsoft.com/en-us/entra/identity-platform/security-best-practices-for-app-registration
+status: verified
+verifiedAt: 2026-09-27
+previewFeature: true
+# review: (1) Doc conflict left as is: configure-admin-consent-workflow says only Global Administrators can approve workflow requests for Microsoft Graph app roles, while grant-admin-consent lists Privileged Role Administrator for any permission of any API; the lesson quotes each page for its own scenario (workflow approval vs direct consent) and does not assert who approves workflow requests for Graph app roles beyond that. (2) Doc conflict left as is: review-admin-consent-requests says Deny gives no feedback to the requester, but the same page and user-admin-consent-overview say requestors are notified; the lesson makes no claim about Deny notification. (3) Option names for user consent: user-admin-consent-overview lists three built-in options, manage-app-consent-policies also names "Let Microsoft manage your consent settings" (default for a new tenant); the lesson states both, attributed. (4) Permission classifications Medium and High are labelled preview.
+needsHumanReview: true

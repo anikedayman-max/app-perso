@@ -1,0 +1,481 @@
+id: ccarf-d2-tool-interfaces
+certId: ccar-f
+kind: skill
+skillIds: [D2.1.1]
+estMinutes: 13
+level: core
+prerequisites: [ccarf-d1-agentic-loop]
+title:
+  fr: "Concevoir des interfaces d'outils claires : descriptions et limites"
+  en: "Designing clear tool interfaces: descriptions and boundaries"
+tldr:
+  fr:
+    - "La description en texte libre d'un outil (le champ description, à côté de name et input_schema) est le principal signal que Claude utilise pour choisir quel outil appeler ; une description minimale rend la sélection peu fiable entre outils proches."
+    - "Une bonne description dit ce que l'outil fait, quand l'utiliser (et quand ne pas l'utiliser), ce que signifie chaque paramètre et quelles sont ses limites ; la documentation recommande au moins 3 à 4 phrases, davantage pour un outil complexe."
+    - "Deux outils aux descriptions presque identiques (par exemple analyze_content et analyze_document) provoquent un mauvais routage : Claude hésite ou appelle le mauvais outil, même si les noms diffèrent."
+    - "Deux corrections opposées existent selon le problème : consolider des opérations liées ou souvent enchaînées en un outil plus capable, ou séparer un outil générique dont la description recouvre plusieurs métiers en outils dédiés avec leur propre contrat d'entrée/sortie."
+    - "Le libellé du system prompt influence aussi la sélection d'outil, parfois au point de créer une association involontaire avec un outil dont le nom ou le domaine recoupe un mot-clé répété, même quand ce n'est pas ce que demande l'utilisateur."
+  en:
+    - "A tool's free-text description (the description field, alongside name and input_schema) is the main signal Claude uses to pick which tool to call; a minimal description makes selection unreliable among similar tools."
+    - "A good description states what the tool does, when to use it (and when not to), what each parameter means, and its limitations; the docs recommend at least 3-4 sentences, more for a complex tool."
+    - "Two tools with near-identical descriptions (for example analyze_content and analyze_document) cause misrouting: Claude hesitates or calls the wrong one, even when the names differ."
+    - "Two opposite fixes exist depending on the problem: consolidate related or frequently chained operations into a single, more capable tool, or split a generic tool whose description spans several jobs into dedicated tools with their own input/output contract."
+    - "System prompt wording also steers tool selection, sometimes enough to create an unintended association with a tool whose name or domain overlaps a repeated keyword, even when that is not what the user asked for."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: "La description d'un outil est le signal principal de sélection : une description détaillée mène à un appel fiable, une description minimale ou qui recouvre un autre outil mène à un mauvais routage. Le libellé du system prompt peut ensuite orienter le choix, y compris vers une association involontaire."
+    en: "A tool's description is the main selection signal: a detailed description leads to a reliable call, a minimal or overlapping description leads to misrouting. The system prompt's own wording can then steer the choice, including toward an unintended association."
+  recall: true
+  nodes:
+    - id: request
+      label: { fr: "Tâche de l'utilisateur", en: "User task" }
+      shape: stadium
+      detail:
+        fr: "Une requête arrive dans une boucle agentique qui a accès à plusieurs outils."
+        en: "A request arrives inside an agentic loop that has access to several tools."
+    - id: readTools
+      label:
+        {
+          fr: "Claude lit tools : name, description, input_schema",
+          en: "Claude reads tools: name, description, input_schema",
+        }
+      shape: box
+      detail:
+        fr: "Pour chaque outil, Claude dispose de son nom, de sa description en texte libre et de son schéma d'entrée."
+        en: "For each tool, Claude has its name, its free-text description, and its input schema."
+    - id: descQuality
+      label:
+        {
+          fr: "La description distingue-t-elle cet outil des outils voisins ?",
+          en: "Does the description set this tool apart from similar ones?",
+        }
+      shape: decision
+      detail:
+        fr: "Le facteur qui pèse le plus sur la fiabilité de la sélection est le contenu de la description, pas seulement le nom de l'outil."
+        en: "The factor that weighs most on selection reliability is the description's content, not just the tool's name."
+    - id: minimalDesc
+      label:
+        {
+          fr: "Description minimale ou proche d'un autre outil",
+          en: "Minimal description, or close to another tool's",
+        }
+      shape: box
+      detail:
+        fr: "Une ligne du type « analyse un contenu » sans préciser le domaine, les entrées attendues ni les limites."
+        en: 'A one-liner like "analyzes content" with no domain, expected inputs, or limitations spelled out.'
+    - id: detailedDesc
+      label:
+        {
+          fr: "Description détaillée : but, quand (ne pas) l'utiliser, paramètres, limites",
+          en: "Detailed description: purpose, when (not) to use it, parameters, limitations",
+        }
+      shape: box
+      detail:
+        fr: "Ce que fait l'outil, quand l'appeler, ce que chaque paramètre signifie, et ce qu'il ne renvoie pas."
+        en: "What the tool does, when to call it, what each parameter means, and what it does not return."
+    - id: misrouting
+      label:
+        {
+          fr: "Mauvais routage : Claude hésite ou choisit le mauvais outil",
+          en: "Misrouting: Claude hesitates or picks the wrong tool",
+        }
+      shape: round
+      detail:
+        fr: "Exemple cité par le guide : analyze_content et analyze_document, presque identiques, se font concurrence pour la même demande."
+        en: "Example the guide cites: analyze_content and analyze_document, near-identical, compete for the same request."
+    - id: promptWording
+      label:
+        {
+          fr: "Le system prompt répète-t-il un mot-clé lié au domaine d'un outil ?",
+          en: "Does the system prompt repeat a keyword tied to one tool's domain?",
+        }
+      shape: decision
+      detail:
+        fr: "La sélection d'outil se pilote aussi depuis le system prompt : des formulations comme « utilise toujours un outil avant de répondre » augmentent l'usage d'outils."
+        en: 'Tool selection is also steered from the system prompt: wording like "always call a tool before responding" increases tool use.'
+    - id: unintendedAssoc
+      label:
+        {
+          fr: "Association involontaire : le mot-clé du prompt l'emporte sur une description claire",
+          en: "Unintended association: the prompt's keyword overrides a clear description",
+        }
+      shape: box
+      detail:
+        fr: "Même un outil bien décrit peut être sur-sollicité ou sous-sollicité si le system prompt répète un terme qui recoupe son nom ou son domaine."
+        en: "Even a well-described tool can be over- or under-triggered if the system prompt repeats a term that overlaps its name or domain."
+    - id: reliableCall
+      label:
+        {
+          fr: "Sélection fiable : le bon outil, avec les bons arguments",
+          en: "Reliable selection: the right tool, with the right arguments",
+        }
+      shape: round
+      detail:
+        fr: "Une description détaillée et un system prompt neutre sur ce point mènent à un appel d'outil qui correspond à l'intention réelle."
+        en: "A detailed description and a system prompt that is neutral on this point lead to a tool call matching the actual intent."
+  edges:
+    - { from: request, to: readTools }
+    - { from: readTools, to: descQuality }
+    - { from: descQuality, to: minimalDesc, label: { fr: "minimale", en: "minimal" } }
+    - { from: descQuality, to: detailedDesc, label: { fr: "détaillée", en: "detailed" } }
+    - { from: minimalDesc, to: misrouting }
+    - { from: detailedDesc, to: promptWording }
+    - { from: promptWording, to: unintendedAssoc, label: { fr: "oui", en: "yes" } }
+    - { from: promptWording, to: reliableCall, label: { fr: "non", en: "no" } }
+    - { from: unintendedAssoc, to: misrouting }
+  recap:
+    - title:
+        fr: Présenter les outils
+        en: Present tools
+      nodeIds:
+        - request
+        - readTools
+        - descQuality
+    - title:
+        fr: Distinguer les descriptions
+        en: Distinguish descriptions
+      nodeIds:
+        - minimalDesc
+        - detailedDesc
+    - title:
+        fr: Vérifier le prompt
+        en: Check the prompt
+      nodeIds:
+        - promptWording
+        - unintendedAssoc
+    - title:
+        fr: Observer le routage
+        en: Observe routing
+      nodeIds:
+        - misrouting
+        - reliableCall
+concepts:
+  - fr: >-
+      Un outil défini pour Claude porte trois éléments : name, description (texte libre) et
+      input_schema. À chaque tour, Claude décide, à partir du contexte et de ces définitions,
+      s'il appelle un outil et lequel (comportement par défaut de tool_choice: "auto", vu dans
+      la boucle agentique). La documentation présente la description comme le facteur qui pèse
+      le plus sur cette décision : c'est elle, plus que le nom, qui donne à Claude de quoi juger
+      si une demande correspond à cet outil précis plutôt qu'à un autre.
+    en: >-
+      A tool defined for Claude carries three parts: name, description (free text), and
+      input_schema. On every turn, Claude decides, from context and these definitions, whether
+      to call a tool and which one (the default tool_choice: "auto" behavior, seen in the
+      agentic loop). The docs present the description as the factor that weighs the most on
+      that decision: more than the name, it is what gives Claude something to judge whether a
+      request matches this particular tool rather than another one.
+  - fr: >-
+      Une description efficace précise ce que l'outil fait, quand l'utiliser (et quand ne pas
+      l'utiliser), ce que signifie chaque paramètre et les limites de ce qu'il renvoie ; la
+      documentation recommande au moins 3 à 4 phrases par outil, davantage s'il est complexe.
+      Pour un outil aux entrées imbriquées ou sensibles au format, un champ optionnel
+      input_examples peut compléter la description avec des exemples d'entrées valides, validés
+      contre le schéma ; il ne remplace pas une description claire, il l'accompagne.
+    en: >-
+      An effective description states what the tool does, when to use it (and when not to),
+      what each parameter means, and the limits of what it returns; the docs recommend at
+      least 3-4 sentences per tool, more if it is complex. For a tool with nested or
+      format-sensitive inputs, an optional input_examples field can supplement the description
+      with valid example inputs, validated against the schema; it does not replace a clear
+      description, it adds to it.
+  - fr: >-
+      Quand deux outils portent des descriptions minimales et presque identiques, Claude n'a
+      rien pour choisir entre eux : c'est le mauvais routage. Le guide d'examen illustre ce
+      risque avec deux outils nommés analyze_content et analyze_document, dont les descriptions
+      quasi jumelles se font concurrence pour la même demande. Le corriger ne se limite pas à
+      renommer un outil : il faut réécrire sa description pour qu'elle pose elle-même la
+      frontière que l'autre outil ne couvre pas, par exemple en renommant analyze_content en
+      extract_web_results avec une description propre aux résultats web.
+    en: >-
+      When two tools carry minimal, near-identical descriptions, Claude has nothing to choose
+      between them on: this is misrouting. The exam guide illustrates this risk with two tools
+      named analyze_content and analyze_document, whose near-twin descriptions compete for the
+      same request. Fixing it is not just renaming a tool: the description itself must state
+      the boundary the other tool does not cover, for example renaming analyze_content into
+      extract_web_results with a description specific to web results.
+  - fr: >-
+      Deux corrections opposées répondent à deux problèmes différents. La documentation
+      recommande de regrouper des opérations liées en moins d'outils, plus capables : par exemple
+      create_pr/review_pr/merge_pr remplacés par un outil avec un paramètre action ; l'article
+      d'ingénierie d'Anthropic ajoute qu'un outil peut prendre en charge une tâche en plusieurs
+      étapes souvent enchaînées, par exemple un seul schedule_event (qui trouve une
+      disponibilité et planifie) au lieu de list_users, list_events et create_event. Moins
+      d'outils réduit l'ambiguïté de sélection. À l'inverse, quand un seul outil générique porte
+      une description qui recouvre plusieurs métiers mal délimités, le guide d'examen recommande
+      de le séparer en outils dédiés avec leur propre contrat d'entrée/sortie, par exemple
+      analyze_document en extract_data_points, summarize_content et
+      verify_claim_against_source. Les deux se concilient : chaque outil doit garder un but
+      clair et distinct ; consolider convient à des opérations liées ou enchaînées, séparer
+      convient à un outil dont la portée est devenue floue.
+    en: >-
+      Two opposite fixes answer two different problems. The docs recommend grouping related
+      operations into fewer, more capable tools: for example create_pr/review_pr/merge_pr
+      replaced by one tool with an action parameter; Anthropic's engineering article adds that
+      a tool can handle a frequently chained, multi-step task, for example one schedule_event
+      (which finds availability and schedules) instead of list_users, list_events, and
+      create_event. Fewer tools reduce selection ambiguity. Conversely, when one generic tool's
+      description spans several poorly bounded jobs, the exam guide recommends splitting it into
+      dedicated tools with their own input/output contract, for example analyze_document into
+      extract_data_points, summarize_content, and verify_claim_against_source. The two
+      reconcile: each tool should keep a clear, distinct purpose; consolidating suits related
+      or chained operations, splitting suits a tool whose scope has become blurry.
+  - fr: >-
+      La sélection d'outil reste pilotable depuis le system prompt : une formulation comme
+      « utilise toujours un outil avant de répondre » augmente l'usage d'outils, une formulation
+      plus neutre le laisse au jugement de Claude. Le guide d'examen prolonge cette idée par une
+      mise en garde : des instructions sensibles aux mots-clés peuvent créer une association
+      involontaire avec un outil dont le nom ou le domaine recoupe un terme répété dans le
+      prompt, même quand ce n'est pas ce que demande l'utilisateur. Séparément, MCP trace sa
+      propre frontière : les tools sont pilotés par le modèle (le modèle les découvre et décide
+      de les invoquer, par exemple process_refund), tandis que les resources sont pilotées par
+      l'application — du contenu (un catalogue, un schéma) que le serveur expose, découvert via
+      resources/list et lu via resources/read, et que l'application hôte décide comment intégrer
+      au contexte, sans que le modèle ait besoin de « l'appeler » comme une action.
+    en: >-
+      Tool selection remains steerable from the system prompt: wording like "always call a tool
+      before responding" increases tool use, more neutral wording leaves it to Claude's
+      judgment. The exam guide extends this with a caution: keyword-sensitive instructions can
+      create an unintended association with a tool whose name or domain overlaps a term repeated
+      in the prompt, even when that is not what the user asked for. Separately, MCP draws its
+      own boundary: tools are model-controlled (the model discovers them and decides to invoke
+      them, for example process_refund), while resources are application-driven — content (a
+      catalog, a schema) the server exposes, discovered via resources/list and read via
+      resources/read, which the host application decides how to bring into context, with no
+      need for the model to "call" it as an action.
+keyPoints:
+  - id: kp-desc-primary-mechanism
+    fr: >-
+      Le champ description (texte libre, à côté de name et input_schema) est le principal
+      mécanisme que Claude utilise pour choisir quel outil appeler ; une description minimale
+      rend la sélection peu fiable entre outils proches.
+    en: >-
+      The description field (free text, alongside name and input_schema) is the main mechanism
+      Claude uses to choose which tool to call; a minimal description makes selection
+      unreliable among similar tools.
+    examWeight: high
+  - id: kp-desc-content-detail
+    fr: >-
+      Une description efficace couvre ce que fait l'outil, quand l'utiliser (et ne pas
+      l'utiliser), ce que signifie chaque paramètre et ses limites ; la documentation recommande
+      au moins 3 à 4 phrases, davantage pour un outil complexe.
+    en: >-
+      An effective description covers what the tool does, when to use it (and when not to),
+      what each parameter means, and its limitations; the docs recommend at least 3-4 sentences,
+      more for a complex tool.
+    examWeight: high
+  - id: kp-input-examples
+    fr: >-
+      Le champ optionnel input_examples fournit des exemples d'entrées valides (validés contre
+      input_schema) pour un outil aux entrées imbriquées ou sensibles au format ; il complète la
+      description, il ne la remplace pas.
+    en: >-
+      The optional input_examples field provides valid example inputs (validated against
+      input_schema) for a tool with nested or format-sensitive inputs; it supplements the
+      description, it does not replace it.
+    examWeight: medium
+  - id: kp-ambiguous-overlap
+    fr: >-
+      Des descriptions presque identiques entre deux outils causent un mauvais routage : le
+      guide d'examen illustre ce risque avec analyze_content et analyze_document, où Claude
+      hésite ou appelle le mauvais outil même si les noms diffèrent.
+    en: >-
+      Near-identical descriptions between two tools cause misrouting: the exam guide
+      illustrates this risk with analyze_content and analyze_document, where Claude hesitates
+      or calls the wrong tool even though the names differ.
+    examWeight: high
+  - id: kp-split-generic-tool
+    fr: >-
+      Un outil générique dont la description recouvre plusieurs métiers mal délimités se
+      corrige en le séparant en outils dédiés avec leur propre contrat d'entrée/sortie ; exemple
+      du guide : analyze_document séparé en extract_data_points, summarize_content et
+      verify_claim_against_source.
+    en: >-
+      A generic tool whose description spans several poorly bounded jobs is fixed by splitting
+      it into dedicated tools with their own input/output contract; the guide's example:
+      analyze_document split into extract_data_points, summarize_content, and
+      verify_claim_against_source.
+    examWeight: high
+  - id: kp-consolidate-chained-ops
+    fr: >-
+      Anthropic recommande de regrouper des opérations liées ou souvent enchaînées en moins
+      d'outils, plus capables (un paramètre action au lieu de create_pr/review_pr/merge_pr, ou
+      schedule_event au lieu de list_users + list_events + create_event) pour réduire
+      l'ambiguïté de sélection.
+    en: >-
+      Anthropic recommends grouping related or frequently chained operations into fewer, more
+      capable tools (an action parameter instead of create_pr/review_pr/merge_pr, or
+      schedule_event instead of list_users + list_events + create_event) to reduce selection
+      ambiguity.
+    examWeight: medium
+  - id: kp-naming-namespace
+    fr: >-
+      Nommer les outils avec un préfixe cohérent par service ou ressource (par exemple
+      github_list_prs, slack_send_message) rend la sélection sans ambiguïté quand le nombre
+      d'outils grandit.
+    en: >-
+      Naming tools with a consistent service or resource prefix (for example
+      github_list_prs, slack_send_message) keeps selection unambiguous as the tool count grows.
+    examWeight: medium
+  - id: kp-system-prompt-keyword-bias
+    fr: >-
+      Le system prompt oriente aussi la sélection d'outil (une formulation comme « utilise
+      toujours un outil avant de répondre » augmente l'usage d'outils) ; des instructions
+      sensibles aux mots-clés peuvent créer une association involontaire avec un outil, au point
+      de l'emporter sur une description par ailleurs claire.
+    en: >-
+      The system prompt also steers tool selection (wording like "always call a tool before
+      responding" increases tool use); keyword-sensitive instructions can create an unintended
+      association with a tool, strong enough to override an otherwise clear description.
+    examWeight: high
+  - id: kp-resources-vs-tools
+    fr: >-
+      MCP distingue deux mécanismes : les tools sont pilotés par le modèle (le modèle décide de
+      les invoquer pour agir, via tools/call) et les resources sont pilotées par l'application
+      (du contenu que le serveur expose, découvert via resources/list et lu via resources/read,
+      que l'application hôte intègre au contexte) ; un catalogue de contenu s'expose en
+      resource, pas en tool.
+    en: >-
+      MCP distinguishes two mechanisms: tools are model-controlled (the model decides to invoke
+      them to act, via tools/call) and resources are application-driven (content the server
+      exposes, discovered via resources/list and read via resources/read, that the host
+      application brings into context); a content catalog is exposed as a resource, not a
+      tool.
+    examWeight: high
+  - id: kp-high-signal-response
+    fr: >-
+      Une réponse d'outil doit renvoyer des informations à fort signal : des identifiants
+      sémantiques et stables plutôt que des références internes opaques, et seulement les
+      champs dont Claude a besoin pour décider de l'étape suivante.
+    en: >-
+      A tool's response should return high-signal information: stable, semantic identifiers
+      rather than opaque internal references, and only the fields Claude needs to decide the
+      next step.
+    examWeight: medium
+comparison:
+  title: { fr: "Consolider ou séparer les outils", en: "Consolidate or split tools" }
+  columns:
+    - { fr: "Consolider (un outil plus capable)", en: "Consolidate (one more capable tool)" }
+    - { fr: "Séparer (outils dédiés)", en: "Split (dedicated tools)" }
+  rows:
+    - label: { fr: "Quand l'utiliser", en: "When it fits" }
+      cells:
+        - fr: "Des opérations liées, ou des appels que l'agent enchaîne souvent pour une même tâche (trouver une disponibilité, puis créer l'événement)"
+          en: "Related operations, or calls the agent keeps chaining for one task (find availability, then create the event)"
+        - fr: "Un seul outil porte une description qui recouvre plusieurs métiers distincts et mal délimités (« analyser n'importe quel contenu »)"
+          en: 'One tool''s description spans several distinct, poorly bounded jobs ("analyze any content")'
+    - label: { fr: "Exemple cité", en: "Example cited" }
+      cells:
+        - fr: "list_users + list_events + create_event → schedule_event"
+          en: "list_users + list_events + create_event → schedule_event"
+        - fr: "analyze_document → extract_data_points, summarize_content, verify_claim_against_source"
+          en: "analyze_document → extract_data_points, summarize_content, verify_claim_against_source"
+    - label: { fr: "Bénéfice principal", en: "Main benefit" }
+      cells:
+        - fr: "Moins d'outils à comparer entre eux : la surface de sélection et le contexte chargé se réduisent"
+          en: "Fewer tools to compare against each other: the selection surface and loaded context shrink"
+        - fr: "Chaque outil obtient son propre contrat d'entrée/sortie, ce qui supprime le recouvrement de description"
+          en: "Each tool gets its own input/output contract, which removes the description overlap"
+    - label: { fr: "Risque si mal appliqué", en: "Risk if misapplied" }
+      cells:
+        - fr: "Un outil surchargé absorbe des métiers non liés et sa description redevient floue"
+          en: "An overloaded tool absorbs unrelated jobs and its description becomes vague again"
+        - fr: "Séparer à l'excès multiplie des outils presque identiques et réintroduit l'ambiguïté d'origine"
+          en: "Over-splitting multiplies near-identical tools and reintroduces the original ambiguity"
+decisionRules:
+  - fr: "Si deux outils ont des descriptions presque identiques et que Claude appelle parfois le mauvais → renommer et réécrire chaque description pour qu'elle pose la frontière que l'autre outil ne couvre pas (ex. analyze_content → extract_web_results, description propre au web)."
+    en: "If two tools have near-identical descriptions and Claude sometimes calls the wrong one → rename and rewrite each description so it states the boundary the other tool does not cover (e.g. analyze_content → extract_web_results, a web-specific description)."
+  - fr: "Si un seul outil porte une description qui recouvre plusieurs métiers mal délimités → le séparer en outils dédiés avec leur propre contrat d'entrée/sortie (ex. analyze_document → extract_data_points, summarize_content, verify_claim_against_source)."
+    en: "If one tool's description spans several poorly bounded jobs → split it into dedicated tools with their own input/output contract (e.g. analyze_document → extract_data_points, summarize_content, verify_claim_against_source)."
+  - fr: "Si plusieurs appels distincts sont souvent enchaînés pour une même tâche, ou si des opérations liées ont chacune leur outil → les consolider en un seul outil plus capable (ex. schedule_event, ou un paramètre action) plutôt que de les exposer séparément."
+    en: "If several distinct calls are frequently chained for one task, or related operations each have their own tool → consolidate them into one more capable tool (e.g. schedule_event, or an action parameter) rather than exposing them separately."
+  - fr: "Si le nombre d'outils grandit et couvre plusieurs services → nommer chaque outil avec un préfixe cohérent par service ou ressource pour garder la sélection sans ambiguïté."
+    en: "If the tool count grows and spans several services → name each tool with a consistent service or resource prefix to keep selection unambiguous."
+  - fr: "Si les descriptions sont déjà claires mais que le mauvais routage persiste, et que le system prompt répète un mot-clé qui recoupe le nom ou le domaine d'un outil → réviser ce libellé, car il peut créer une association involontaire qui l'emporte sur une description par ailleurs claire."
+    en: "If descriptions are already clear but misrouting persists, and the system prompt repeats a keyword that overlaps a tool's name or domain → review that wording, since it can create an unintended association that overrides an otherwise clear description."
+  - fr: "Si le serveur MCP doit exposer un catalogue de contenu ou une donnée de référence → l'exposer comme resource (application-driven) ; si c'est une action que le modèle doit décider de déclencher → l'exposer comme tool (model-controlled)."
+    en: "If the MCP server needs to expose a content catalog or reference data → expose it as a resource (application-driven); if it is an action the model must decide to trigger → expose it as a tool (model-controlled)."
+  - fr: "Si un outil a des entrées imbriquées ou sensibles au format → ajouter input_examples en complément de la description plutôt que de détailler le format uniquement en prose."
+    en: "If a tool has nested or format-sensitive inputs → add input_examples alongside the description rather than detailing the format in prose alone."
+examTraps:
+  - fr: "Écrire une description d'une ligne (« Gets the stock price for a ticker. ») en pensant que Claude devinera le reste : la documentation cite exactement cet exemple comme description insuffisante, qui laisse ouvertes plusieurs questions sur le comportement de l'outil."
+    en: 'Writing a one-line description ("Gets the stock price for a ticker.") and assuming Claude will infer the rest: the docs cite exactly this example as an insufficient description that leaves several questions about the tool''s behavior open.'
+  - fr: "Croire qu'un simple renommage suffit à lever une ambiguïté entre deux outils : sans réécrire la description pour poser la frontière (ce que l'outil couvre et ne couvre pas), le recouvrement persiste."
+    en: "Assuming a simple rename is enough to resolve ambiguity between two tools: without rewriting the description to state the boundary (what the tool covers and does not cover), the overlap persists."
+  - fr: "Traiter « séparer les outils » comme la seule bonne réponse à toute confusion : Anthropic recommande l'inverse — consolider — pour des opérations liées ou souvent enchaînées."
+    en: 'Treating "split the tools" as the only correct answer to any confusion: Anthropic recommends the opposite — consolidating — for related or frequently chained operations.'
+  - fr: 'Ne corriger que les descriptions des outils en ignorant le system prompt : un libellé sensible aux mots-clés peut biaiser tool_choice: "auto" vers un outil, même avec des descriptions par ailleurs claires.'
+    en: 'Fixing only the tool descriptions while ignoring the system prompt: keyword-sensitive wording can bias tool_choice: "auto" toward a tool even when the descriptions are otherwise clear.'
+  - fr: "Confondre resources et tools côté MCP : exposer une action (par exemple process_refund) comme une resource, ou un catalogue de référence statique comme un tool, alors que le protocole sépare le pilotage par le modèle (tools) de celui par l'application (resources)."
+    en: "Confusing resources and tools on the MCP side: exposing an action (for example process_refund) as a resource, or a static reference catalog as a tool, when the protocol separates model-controlled (tools) from application-driven (resources)."
+  - fr: "Oublier qu'un input_example doit être valide selon input_schema : un exemple non conforme provoque une erreur au moment de la requête, il n'est pas simplement ignoré."
+    en: "Forgetting that an input_example must validate against input_schema: a non-conforming example causes an error at request time, it is not silently ignored."
+miniLab:
+  goal:
+    fr: "Réécrire un outil générique et ambigu en outils dédiés, avec des descriptions qui posent explicitement la frontière de chacun."
+    en: "Rewrite a generic, ambiguous tool into dedicated tools, with descriptions that explicitly state each one's boundary."
+  language: json
+  code: |
+    // Before: one generic tool whose description overlaps a document-analysis tool.
+    {
+      "name": "analyze_content",
+      "description": "Analyzes content.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "content": { "type": "string" } },
+        "required": ["content"]
+      }
+    }
+
+    // After: renamed and scoped to one job, with a boundary stated explicitly.
+    {
+      "name": "extract_web_results",
+      "description": "Extracts structured facts (title, url, published_date, key_points) from raw web page or search-result text. Use this for content already fetched from the web. Do NOT use it on local files or on documents from the knowledge base tools: it has no access to those sources and will not fetch anything itself.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "raw_text": {
+            "type": "string",
+            "description": "The raw HTML-stripped text of the fetched web page or search result."
+          },
+          "source_url": {
+            "type": "string",
+            "description": "The URL the text came from, e.g. https://example.com/article"
+          }
+        },
+        "required": ["raw_text", "source_url"]
+      },
+      "input_examples": [
+        { "raw_text": "Mars rover update: ...", "source_url": "https://example.com/mars-rover" }
+      ]
+    }
+
+    // A second, unrelated job gets its own dedicated tool instead of overloading the first one.
+    {
+      "name": "verify_claim_against_source",
+      "description": "Checks whether a specific claim is supported by a specific source document, and returns a supported/contradicted/not_found verdict with the matching passage. Use this only after a claim and a candidate source have both been identified; it does not search for sources on its own.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "claim": { "type": "string", "description": "The claim text to verify." },
+          "source_text": { "type": "string", "description": "The full text of the candidate source document." }
+        },
+        "required": ["claim", "source_text"]
+      }
+    }
+  notes:
+    fr: "Le premier outil garde le même job (traiter du contenu web) mais son nom et sa description posent désormais la frontière que analyze_document ne couvre pas. Le second outil illustre la séparation par métier plutôt qu'un ajout de paramètres au premier : un contrat d'entrée/sortie propre, pas un outil « analyse tout »."
+    en: 'The first tool keeps the same job (handling web content) but its name and description now state the boundary that analyze_document does not cover. The second tool illustrates splitting by job rather than bolting more parameters onto the first one: its own input/output contract, not an "analyze anything" tool.'
+sources:
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+  - https://www.anthropic.com/engineering/writing-tools-for-agents
+  - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+  - https://modelcontextprotocol.io/specification/2026-07-28/server/resources
+  - https://modelcontextprotocol.io/docs/learn/server-concepts
+  - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+status: verified
+verifiedAt: "2026-09-27"
+previewFeature: false
+needsHumanReview: false

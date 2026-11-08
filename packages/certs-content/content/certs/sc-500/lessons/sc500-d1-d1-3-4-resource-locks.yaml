@@ -1,0 +1,315 @@
+id: sc500-d1-d1-3-4-resource-locks
+certId: sc-500
+kind: skill
+skillIds: [D1.3.4]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-entra-foundations]
+title:
+  fr: "Verrous de ressources Azure (Management Locks) : CanNotDelete, ReadOnly, scope et héritage"
+  en: "Azure resource locks (Management Locks): CanNotDelete, ReadOnly, scope and inheritance"
+tldr:
+  fr:
+    - "Un verrou de ressource Azure empêche les modifications ou les suppressions sur le plan de contrôle (management.azure.com) pour tous les utilisateurs, indépendamment des rôles RBAC."
+    - "Deux types : CanNotDelete (en lecture-écriture mais pas suppression) et ReadOnly (lecture seulement, similaire au rôle Lecteur)."
+    - "Scope : ressource individuelle, groupe de ressources, ou abonnement. Les ressources enfants héritent du verrou parent ; le verrou le plus restrictif prime."
+    - "Seuls les propriétaires (Owner) et administrateurs d'accès utilisateur (User Access Administrator) créent ou supprimant des verrous. Les équipes de sécurité peuvent toujours supprimer les verrous des services Azure gérés."
+    - "Piège majeur : les verrous ne protègent que le plan de contrôle (opérations ARM). Ils ne bloquent pas les opérations du plan de données (lecture/écriture de données dans un blob, une base de données, etc.)."
+  en:
+    - "An Azure resource lock prevents modifications or deletions on the control plane (management.azure.com) for all users, regardless of RBAC roles."
+    - "Two types: CanNotDelete (read-write but no deletion) and ReadOnly (read-only, similar to Reader role)."
+    - "Scope: individual resource, resource group, or subscription. Child resources inherit the parent lock; the most restrictive lock takes precedence."
+    - "Only Owners and User Access Administrators create or delete locks. Security teams can always delete locks on managed Azure services."
+    - "Major gotcha: locks protect only the control plane (ARM operations). They do not block data plane operations (reading/writing data in a blob, database, etc.)."
+visual:
+  kind: decision
+  direction: TB
+  caption:
+    fr: "Décision : quel verrou appliquer et à quel scope ? Partez du besoin métier et vérifiez l'héritage des ressources enfants."
+    en: "Decision: which lock to apply and at which scope? Start from the business need and check child resource inheritance."
+  recall: false
+  nodes:
+    - id: need
+      label: { fr: "Besoin métier", en: "Business need" }
+      shape: box
+      detail:
+        fr: "Protéger une ressource ou un groupe contre la suppression accidentelle, ou prévenir toute modification non autorisée."
+        en: "Protect a resource or group against accidental deletion, or prevent any unauthorized modification."
+    - id: deleteOrModify
+      label: { fr: "Supprimer ou modifier ?", en: "Delete or modify?" }
+      shape: decision
+      detail:
+        fr: "Autoriser les modifications autorisées mais empêcher la suppression, ou interdire toute modification et suppression ?"
+        en: "Allow authorized modifications but prevent deletion, or forbid all modifications and deletion?"
+    - id: cannotDelete
+      label: "CanNotDelete"
+      shape: box
+      detail:
+        fr: "Autorise la lecture et la modification par les utilisateurs autorisés, mais interdit la suppression de la ressource."
+        en: "Permits read and modification by authorized users, but forbids resource deletion."
+    - id: readOnly
+      label: "ReadOnly"
+      shape: box
+      detail:
+        fr: "Autorise la lecture seulement (équivalent au rôle Lecteur) ; aucune modification ni suppression."
+        en: "Permits read-only access (equivalent to Reader role); no modification or deletion."
+    - id: scope
+      label: { fr: "À quel niveau l'appliquer ?", en: "Apply at which scope?" }
+      shape: decision
+      detail:
+        fr: "Ressource individuelle, groupe de ressources, ou abonnement. Les ressources enfants héritent du verrou parent."
+        en: "Individual resource, resource group, or subscription. Child resources inherit the parent lock."
+    - id: scopeRes
+      label: { fr: "Ressource", en: "Resource" }
+      shape: box
+      detail:
+        fr: "Protège une seule ressource (par exemple, un compte de stockage production). Les ressources enfants (conteneurs, files d'attente) héritent le verrou."
+        en: "Protects a single resource (e.g., a production storage account). Child resources (containers, queues) inherit the lock."
+    - id: scopeRg
+      label: { fr: "Groupe de ressources", en: "Resource group" }
+      shape: box
+      detail:
+        fr: "Protège tous les membres du groupe. Un verrou CanNotDelete sur le groupe empêche aussi la suppression de la branche entière."
+        en: "Protects all members of the group. A CanNotDelete lock on the group also blocks deletion of the entire group."
+    - id: scopeSub
+      label: { fr: "Abonnement", en: "Subscription" }
+      shape: box
+      detail:
+        fr: "Applique le verrou à tous les groupes de ressources et ressources de l'abonnement. Cas rare, sauf directive d'audit."
+        en: "Applies the lock to all resource groups and resources in the subscription. Rare, unless audit policy mandates it."
+    - id: apply
+      label: { fr: "Appliquer le verrou", en: "Apply the lock" }
+      shape: round
+      detail:
+        fr: "Créé par un Owner ou un User Access Administrator via le portail Azure, l'API REST, PowerShell ou Bicep/ARM templates."
+        en: "Created by an Owner or User Access Administrator via Azure portal, REST API, PowerShell or Bicep/ARM templates."
+  edges:
+    - { from: need, to: deleteOrModify }
+    - {
+        from: deleteOrModify,
+        to: cannotDelete,
+        label: { fr: "Supprimer seulement", en: "Delete only" },
+      }
+    - {
+        from: deleteOrModify,
+        to: readOnly,
+        label: { fr: "Modifier et supprimer", en: "Modify and delete" },
+      }
+    - { from: cannotDelete, to: scope }
+    - { from: readOnly, to: scope }
+    - { from: scope, to: scopeRes, label: { fr: "Une ressource", en: "One resource" } }
+    - { from: scope, to: scopeRg, label: { fr: "Groupe entier", en: "Entire group" } }
+    - { from: scope, to: scopeSub, label: { fr: "Abonnement", en: "Subscription" } }
+    - { from: scopeRes, to: apply }
+    - { from: scopeRg, to: apply }
+    - { from: scopeSub, to: apply }
+  recap:
+    - title:
+        fr: Choisir la protection
+        en: Choose protection
+      nodeIds:
+        - need
+        - deleteOrModify
+    - title:
+        fr: Choisir le verrou
+        en: Choose the lock
+      nodeIds:
+        - cannotDelete
+        - readOnly
+    - title:
+        fr: Choisir le périmètre
+        en: Choose the scope
+      nodeIds:
+        - scope
+        - scopeRes
+        - scopeRg
+        - scopeSub
+    - title:
+        fr: Appliquer
+        en: Apply
+      nodeIds:
+        - apply
+concepts:
+  - fr: >-
+      Un verrou de ressource Azure est un contrôle de gestion appliqué au niveau du plan de contrôle
+      (management.azure.com) qui s'oppose à la suppression ou à la modification de ressources, indépendamment
+      des rôles RBAC de l'utilisateur. Contrairement au RBAC, qui accorde ou refuse des actions spécifiques
+      à une identité, un verrou redéfinit ce que tout le monde peut ou ne peut pas faire : même un
+      propriétaire du tenant ne peut pas supprimer une ressource verrouillée. Les verrous s'héritent des
+      ressources parentes aux ressources enfants ; le plus restrictif de la chaîne de verrous l'emporte.
+    en: >-
+      An Azure resource lock is a management-level control applied at the control plane
+      (management.azure.com) that prevents deletion or modification of resources, regardless of the user's
+      RBAC roles. Unlike RBAC, which grants or denies specific actions to an identity, a lock redefines what
+      everyone can or cannot do: even a tenant owner cannot delete a locked resource. Locks inherit from
+      parent resources to child resources; the most restrictive lock in the chain wins. Delete locks on a
+      parent also block child deletion.
+  - fr: >-
+      Azure propose deux types de verrous. CanNotDelete autorise les utilisateurs autorisés à lire et
+      modifier la ressource, mais la suppression est bloquée pour tous. ReadOnly limite tous les utilisateurs
+      à la lecture seule, ce qui équivaut à leur attribuer le rôle Lecteur (Reader) : ni modification ni
+      suppression. Un verrou ReadOnly sur une App Service empêche le redimensionnement du plan ; on sur un
+      compte de stockage empêche la création d'un conteneur et l'affichage des clés d'accès (opérations
+      POST). Un verrou ne peut pas être créé sur les groupes d'administration.
+    en: >-
+      Azure provides two lock types. CanNotDelete allows authorized users to read and modify the resource,
+      but deletion is blocked for everyone. ReadOnly restricts all users to read-only access, equivalent to
+      assigning them the Reader role: no modification or deletion. A ReadOnly lock on an App Service blocks
+      plan scaling; one on a storage account prevents container creation and listing access keys (POST
+      operations). No lock can be applied to a management group.
+  - fr: >-
+      Les verrous s'appliquent à trois niveaux de scope : une ressource individuelle, un groupe de
+      ressources (qui s'applique à tous les membres), ou un abonnement (qui s'applique à tous les groupes et
+      ressources). Quand un verrou parent existe, les enfants l'héritent automatiquement, même les ressources
+      créées ultérieurement. Si un verrou CanNotDelete existe sur un groupe de ressources et qu'on tente de
+      supprimer le groupe, l'opération entière est bloquée, y compris si toutes les ressources membres sont
+      déverrouillées. Un verrou CanNotDelete sur une ressource enfant empêche la suppression du groupe parent.
+    en: >-
+      Locks apply at three scope levels: an individual resource, a resource group (applied to all members),
+      or a subscription (applied to all groups and resources). When a parent lock exists, children inherit it
+      automatically, even resources created later. If a CanNotDelete lock exists on a resource group and you
+      try to delete the group, the entire operation is blocked, even if all member resources are unlocked. A
+      CanNotDelete lock on a child resource prevents deletion of the parent group.
+  - fr: >-
+      Seuls les utilisateurs munis des rôles Propriétaire (Owner) ou Administrateur d'accès utilisateur
+      (User Access Administrator) possèdent la permission Microsoft.Authorization/locks/* pour créer ou
+      supprimer un verrou. Les rôles de sécurité spécialisés (par exemple Security Admin de Microsoft
+      Defender) héritent souvent de ces permissions. Pour les services Azure gérés (comme Azure Databricks),
+      Microsoft crée une infrastructure verrouillée ; seule la suppression du service la supprime aussi,
+      car elle existe comme ressource parente. Les équipes de sécurité dédiées conservent toujours accès
+      pour supprimer les verrous de ces services.
+    en: >-
+      Only users with Owner or User Access Administrator roles have the Microsoft.Authorization/locks/*
+      permission to create or delete a lock. Specialized security roles (e.g., Microsoft Defender Security
+      Admin) often inherit these permissions. For managed Azure services (like Azure Databricks), Microsoft
+      creates locked infrastructure; only deleting the service deletes it too, because it exists as the
+      parent resource. Dedicated security teams always retain access to delete locks on these services.
+  - fr: >-
+      Piège critique : un verrou s'applique uniquement aux opérations du plan de contrôle (management.azure.com),
+      pas aux opérations du plan de données. Par exemple, un verrou ReadOnly sur une base de données SQL ne vous
+      empêche pas d'insérer, modifier ou supprimer des lignes dans le schéma. Un verrou CanNotDelete sur un
+      compte de stockage ne protège pas les blobs contre la suppression via les API d'accès aux données
+      (storageservices). Un verrou ReadOnly sur un groupe de ressources contenant une VM empêche de redémarrer
+      la VM (opération POST au plan de contrôle), mais ne bloque pas les applications en cours d'exécution ni
+      leur accès aux données. Utilisez toujours le RBAC et la chiffrement au repos pour les données sensibles.
+    en: >-
+      Critical gotcha: a lock applies only to control plane operations (management.azure.com), not data plane
+      operations. For example, a ReadOnly lock on a SQL database does not prevent you from inserting, updating
+      or deleting rows in the database. A CanNotDelete lock on a storage account does not protect blobs from
+      deletion via data access APIs (storageservices). A ReadOnly lock on a resource group containing a VM
+      blocks VM restart (a POST to the control plane), but does not stop running applications or their access
+      to data. Always pair locks with RBAC and encryption at rest for sensitive data.
+keyPoints:
+  - id: kp-lock-types
+    fr: >-
+      CanNotDelete : autorise la lecture et la modification par les utilisateurs autorisés, mais interdit
+      la suppression. ReadOnly : lecture seulement (équivalent au rôle Lecteur), sans modification ni
+      suppression. Appliquer ReadOnly à une App Service empêche le redimensionnement du plan ; sur un
+      compte de stockage empêche la création d'un conteneur et l'affichage des clés (opérations POST).
+    en: >-
+      CanNotDelete: permits read and modification by authorized users, but forbids deletion. ReadOnly: read-only
+      access only (equivalent to Reader role), no modification or deletion. Applying ReadOnly to an App Service
+      blocks plan scaling; on a storage account blocks container creation and listing keys (POST operations).
+    examWeight: high
+  - id: kp-scope-hierarchy
+    fr: >-
+      Scope : ressource, groupe de ressources, ou abonnement. Les enfants héritent du verrou parent.
+      Un verrou CanNotDelete sur un groupe empêche la suppression du groupe entier et de ses ressources.
+      Un verrou CanNotDelete sur une enfant empêche la suppression du parent. Le verrou le plus restrictif
+      de la chaîne s'applique si plusieurs existent.
+    en: >-
+      Scope: resource, resource group, or subscription. Child resources inherit the parent lock. A
+      CanNotDelete lock on a group prevents deletion of the entire group and its resources. A CanNotDelete
+      lock on a child prevents deletion of the parent. The most restrictive lock in the inheritance chain
+      applies if multiple exist.
+    examWeight: high
+  - id: kp-who-can-create
+    fr: >-
+      Seuls les propriétaires (Owner) et administrateurs d'accès utilisateur (User Access Administrator)
+      possèdent les permissions Microsoft.Authorization/locks/* pour créer ou supprimer un verrou.
+      Certains rôles de sécurité spécialisés héritent aussi de ces permissions. Vous ne pouvez pas
+      créer de verrous au niveau des groupes d'administration.
+    en: >-
+      Only Owners and User Access Administrators have the Microsoft.Authorization/locks/* permissions to
+      create or delete a lock. Some specialized security roles also inherit these permissions. You cannot
+      create locks at the management group level.
+    examWeight: high
+  - id: kp-control-vs-data-plane
+    fr: >-
+      Les verrous s'appliquent uniquement au plan de contrôle (management.azure.com), pas au plan de
+      données. Un verrou ReadOnly sur une base de données SQL n'empêche pas les opérations DML (INSERT,
+      UPDATE, DELETE sur les données). Un verrou sur un compte de stockage n'empêche pas la suppression
+      ou la modification de données via les API Azure Storage Data Plane. Combinez toujours les verrous
+      avec le RBAC et le chiffrement pour protéger les données.
+    en: >-
+      Locks apply only to the control plane (management.azure.com), not the data plane. A ReadOnly lock on
+      a SQL database does not prevent DML operations (INSERT, UPDATE, DELETE on data). A lock on a storage
+      account does not prevent data deletion or modification via Azure Storage Data Plane APIs. Always
+      combine locks with RBAC and encryption to protect data.
+    examWeight: high
+  - id: kp-managed-services
+    fr: >-
+      Certains services Azure gérés (Azure Databricks, par exemple) créent automatiquement une
+      infrastructure verrouillée par Microsoft, impossible à modifier sans supprimer le service. Les
+      équipes de sécurité peuvent toujours supprimer les verrous de ces services via les permissions
+      Microsoft.Authorization/locks/*.
+    en: >-
+      Some managed Azure services (Azure Databricks, for example) automatically create locked
+      infrastructure owned by Microsoft, which cannot be modified without deleting the service. Security
+      teams can always delete locks on these services via Microsoft.Authorization/locks/* permissions.
+    examWeight: medium
+  - id: kp-operational-gotchas
+    fr: >-
+      Un verrou ReadOnly sur un App Service empêche de redimensionner le plan. Un verrou ReadOnly
+      sur une NSG empêche de créer un NSG Flow Log. Un verrou ReadOnly sur une VM empêche de la
+      redémarrer (opération POST). Un verrou CanNotDelete sur un groupe empêche Resource Manager de
+      supprimer automatiquement les anciens déploiements (500 max) : si vous atteindrez 800 déploiements,
+      vos déploiements futurs échoueront.
+    en: >-
+      A ReadOnly lock on an App Service blocks plan scaling. A ReadOnly lock on an NSG blocks NSG Flow
+      Log creation. A ReadOnly lock on a VM blocks VM restart (a POST operation). A CanNotDelete lock on
+      a resource group prevents Resource Manager from automatically deleting old deployments (max 500); if
+      you reach 800 deployments, future deployments fail.
+    examWeight: medium
+  - id: kp-lock-lifecycle
+    fr: >-
+      Créez un verrou via le portail Azure (Settings > Locks), l'API REST (PUT /providers/Microsoft.Authorization/locks),
+      PowerShell (New-AzResourceLock), Bicep ou ARM template. Supprimez-le via le portail, la CLI Azure
+      (az lock delete), PowerShell (Remove-AzResourceLock) ou l'API REST (DELETE). Extension resources
+      (comme diagnosticSettings) héritent le verrou de la ressource parent ; supprimer une extension
+      resource verrouillée échouera.
+    en: >-
+      Create a lock via Azure portal (Settings > Locks), REST API (PUT /providers/Microsoft.Authorization/locks),
+      PowerShell (New-AzResourceLock), Bicep or ARM template. Delete it via portal, Azure CLI (az lock delete),
+      PowerShell (Remove-AzResourceLock) or REST API (DELETE). Extension resources (such as diagnosticSettings)
+      inherit the lock from the parent resource; deleting a locked extension resource will fail.
+    examWeight: low
+miniLab:
+  goal:
+    fr: "Appliquer un verrou CanNotDelete à un groupe de ressources contenant un compte de stockage production, puis vérifier que les développeurs peuvent toujours lire et écrire dans les blobs via les APIs Azure Storage."
+    en: "Apply a CanNotDelete lock to a resource group containing a production storage account, then verify developers can still read and write blobs via Azure Storage APIs."
+  language: powershell
+  code: |
+    # Create a resource group and storage account
+    $rg = New-AzResourceGroup -Name "prod-storage-rg" -Location "East US"
+    $storageAccount = New-AzStorageAccount -ResourceGroupName $rg.ResourceGroupName -Name "prodstorage123" -SkuName "Standard_LRS" -Location "East US"
+
+    # Apply a CanNotDelete lock to the resource group
+    New-AzResourceLock -LockLevel CanNotDelete -LockName "prod-lock" -ResourceGroupName $rg.ResourceGroupName -Force
+
+    # List locks on the resource group
+    Get-AzResourceLock -ResourceGroupName $rg.ResourceGroupName
+
+    # Try to delete the resource group (should fail)
+    Remove-AzResourceGroup -Name $rg.ResourceGroupName -Force
+  notes:
+    fr: "Le verrou CanNotDelete empêche la suppression du groupe et de toutes ses ressources enfants. Les développeurs conservent les permissions RBAC pour créer, lire et supprimer des blobs. Supprimez le verrou via Remove-AzResourceLock avant de supprimer le groupe en production."
+    en: "The CanNotDelete lock prevents deletion of the group and all child resources. Developers retain RBAC permissions to create, read and delete blobs. Remove the lock via Remove-AzResourceLock before deleting the group in production."
+sources:
+  - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources
+  - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#who-can-create-or-delete-locks
+  - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#lock-inheritance
+  - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#understand-scope-of-locks
+  - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#considerations-before-applying-your-locks
+status: verified
+verifiedAt: 2026-09-27

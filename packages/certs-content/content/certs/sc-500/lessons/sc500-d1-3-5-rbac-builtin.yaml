@@ -1,0 +1,171 @@
+id: sc500-d1-3-5-rbac-builtin
+certId: sc-500
+kind: skill
+skillIds: [D1.3.5]
+estMinutes: 15
+level: core
+title:
+  fr: Rôles intégrés Azure et attributions de rôles
+  en: Azure built-in roles and role assignments
+tldr:
+  fr:
+    - "Owner peut tout gérer ET assigner des rôles ; Contributor peut tout gérer SAUF assigner les rôles (Microsoft.Authorization/*/Write dans NotActions)."
+    - "Les trois rôles qui peuvent assigner des rôles sont Owner, User Access Administrator et Role Based Access Control Administrator."
+    - "Actions (control plane) gèrent les ressources ; DataActions (data plane) accèdent aux données. Owner n'a pas d'accès implicite aux données des blobs."
+    - "L'héritage des portées va de haut en bas (Management Group → Subscription → Resource Group → Resource), jamais vers le haut."
+    - "Security Admin peut créer les assignations de POLITIQUES mais ne peut PAS supprimer les attributions de RÔLES ; User Access Administrator le peut."
+  en:
+    - "Owner can manage everything AND assign roles; Contributor can manage everything EXCEPT assign roles (Microsoft.Authorization/*/Write in NotActions)."
+    - "The three roles that can assign roles are Owner, User Access Administrator, and Role Based Access Control Administrator."
+    - "Actions (control plane) manage resources; DataActions (data plane) access data. Owner does not have implicit access to blob data."
+    - "Scope inheritance flows top-down (Management Group → Subscription → Resource Group → Resource), never upward."
+    - "Security Admin can create POLICY assignments but CANNOT delete ROLE assignments; User Access Administrator can."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: "Hiérarchie des rôles RBAC : qui peut assigner, et quelles sont les limitations clés"
+    en: "RBAC role hierarchy: who can assign, and what are the key limitations"
+  nodes:
+    - id: owner
+      label: Owner
+      shape: box
+      detail:
+        fr: "Accès complet à tous les ressources + capacité à assigner des rôles. NotActions vide (mais Actions=['*'])."
+        en: "Full access to all resources + ability to assign roles. Empty NotActions (but Actions=['*'])."
+    - id: contributor
+      label: Contributor
+      shape: box
+      detail:
+        fr: "Accès complet à tous les ressources MAIS NotActions inclut Microsoft.Authorization/* pour interdire l'assignation des rôles."
+        en: "Full access to all resources BUT NotActions includes Microsoft.Authorization/* to forbid role assignment."
+    - id: reader
+      label: Reader
+      shape: box
+      detail:
+        fr: "Lecture seule (*/read). Ne peut pas modifier les ressources ni assigner des rôles."
+        en: "Read-only (*/read). Cannot modify resources or assign roles."
+    - id: uaa
+      label: User Access Administrator
+      shape: box
+      detail:
+        fr: "Microsoft.Authorization/* complet = peut assigner, supprimer, gérer les deny assignments."
+        en: "Full Microsoft.Authorization/* = can assign, delete, manage deny assignments."
+    - id: rbaaca
+      label: Role Based Access Control Administrator
+      shape: box
+      detail:
+        fr: "Microsoft.Authorization/roleAssignments/write et delete uniquement = assignation/suppression RBAC, pas les politiques."
+        en: "Only Microsoft.Authorization/roleAssignments/write and delete = RBAC assign/delete, not policies."
+    - id: secadmin
+      label: Security Admin
+      shape: box
+      detail:
+        fr: "Microsoft.Authorization/policyAssignments/* = gère les POLITIQUES de sécurité, pas les RÔLES. Ne peut pas supprimer les attributions de rôles."
+        en: "Microsoft.Authorization/policyAssignments/* = manages security POLICIES, not ROLES. Cannot delete role assignments."
+    - id: secrdr
+      label: Security Reader
+      shape: box
+      detail:
+        fr: "*/read + Microsoft.Security/*/read = lecture seule de la sécurité."
+        en: "*/read + Microsoft.Security/*/read = read-only access to security."
+  edges:
+    - { from: owner, to: uaa, label: { fr: "plus large", en: "broader" } }
+    - { from: owner, to: rbaaca, label: { fr: "plus spécialisé", en: "more specialized" } }
+    - { from: contributor, to: reader, label: { fr: "plus restrictif", en: "more restrictive" } }
+    - { from: secadmin, to: secrdr, label: { fr: "plus large", en: "broader" } }
+  recap:
+    - title:
+        fr: Gérer les ressources
+        en: Manage resources
+      nodeIds:
+        - owner
+        - contributor
+        - reader
+    - title:
+        fr: Gérer les accès
+        en: Manage access
+      nodeIds:
+        - uaa
+        - rbaaca
+    - title:
+        fr: Gérer la sécurité
+        en: Manage security
+      nodeIds:
+        - secadmin
+        - secrdr
+concepts:
+  - fr: "RBAC est l'autorisation « qui, quoi, où » : le security principal (utilisateur/groupe/service), le rôle avec permissions (Actions/DataActions/NotActions/NotDataActions), et la portée (Management Group, Subscription, Resource Group, Resource)."
+    en: "RBAC is the 'who, what, where' authorization: the security principal (user/group/service), the role with permissions (Actions/DataActions/NotActions/NotDataActions), and the scope (Management Group, Subscription, Resource Group, Resource)."
+  - fr: "Contributor est le rôle le plus limité parmi les accès complets, car il excluent la gestion des rôles et des Blueprints. C'est un piège courant à l'examen."
+    en: "Contributor is the most limited role among full-access roles, as it excludes role management and Blueprints. This is a common exam trap."
+  - fr: "Actions vs DataActions : Owner avec Actions=['*'] ne peut pas directement lire les données d'un blob. Il doit récupérer les access keys d'abord, ou recevoir un rôle de données spécialisé."
+    en: "Actions vs DataActions: Owner with Actions=['*'] cannot directly read blob data. Must retrieve access keys first, or be assigned a specialized data role."
+  - fr: "Scope et héritage : une assignation au Management Group s'applique à tous les abonnements et ressources en dessous, mais ne remonte jamais à un Management Group parent."
+    en: "Scope and inheritance: an assignment at Management Group level applies to all subscriptions and resources below, but never flows up to a parent Management Group."
+  - fr: "Pièges RBAC : Contributor ne peut pas assigner (NotActions), Security Admin ne peut pas supprimer les rôles (ne gère que les politiques), Role Based Access Control Administrator ne peut que créer/supprimer les assignations RBAC (pas les politiques)."
+    en: "RBAC pitfalls: Contributor cannot assign (NotActions), Security Admin cannot delete roles (only manages policies), Role Based Access Control Administrator can only create/delete RBAC assignments (not policies)."
+keyPoints:
+  - id: owner-capabilities
+    fr: "Owner : Actions=['*'], peut assigner des rôles, accès complet à la gestion des ressources (sauf Blueprints et galeries d'images pour une raison historique)."
+    en: "Owner: Actions=['*'], can assign roles, full access to resource management (except Blueprints and image galleries for historical reasons)."
+    examWeight: high
+  - id: contributor-limitations
+    fr: "Contributor : Actions=['*'] mais NotActions ['Microsoft.Authorization/*/Delete', 'Microsoft.Authorization/*/Write', ...] = NE PEUT PAS assigner de rôles."
+    en: "Contributor: Actions=['*'] but NotActions ['Microsoft.Authorization/*/Delete', 'Microsoft.Authorization/*/Write', ...] = CANNOT assign roles."
+    examWeight: high
+  - id: reader-only
+    fr: "Reader : Actions=['*/read'] uniquement = lecture seule, aucune modification, pas d'accès aux access keys (listKeys est exclu)."
+    en: "Reader: Actions=['*/read'] only = read-only, no modifications, no access to access keys (listKeys is excluded)."
+    examWeight: medium
+  - id: three-assigners
+    fr: "Seuls THREE rôles peuvent assigner des rôles : Owner, User Access Administrator (Microsoft.Authorization/*), et Role Based Access Control Administrator (roleAssignments/* seulement)."
+    en: "Only THREE roles can assign roles: Owner, User Access Administrator (Microsoft.Authorization/*), and Role Based Access Control Administrator (roleAssignments/* only)."
+    examWeight: high
+  - id: actions-vs-dataactions
+    fr: "Actions = control plane (gestion des ressources) ; DataActions = data plane (accès aux données). Owner a Actions=['*'] mais pas DataActions pour les blobs."
+    en: "Actions = control plane (resource management); DataActions = data plane (data access). Owner has Actions=['*'] but no blob DataActions."
+    examWeight: high
+  - id: scope-hierarchy
+    fr: "Scopes hiérarchiques (haut vers bas) : Management Group > Subscription > Resource Group > Resource. L'héritage est unidirectionnel (top-down uniquement)."
+    en: "Scope hierarchy (top to bottom): Management Group > Subscription > Resource Group > Resource. Inheritance is one-directional (top-down only)."
+    examWeight: high
+  - id: security-admin-trap
+    fr: "Security Admin peut créer les assignations de POLITIQUES (policyAssignments) mais NE PEUT PAS supprimer les ATTRIBUTIONS DE RÔLES. C'est le principal piège de ce rôle."
+    en: "Security Admin can create POLICY assignments (policyAssignments) but CANNOT delete ROLE assignments. This is the main pitfall of that role."
+    examWeight: high
+  - id: user-access-admin
+    fr: "User Access Administrator a Microsoft.Authorization/* complet = peut gérer tous les rôles, deny assignments, et autorisation. C'est le rôle IAM le plus puissant après Owner."
+    en: "User Access Administrator has full Microsoft.Authorization/* = can manage all roles, deny assignments, and authorization. It is the most powerful IAM role after Owner."
+    examWeight: medium
+  - id: rbac-admin-limited
+    fr: "Role Based Access Control Administrator ne peut que créer/supprimer les assignations RBAC (roleAssignments/* uniquement). Il ne peut pas gérer les politiques, les deny assignments ou les définitions de rôles personnalisés."
+    en: "Role Based Access Control Administrator can only create/delete RBAC assignments (roleAssignments/* only). It cannot manage policies, deny assignments, or custom role definitions."
+    examWeight: medium
+  - id: assignable-scopes
+    fr: "AssignableScopes dans une définition de rôle limite où le rôle peut être assigné. Les rôles intégrés ont AssignableScopes='/'. Les rôles personnalisés peuvent être limités à une subscription."
+    en: "AssignableScopes in a role definition restricts where the role can be assigned. Built-in roles have AssignableScopes='/'. Custom roles can be limited to a subscription."
+    examWeight: low
+miniLab:
+  goal:
+    fr: "Vérifier les permissions du rôle Contributor et comprendre pourquoi il ne peut pas assigner de rôles malgré l'accès complet."
+    en: "Verify Contributor role permissions and understand why it cannot assign roles despite full access."
+  language: azcli
+  code: |
+    # List the Contributor role definition
+    az role definition list --name "Contributor" --output json | jq '.[0] | {id, roleName, actions: .permissions[0].actions, notActions: .permissions[0].notActions}'
+
+    # Try to assign a role (this will fail if you don't have User Access Administrator)
+    # az role assignment create --assignee {principalId} --role "Contributor" --scope "/subscriptions/{subscriptionId}"
+
+    # Verify that Microsoft.Authorization is in NotActions
+    az role definition list --name "Contributor" --output json | jq '.[0].permissions[0].notActions | map(select(. | startswith("Microsoft.Authorization")))'
+sources:
+  - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles
+  - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+  - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/privileged
+  - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/security
+  - https://learn.microsoft.com/azure/role-based-access-control/scope-overview
+  - https://learn.microsoft.com/azure/role-based-access-control/deny-assignments
+status: verified
+verifiedAt: 2026-09-27

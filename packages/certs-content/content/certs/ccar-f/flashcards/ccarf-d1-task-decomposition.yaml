@@ -1,0 +1,106 @@
+lessonId: ccarf-d1-task-decomposition
+cards:
+  - id: def-fixed-pipeline
+    kind: definition
+    front:
+      en: What is a fixed sequential pipeline (prompt chaining) as a decomposition strategy?
+      fr: Qu'est-ce qu'un pipeline séquentiel fixe (prompt chaining) comme stratégie de décomposition ?
+    back:
+      en: "A task decomposed into steps ordered in advance, where each LLM call processes the output of the previous one, optionally with programmatic checks (a gate) on intermediate steps to keep the process on track."
+      fr: "Une tâche décomposée en étapes ordonnées à l'avance, où chaque appel au modèle traite la sortie de l'étape précédente, avec, en option, des contrôles programmatiques (gate) sur les étapes intermédiaires pour rester sur la bonne voie."
+    sources:
+      - https://www.anthropic.com/engineering/building-effective-agents
+  - id: def-adaptive-decomposition
+    kind: definition
+    front:
+      en: What is dynamic adaptive decomposition?
+      fr: Qu'est-ce que la décomposition adaptative dynamique ?
+    back:
+      en: "A strategy where subtasks are not pre-defined but determined by a lead process from the specific input, and can change mid-task as intermediate findings come in."
+      fr: "Une stratégie où les sous-tâches ne sont pas prédéfinies mais déterminées par un processus pilote à partir de l'entrée spécifique, et peuvent évoluer en cours de tâche selon les découvertes intermédiaires."
+    sources:
+      - https://www.anthropic.com/engineering/building-effective-agents
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+  - id: fact-chain-still-useful-today
+    kind: fact
+    front:
+      en: Why is explicit prompt chaining still useful even though Claude now handles most multistep reasoning internally?
+      fr: Pourquoi l'enchaînement explicite de prompts reste-t-il utile alors que Claude gère désormais en interne la plupart des raisonnements multi-étapes ?
+    back:
+      en: "Current platform docs say it is still useful when you need to inspect intermediate outputs or enforce a specific pipeline structure."
+      fr: "La documentation actuelle de la plateforme dit qu'il reste utile pour inspecter des sorties intermédiaires ou imposer une structure de pipeline précise."
+    sources:
+      - https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+  - id: fact-self-correction-pattern
+    kind: fact
+    front:
+      en: What is the most common prompt-chaining pattern named in the platform docs?
+      fr: Quel est le pattern de chaînage le plus courant, nommé dans la documentation de la plateforme ?
+    back:
+      en: "Self-correction: generate a draft, have Claude review it against criteria, then refine based on that review, each step being a separate API call."
+      fr: "L'auto-correction : générer une ébauche, la faire relire par Claude selon des critères, puis l'affiner à partir de cette relecture, chaque étape étant un appel API distinct."
+    sources:
+      - https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+  - id: fact-adaptive-research-cycle
+    kind: fact
+    front:
+      en: How does a lead research process adapt its plan between rounds, per Anthropic's multi-agent research system?
+      fr: Comment un processus pilote de recherche adapte-t-il son plan entre deux cycles, selon le système de recherche multi-agents d'Anthropic ?
+    back:
+      en: "It synthesizes the round's results and decides whether more research is needed; if so, it can create additional subagents (new subtasks) or refine its strategy based on those intermediate findings."
+      fr: "Il synthétise les résultats du cycle et décide si des recherches supplémentaires sont nécessaires ; si oui, il peut créer des sous-agents supplémentaires (de nouvelles sous-tâches) ou affiner sa stratégie à partir de ces découvertes intermédiaires."
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+  - id: fact-legacy-test-staging
+    kind: fact
+    front:
+      en: What is the recommended decomposition order for an open-ended task like adding tests to a legacy codebase?
+      fr: Quel est l'ordre de décomposition recommandé pour une tâche ouverte comme ajouter des tests à une base legacy ?
+    back:
+      en: "First map the existing structure and coverage, then identify the highest-impact areas, then build a prioritized plan that keeps adapting as dependencies are discovered."
+      fr: "D'abord cartographier la structure et la couverture existantes, puis identifier les zones à plus fort impact, puis bâtir un plan priorisé qui continue de s'adapter à mesure que les dépendances sont découvertes."
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+      - https://code.claude.com/docs/en/best-practices
+  - id: trap-adaptive-always-better
+    kind: trap
+    front:
+      en: Is dynamic adaptive decomposition always the better choice over a fixed pipeline?
+      fr: La décomposition adaptative dynamique est-elle toujours le meilleur choix face à un pipeline fixe ?
+    back:
+      en: "No. Predefined workflows offer predictability and consistency for well-defined tasks, and Anthropic advises adding complexity only when it demonstrably improves outcomes; adaptive decomposition costs more and its errors can compound. A fixed pipeline is the recommended choice when the steps are known in advance, not an inferior fallback."
+      fr: "Non. Les workflows prédéfinis offrent prévisibilité et cohérence pour les tâches bien définies, et Anthropic conseille de n'ajouter de la complexité que si elle améliore réellement les résultats ; la décomposition adaptative coûte plus cher et ses erreurs peuvent s'accumuler. Un pipeline fixe est le choix recommandé quand les étapes sont connues à l'avance, pas une solution de repli inférieure."
+    sources:
+      - https://www.anthropic.com/engineering/building-effective-agents
+  - id: trap-single-pass-review
+    kind: trap
+    front:
+      en: Why is a single pass over an entire large code diff a weaker decomposition than per-file passes plus an integration pass?
+      fr: Pourquoi une seule passe sur tout un gros diff de code est-elle une décomposition plus faible que des passes par fichier suivies d'une passe d'intégration ?
+    back:
+      en: "A single pass dilutes attention across too many files at once, and it has no dedicated step to reason about cross-file consistency or duplicated logic."
+      fr: "Une seule passe dilue l'attention sur trop de fichiers à la fois, et n'a aucune étape dédiée pour raisonner sur la cohérence inter-fichiers ou la logique dupliquée."
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+      - https://www.anthropic.com/engineering/building-effective-agents
+  - id: trap-decomposition-vs-orchestration
+    kind: trap
+    front:
+      en: Does task decomposition strategy cover how a coordinator invokes and passes context to subagents?
+      fr: La stratégie de décomposition de tâches couvre-t-elle la façon dont un coordinateur invoque les sous-agents et leur transmet du contexte ?
+    back:
+      en: "No. Decomposition is about which subtasks to create and when to adapt them; invoking, spawning, and passing context to the units doing the work are separate task statements (1.2 and 1.3)."
+      fr: "Non. La décomposition porte sur les sous-tâches à créer et sur le moment de les faire évoluer ; invoquer, lancer et transmettre du contexte aux unités qui font le travail relèvent d'autres énoncés de tâche (1.2 et 1.3)."
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: comparison-fixed-vs-adaptive
+    kind: comparison
+    front:
+      en: "Fixed sequential pipeline vs dynamic adaptive decomposition: who decides the subtasks, and when?"
+      fr: "Pipeline séquentiel fixe ou décomposition adaptative dynamique : qui décide des sous-tâches, et quand ?"
+    back:
+      en: "Fixed pipeline: the developer fixes the subtasks in advance, one call per step, no change once running. Adaptive: a lead process determines subtasks from the input and can add or reshape them mid-task from intermediate findings."
+      fr: "Pipeline fixe : le développeur fixe les sous-tâches à l'avance, un appel par étape, sans changement une fois lancé. Adaptatif : un processus pilote détermine les sous-tâches à partir de l'entrée et peut en ajouter ou en reformuler en cours de tâche selon les découvertes intermédiaires."
+    sources:
+      - https://www.anthropic.com/engineering/building-effective-agents
+      - https://www.anthropic.com/engineering/multi-agent-research-system

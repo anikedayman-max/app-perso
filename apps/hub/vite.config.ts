@@ -45,6 +45,15 @@ export default defineConfig(({ mode }) => {
           // Pages statiques hors SPA (exigée par l'écran de consentement Google)
           navigateFallbackDenylist: [/^\/confidentialite/],
           cleanupOutdatedCaches: true,
+          // Module Certifs : leçons, cartes et questions sont des chunks JS
+          // précachés (hors ligne dès la 1re visite). Au-delà de cette taille,
+          // Workbox écarte un fichier SANS erreur : marge pour la croissance
+          // des banques de questions.
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          // Mermaid (schéma détaillé des leçons, chargé à la demande) n'utilise
+          // que le rendu flowchart : ses autres diagrammes et moteurs de
+          // layout (~3 Mo) ne sont pas précachés.
+          globIgnores: ['**/elk-*.js', '**/cytoscape*.js', '**/cose-bilkent-*.js', '**/katex-*.js', '**/!(flow)Diagram-*.js'],
           // Données : dernière réponse PostgREST gardée en cache. En ligne,
           // le réseau gagne ; hors ligne (ou réseau > 4 s), on sert le cache.
           // Purgé à la déconnexion (src/lib/auth.ts).

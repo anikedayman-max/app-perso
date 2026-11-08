@@ -1,0 +1,290 @@
+questions:
+  - id: ccarf-q-2101
+    certId: ccar-f
+    skillIds: [D2.1.1]
+    type: single
+    difficulty: 1
+    caseStudyId: support-agent
+    stem:
+      fr: "Vous construisez l'agent de support (outils get_customer, lookup_order, process_refund, escalate_to_human). Un relecteur remarque que la description de process_refund se limite à « Processes a refund. » Quel changement suit le mieux les recommandations de la documentation pour une description d'outil détaillée ?"
+      en: 'You are building the support agent (tools get_customer, lookup_order, process_refund, escalate_to_human). A reviewer notices process_refund''s description is just "Processes a refund." Which change best follows the documentation''s guidance for a detailed tool description?'
+    options:
+      - id: a
+        fr: "La réécrire pour préciser ce que fait l'outil, quand l'utiliser (et ne pas l'utiliser), ce que signifie chaque paramètre, et ses limites"
+        en: "Rewrite it to state what the tool does, when it should (and should not) be used, what each parameter means, and its limitations"
+        correct: true
+        why:
+          fr: "C'est exactement le contenu que la documentation demande pour une description efficace, en au moins 3 à 4 phrases par outil."
+          en: "This is exactly the content the docs ask for in an effective description, in at least 3-4 sentences per tool."
+      - id: b
+        fr: "Renommer l'outil en issue_refund sans modifier le texte de la description"
+        en: "Rename the tool to issue_refund without changing the description text"
+        correct: false
+        why:
+          fr: "Un renommage seul n'ajoute aucune des informations manquantes (quand l'utiliser, sens des paramètres, limites) que la description doit porter."
+          en: "A rename alone adds none of the missing information (when to use it, parameter meaning, limitations) the description is supposed to carry."
+      - id: c
+        fr: "Supprimer le champ description et s'appuyer uniquement sur les noms des paramètres"
+        en: "Remove the description field and rely only on the parameter names"
+        correct: false
+        why:
+          fr: "La description est le principal signal que Claude utilise pour choisir cet outil ; s'en priver rend la sélection encore moins fiable, pas plus."
+          en: "The description is the main signal Claude uses to choose this tool; removing it makes selection less reliable, not more."
+      - id: d
+        fr: "Ajouter un résumé, mais le garder à moins d'une phrase pour économiser des tokens"
+        en: "Add a summary, but keep it under one sentence to save tokens"
+        correct: false
+        why:
+          fr: "La documentation recommande au moins 3 à 4 phrases par outil ; une phrase unique reproduit le problème initial plutôt que de le résoudre."
+          en: "The docs recommend at least 3-4 sentences per tool; a single sentence reproduces the original problem instead of fixing it."
+    explanation:
+      fr: "La documentation présente la description comme le facteur qui pèse le plus sur la fiabilité de la sélection d'outil : elle doit dire ce que fait l'outil, quand l'utiliser, ce que signifie chaque paramètre et ses limites, en au moins 3 à 4 phrases. Ni le renommage seul, ni la suppression, ni une phrase unique ne fournissent ce contenu."
+      en: "The docs present the description as the factor that weighs most on tool-selection reliability: it should state what the tool does, when to use it, what each parameter means, and its limitations, in at least 3-4 sentences. Neither renaming alone, nor removing it, nor a single sentence provides that content."
+    lessonId: ccarf-d2-tool-interfaces
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-2102
+    certId: ccar-f
+    skillIds: [D2.1.1]
+    type: single
+    difficulty: 2
+    caseStudyId: research-system
+    stem:
+      fr: "Dans le système de recherche multi-agents, un sous-agent dispose de deux outils : analyze_content, prévu pour le texte de résultats web déjà récupérés (« Analyzes content and returns key information. »), et analyze_document, prévu pour les articles téléversés (« Analyzes a document and returns key information. »). Claude lance souvent analyze_content sur des articles téléversés. Quelle correction correspond au pattern que le guide d'examen recommande pour ce recouvrement ?"
+      en: 'In the multi-agent research system, one subagent has two tools: analyze_content, meant for already-fetched web result text ("Analyzes content and returns key information."), and analyze_document, meant for uploaded papers ("Analyzes a document and returns key information."). Claude often runs analyze_content on uploaded papers. Which fix matches the pattern the exam guide recommends for this overlap?'
+    options:
+      - id: a
+        fr: "Renommer analyze_content en extract_web_results et réécrire sa description pour préciser explicitement qu'il traite du texte de page web ou de résultats de recherche déjà récupérés, pas des documents téléversés"
+        en: "Rename analyze_content to extract_web_results and rewrite its description to explicitly state it works on already-fetched web page or search-result text, not uploaded documents"
+        correct: true
+        why:
+          fr: "C'est exactement l'exemple du guide : renommer et poser, dans la description elle-même, la frontière que l'autre outil ne couvre pas."
+          en: "This is exactly the guide's example: rename and state, in the description itself, the boundary the other tool does not cover."
+      - id: b
+        fr: "Garder les deux outils tels quels et ajouter, dans les instructions du coordinateur, une note rappelant quel type de contenu va à quel outil"
+        en: "Keep both tools unchanged and add a note in the coordinator's instructions saying which kind of content goes to which tool"
+        correct: false
+        why:
+          fr: "Le recouvrement reste dans les descriptions que le sous-agent lit au moment de choisir ; une note dans les instructions d'un autre agent, le coordinateur, ne corrige pas ces descriptions."
+          en: "The overlap stays in the descriptions the subagent reads when choosing; a note in another agent's instructions, the coordinator's, does not fix those descriptions."
+      - id: c
+        fr: "Augmenter max_tokens pour les deux sous-agents afin qu'ils puissent traiter un contenu plus long"
+        en: "Increase max_tokens for both subagents so they can process longer content"
+        correct: false
+        why:
+          fr: "max_tokens borne la longueur de la réponse générée ; cela n'a aucun effet sur l'ambiguïté entre deux descriptions d'outils presque identiques."
+          en: "max_tokens bounds the length of the generated response; it has no effect on the ambiguity between two near-identical tool descriptions."
+      - id: d
+        fr: "Donner aux deux outils exactement la même description pour que leur comportement soit cohérent"
+        en: "Give both tools the exact same description so their behavior is consistent"
+        correct: false
+        why:
+          fr: "Des descriptions identiques sont précisément le problème d'origine, pas une correction : Claude n'a alors plus aucun moyen de les distinguer."
+          en: "Identical descriptions are exactly the original problem, not a fix: Claude then has no way at all to tell them apart."
+    explanation:
+      fr: "Le guide d'examen illustre ce recouvrement avec analyze_content vs analyze_document et recommande de renommer l'outil tout en réécrivant sa description pour qu'elle pose elle-même la frontière que l'autre outil ne couvre pas. Une note dans les instructions du coordinateur, un plus grand max_tokens ou des descriptions identiques ne touchent pas au problème."
+      en: "The exam guide illustrates this overlap with analyze_content vs analyze_document and recommends renaming the tool while rewriting its description to state, on its own, the boundary the other tool does not cover. A note in the coordinator's instructions, a larger max_tokens, or identical descriptions do not address the problem."
+    lessonId: ccarf-d2-tool-interfaces
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-2103
+    certId: ccar-f
+    skillIds: [D2.1.1]
+    type: single
+    difficulty: 1
+    caseStudyId: data-extraction
+    stem:
+      fr: "Dans votre système d'extraction structurée, un seul outil nommé analyze_document extrait des données, rédige un résumé et vérifie une affirmation par rapport à la source, tout cela selon une chaîne mode facile à mal renseigner. En suivant le pattern de séparation du guide d'examen, quelle refonte convient le mieux ?"
+      en: "In your structured extraction system, a single tool named analyze_document extracts data points, writes a summary, and checks a claim against the source, all driven by a mode string that is easy to get wrong. Following the exam guide's splitting pattern, which redesign fits best?"
+    options:
+      - id: a
+        fr: "Le séparer en extract_data_points, summarize_content et verify_claim_against_source, chacun avec son propre contrat d'entrée/sortie"
+        en: "Split it into extract_data_points, summarize_content, and verify_claim_against_source, each with its own input/output contract"
+        correct: true
+        why:
+          fr: "C'est exactement l'exemple de séparation cité par le guide pour un outil générique dont la description recouvre plusieurs métiers mal délimités."
+          en: "This is exactly the splitting example the guide cites for a generic tool whose description spans several poorly bounded jobs."
+      - id: b
+        fr: "Garder un seul outil mais ajouter une quatrième valeur de mode pour une fonctionnalité à venir"
+        en: "Keep one tool but add a fourth mode value for an upcoming feature"
+        correct: false
+        why:
+          fr: "Ajouter un mode de plus aggrave le recouvrement existant au lieu de le résoudre."
+          en: "Adding another mode makes the existing overlap worse instead of resolving it."
+      - id: c
+        fr: "Renommer l'outil en document_tool sans changer son schéma d'entrée ni sa description"
+        en: "Rename the tool to document_tool without changing its input schema or description"
+        correct: false
+        why:
+          fr: "Un renommage seul, sans revoir la description ni les contrats d'entrée/sortie, laisse le métier tout aussi mal délimité."
+          en: "A rename alone, without revisiting the description or the input/output contracts, leaves the job just as poorly bounded."
+      - id: d
+        fr: "Retirer le paramètre mode et exécuter systématiquement les trois opérations à chaque appel"
+        en: "Remove the mode parameter and always run all three operations on every call"
+        correct: false
+        why:
+          fr: "Cela ne donne à chaque métier ni un contrat d'entrée/sortie propre ni une frontière claire, et gaspille du contexte quand une seule opération est nécessaire."
+          en: "This gives neither a clean input/output contract nor a clear boundary to each job, and wastes context when only one operation is needed."
+    explanation:
+      fr: "Quand un seul outil porte une description qui recouvre plusieurs métiers distincts, le guide d'examen recommande de le séparer en outils dédiés, chacun avec son propre contrat d'entrée/sortie, plutôt que d'ajouter des modes, renommer sans réviser, ou tout exécuter par défaut."
+      en: "When one tool's description spans several distinct jobs, the exam guide recommends splitting it into dedicated tools, each with its own input/output contract, rather than adding modes, renaming without revising, or running everything by default."
+    lessonId: ccarf-d2-tool-interfaces
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-2104
+    certId: ccar-f
+    skillIds: [D2.1.1]
+    type: multi
+    difficulty: 2
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Votre agent de productivité (Agent SDK, outils intégrés, plusieurs serveurs MCP) subit un mauvais routage entre des outils personnalisés proches. Quelles pratiques la documentation recommande-t-elle pour réduire ce type de mauvais routage ? (Choisir toutes les réponses correctes.)"
+      en: "Your developer-productivity agent (Agent SDK, built-in tools, several MCP servers) suffers misrouting between similar custom tools. Which practices does the documentation recommend to reduce this kind of misrouting? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Écrire une description détaillée qui dit ce que fait l'outil, quand l'utiliser (et ne pas l'utiliser), et ce que signifie chaque paramètre"
+        en: "Write a detailed description stating what the tool does, when to use it (and not use it), and what each parameter means"
+        correct: true
+        why:
+          fr: "C'est la première recommandation des bonnes pratiques de la documentation pour la performance de sélection d'outil."
+          en: "This is the first best practice the documentation gives for tool-selection performance."
+      - id: b
+        fr: "Préfixer chaque nom d'outil de façon cohérente par le service ou la ressource concerné (par exemple github_list_prs)"
+        en: "Prefix each tool name consistently by the service or resource it belongs to (for example github_list_prs)"
+        correct: true
+        why:
+          fr: "La documentation recommande un namespacing cohérent pour garder la sélection sans ambiguïté quand le nombre d'outils grandit."
+          en: "The docs recommend consistent namespacing to keep selection unambiguous as the tool count grows."
+      - id: c
+        fr: "Remplacer les longues descriptions par des input_examples, puisque ce sont les exemples qui permettent à Claude de choisir entre des outils proches"
+        en: "Replace the long descriptions with input_examples, since examples are what Claude relies on to choose between similar tools"
+        correct: false
+        why:
+          fr: "La documentation dit que les descriptions claires comptent le plus ; input_examples montre comment structurer les entrées d'un outil complexe et complète la description, il ne la remplace pas."
+          en: "The docs say clear descriptions matter most; input_examples shows how to structure a complex tool's inputs and supplements the description, it does not replace it."
+      - id: d
+        fr: "Raccourcir chaque description d'outil à une seule ligne pour réduire la consommation de tokens"
+        en: "Shorten every tool description to a single line to reduce token usage"
+        correct: false
+        why:
+          fr: "C'est l'inverse de la recommandation : une description trop courte est citée par la documentation comme un exemple de description insuffisante."
+          en: "This is the opposite of the recommendation: an overly short description is the docs' own example of an insufficient one."
+    explanation:
+      fr: "Les bonnes pratiques documentées pour réduire le mauvais routage sont des descriptions détaillées et un namespacing cohérent des noms. input_examples aide Claude à bien formuler les entrées d'un outil complexe, en complément d'une description, pas à sa place ; raccourcir les descriptions pour économiser des tokens va à l'encontre des recommandations."
+      en: "The documented best practices to reduce misrouting are detailed descriptions and consistent name namespacing. input_examples helps Claude shape a complex tool's inputs, alongside a description, not instead of it; shortening descriptions to save tokens works against the recommendations."
+    lessonId: ccarf-d2-tool-interfaces
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+      - https://www.anthropic.com/engineering/writing-tools-for-agents
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-2105
+    certId: ccar-f
+    skillIds: [D2.1.1]
+    type: single
+    difficulty: 3
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Votre agent de productivité (Agent SDK, outils intégrés Read, Grep et Glob, plus un outil MCP legacy_wiki_search qui interroge le wiki interne sur les systèmes historiques) fonctionnait bien jusqu'à ce qu'un collègue réécrive son system prompt. Le nouveau prompt mentionne « legacy » dans presque chaque instruction. Depuis, l'agent appelle legacy_wiki_search même pour des questions sur des modules récents qu'il pourrait traiter en lisant les fichiers. Aucune description d'outil n'a changé. Que faire en premier ?"
+      en: 'Your developer-productivity agent (Agent SDK, built-in Read, Grep, and Glob, plus an MCP tool legacy_wiki_search that queries the internal wiki about older systems) worked well until a teammate rewrote its system prompt. The new prompt mentions "legacy" in almost every instruction. Since then, the agent calls legacy_wiki_search even for questions about recent modules it could handle by reading the files. No tool description changed. What should you do first?'
+    options:
+      - id: a
+        fr: "Relire le nouveau system prompt pour repérer le mot-clé répété qui associe désormais les demandes à legacy_wiki_search, et reformuler ces instructions"
+        en: "Review the new system prompt for the repeated keyword that now associates requests with legacy_wiki_search, and reword those instructions"
+        correct: true
+        why:
+          fr: "Seul le prompt a changé : c'est le cas que le guide décrit, où des instructions sensibles aux mots-clés créent une association involontaire avec un outil et l'emportent sur des descriptions par ailleurs claires."
+          en: "Only the prompt changed: this is the case the guide describes, where keyword-sensitive instructions create an unintended association with a tool and override otherwise clear descriptions."
+      - id: b
+        fr: "Raccourcir la description de legacy_wiki_search pour qu'elle pèse moins dans la sélection"
+        en: "Shorten legacy_wiki_search's description so it carries less weight in selection"
+        correct: false
+        why:
+          fr: "Les descriptions n'ont pas changé et ne sont pas la cause ; une description plus courte rend la sélection moins fiable, pas plus."
+          en: "The descriptions did not change and are not the cause; a shorter description makes selection less reliable, not more."
+      - id: c
+        fr: "Retirer Grep et Glob de l'agent pour réduire le nombre d'outils entre lesquels il doit choisir"
+        en: "Remove Grep and Glob from the agent to reduce the number of tools it has to choose from"
+        correct: false
+        why:
+          fr: "Cela prive l'agent d'outils dont il a besoin pour explorer le code et laisse intacte la cause, le libellé du prompt."
+          en: "This takes away tools the agent needs to explore code and leaves the cause, the prompt's wording, untouched."
+      - id: d
+        fr: "Ajouter des input_examples à legacy_wiki_search montrant des requêtes bien formées"
+        en: "Add input_examples to legacy_wiki_search showing well-formed queries"
+        correct: false
+        why:
+          fr: "input_examples aide à structurer les entrées d'un outil, pas à décider quand l'appeler ; le problème vient du prompt, pas du format des requêtes."
+          en: "input_examples helps structure a tool's inputs, not decide when to call it; the problem comes from the prompt, not from the query format."
+    explanation:
+      fr: "La documentation confirme que le system prompt oriente la sélection d'outil avec tool_choice auto. Le guide d'examen précise le risque : des instructions sensibles aux mots-clés peuvent créer une association involontaire avec un outil et l'emporter sur des descriptions bien écrites. Comme seul le prompt a changé, la première vérification porte sur son libellé."
+      en: "The docs confirm that the system prompt steers tool selection under tool_choice auto. The exam guide spells out the risk: keyword-sensitive instructions can create an unintended association with a tool and override well-written descriptions. Since only the prompt changed, the first check is its wording."
+    lessonId: ccarf-d2-tool-interfaces
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-2106
+    certId: ccar-f
+    skillIds: [D2.1.1]
+    type: single
+    difficulty: 2
+    caseStudyId: research-system
+    stem:
+      fr: "Le système de recherche multi-agents se connecte à un serveur MCP qui expose un catalogue statique de modèles de rapports déjà publiés (texte de référence en lecture seule, sans effet de bord) que les sous-agents peuvent consulter pour le formatage. Selon le modèle de MCP, comment ce catalogue doit-il être exposé ?"
+      en: "The multi-agent research system connects to an MCP server that exposes a static catalog of previously published report templates (read-only reference text, no side effects) that subagents can consult for formatting guidance. According to MCP's model, how should this catalog be exposed?"
+    options:
+      - id: a
+        fr: "Comme une ou plusieurs resources, découvertes via resources/list et lues via resources/read, puisqu'il s'agit de contenu de référence piloté par l'application plutôt que d'une action que le modèle doit décider de déclencher"
+        en: "As one or more resources, discovered via resources/list and read via resources/read, since it is application-driven reference content rather than an action the model must decide to trigger"
+        correct: true
+        why:
+          fr: "MCP réserve précisément les resources à ce cas : du contenu ou un contexte que l'application expose, découvert et lu par ces deux opérations, sans que le modèle ait besoin de « l'appeler » comme une action."
+          en: 'MCP reserves resources exactly for this case: content or context the application exposes, discovered and read through these two operations, with no need for the model to "call" it as an action.'
+      - id: b
+        fr: "Comme un tool nommé get_report_templates, puisque tout contenu que le modèle lit doit être modélisé sous forme d'appel d'outil"
+        en: "As a tool named get_report_templates, since any content the model reads must be modeled as a tool call"
+        correct: false
+        why:
+          fr: "Un catalogue de référence en lecture seule correspond au modèle des resources ; les tools sont réservés aux actions pilotées par le modèle, pas à tout contenu consulté."
+          en: "A read-only reference catalog fits the resources model; tools are reserved for model-controlled actions, not for every piece of content that gets consulted."
+      - id: c
+        fr: "Comme un tool qui s'exécute automatiquement avant chaque tour d'un sous-agent, en contournant la sélection d'outil"
+        en: "As a tool that executes automatically before every subagent turn, bypassing tool selection"
+        correct: false
+        why:
+          fr: "MCP conçoit les tools comme pilotés par le modèle : c'est le modèle qui décide de les invoquer. Du contenu que l'application charge d'office dans le contexte correspond au modèle des resources, pas à un tool détourné."
+          en: "MCP designs tools as model-controlled: the model decides to invoke them. Content the application loads into context on its own fits the resources model, not a repurposed tool."
+      - id: d
+        fr: "Dupliquer le texte du catalogue directement dans le system prompt de chaque sous-agent, plutôt que de l'exposer via le serveur MCP"
+        en: "Duplicate the catalog text directly inside every subagent's system prompt, instead of exposing it through the MCP server at all"
+        correct: false
+        why:
+          fr: "Cela revient à abandonner le serveur MCP plutôt qu'à répondre à la question posée sur son modèle resources/tools, et duplique un contenu que le serveur est justement fait pour partager."
+          en: "This abandons the MCP server instead of answering the question about its resources/tools model, and duplicates content the server exists precisely to share."
+    explanation:
+      fr: "MCP distingue les resources (contenu piloté par l'application, découvert via resources/list et lu via resources/read) des tools (actions pilotées par le modèle, invoquées via tools/call). Un catalogue de référence en lecture seule relève des resources, pas d'un tool, d'une exécution automatique inexistante, ou d'une duplication qui contourne le serveur."
+      en: "MCP distinguishes resources (application-driven content, discovered via resources/list and read via resources/read) from tools (model-controlled actions, invoked via tools/call). A read-only reference catalog belongs under resources, not a tool, a nonexistent automatic execution, or a duplication that bypasses the server."
+    lessonId: ccarf-d2-tool-interfaces
+    sources:
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/resources
+      - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+      - https://modelcontextprotocol.io/docs/learn/server-concepts
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"

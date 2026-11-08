@@ -1,0 +1,286 @@
+questions:
+  - id: sc500-q-d1-3-1-01
+    certId: sc-500
+    skillIds: [D1.3.1]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Quel est l'effet recommandé pour tester une nouvelle politique avant de la déployer en mode restrictif ?"
+      en: "Which effect is recommended to test a new policy before deploying it in a restrictive mode?"
+    options:
+      - id: a
+        fr: "Audit"
+        en: "Audit"
+        correct: true
+        why:
+          fr: "Audit journalise la non-conformité sans bloquer les ressources. C'est le point de départ idéal pour valider les conditions avant de passer à Deny ou Modify."
+          en: "Audit logs non-compliance without blocking resources. It's the ideal starting point to validate conditions before moving to Deny or Modify."
+      - id: b
+        fr: "Deny"
+        en: "Deny"
+        correct: false
+        why:
+          fr: "Deny bloque immédiatement les créations non-conformes, ce qui peut perturber les déploiements ; à utiliser après validation."
+          en: "Deny blocks non-compliant creations immediately, which can disrupt deployments; use after validation."
+      - id: c
+        fr: "Disabled"
+        en: "Disabled"
+        correct: false
+        why:
+          fr: "Disabled désactive complètement la politique, pas de journalisation. Audit vous donne de la visibilité."
+          en: "Disabled completely disables the policy, no logging. Audit gives you visibility."
+      - id: d
+        fr: "Append"
+        en: "Append"
+        correct: false
+        why:
+          fr: "Append ajoute des propriétés ; c'est utile pour taguer mais ne teste pas une condition de conformité."
+          en: "Append adds properties; useful for tagging but doesn't test a compliance condition."
+    explanation:
+      fr: "La meilleure pratique est de commencer par Audit pour observer la non-conformité sans bloquer les déploiements. Une fois les résultats validés, passer à Deny ou Modify pour appliquer l'action appropriée."
+      en: "Best practice is to start with Audit to observe non-compliance without blocking deployments. Once validated, switch to Deny or Modify to apply the appropriate action."
+    lessonId: sc500-d1-3-1-azure-policy
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-basics
+      - https://learn.microsoft.com/en-us/azure/governance/policy/how-to/policy-safe-deployment-practices
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-d1-3-1-02
+    certId: sc-500
+    skillIds: [D1.3.1]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une organisation utilise une politique Deny pour exiger que tout stockage Azure ait l'accès public désactivé. 50 comptes de stockage existants sont non-conformes. Que fait la politique ?"
+      en: "An organization uses a Deny policy to require that all Azure storage has public access disabled. 50 existing storage accounts are non-compliant. What does the policy do?"
+    options:
+      - id: a
+        fr: "Bloque les nouveaux stockages non-conformes mais n'affecte pas les 50 existants"
+        en: "Blocks new non-compliant storage but doesn't affect the 50 existing ones"
+        correct: true
+        why:
+          fr: "Deny affecte uniquement les opérations CREATE et UPDATE futures. Les ressources créées avant l'assignation ne sont pas rétroactivement affectées."
+          en: "Deny only affects future CREATE and UPDATE operations. Resources created before assignment are not retroactively affected."
+      - id: b
+        fr: "Bloque et supprime automatiquement les 50 comptes"
+        en: "Automatically blocks and deletes the 50 accounts"
+        correct: false
+        why:
+          fr: "Deny ne supprime rien. Il bloque uniquement les nouvelles créations/mises à jour. Les existants restent intacts."
+          en: "Deny doesn't delete anything. It only blocks new creations/updates. Existing ones remain untouched."
+      - id: c
+        fr: "Modifie automatiquement chaque compte pour désactiver l'accès public"
+        en: "Automatically modifies each account to disable public access"
+        correct: false
+        why:
+          fr: "C'est ce que ferait Modify, pas Deny. Deny bloque ; Modify change les propriétés."
+          en: "That's what Modify would do, not Deny. Deny blocks; Modify changes properties."
+      - id: d
+        fr: "Journalise les 50 comptes comme non-conformes et continue"
+        en: "Logs the 50 accounts as non-compliant and continues"
+        correct: false
+        why:
+          fr: "Cela ressemble à Audit. Deny bloque aussi les futures créations non-conformes, même s'il ne touche pas aux existantes."
+          en: "That sounds like Audit. Deny also blocks future non-compliant creations, even if it doesn't touch existing ones."
+    explanation:
+      fr: "Comportement critique : Deny (et presque tous les effets sauf Modify/DeployIfNotExists) n'affectent que les futures créations et mises à jour. Pour corriger les ressources existantes, il faut Modify, DeployIfNotExists avec remédiation, ou intervention manuelle."
+      en: "Critical behavior: Deny (and almost all effects except Modify/DeployIfNotExists) only affect future creations and updates. To fix existing resources, use Modify, DeployIfNotExists with remediation, or manual intervention."
+    lessonId: sc500-d1-3-1-azure-policy
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-deny
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-modify
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-d1-3-1-03
+    certId: sc-500
+    skillIds: [D1.3.1]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Lesquels des énoncés suivants concernant les définitions de politique intégrées sont corrects ? (Choisissez deux réponses ou plus)"
+      en: "Which of the following statements about built-in policy definitions are correct? (Choose two or more answers)"
+    options:
+      - id: a
+        fr: "Elles sont versionnées et testées par Microsoft"
+        en: "They are versioned and tested by Microsoft"
+        correct: true
+        why:
+          fr: "Les politiques intégrées sont maintenues par Microsoft, versionnées et testées avant déploiement."
+          en: "Built-in policies are maintained by Microsoft, versioned and tested before deployment."
+      - id: b
+        fr: "On ne peut pas modifier leur logique de condition"
+        en: "Their condition logic cannot be modified"
+        correct: true
+        why:
+          fr: "Les définitions intégrées ne peuvent pas être modifiées ; on peut seulement paramétrer les valeurs (effet, paramètres autorisés). Pour changer la logique, créer une politique personnalisée."
+          en: "Built-in definitions cannot be modified; only parameter values can be changed (effect, allowed parameters). To change logic, create a custom policy."
+      - id: c
+        fr: "Elles couvrent moins de scénarios que les politiques personnalisées"
+        en: "They cover fewer scenarios than custom policies"
+        correct: false
+        why:
+          fr: "Les intégrées couvrent des centaines de scénarios courants (sécurité, audit, conformité). Les personnalisées offrent la flexibilité mais pour des cas plus spécifiques."
+          en: "Built-ins cover hundreds of common scenarios (security, audit, compliance). Custom ones offer flexibility but for more specific cases."
+      - id: d
+        fr: "Elles nécessitent une managed identity pour Modify et DeployIfNotExists"
+        en: "They require a managed identity for Modify and DeployIfNotExists"
+        correct: true
+        why:
+          fr: "Toute politique (intégrée ou personnalisée) avec l'effet Modify ou DeployIfNotExists exige une managed identity configurée pour exécuter l'action."
+          en: "Any policy (built-in or custom) with Modify or DeployIfNotExists effect requires a configured managed identity to execute the action."
+    explanation:
+      fr: "Les politiques intégrées sont prêtes à l'emploi, versionnées et testées, mais leur logique n'est pas modifiable directement. Elles demandent une managed identity si elles utilisent Modify ou DeployIfNotExists."
+      en: "Built-in policies are ready-to-use, versioned and tested, but their logic is not directly modifiable. They require a managed identity if using Modify or DeployIfNotExists."
+    lessonId: sc500-d1-3-1-azure-policy
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/samples/built-in-policies
+      - https://learn.microsoft.com/en-us/azure/governance/policy/how-to/remediate-resources
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-d1-3-1-04
+    certId: sc-500
+    skillIds: [D1.3.1]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "L'ordre d'évaluation des effets dans Azure Policy est crucial pour éviter certains problèmes. Pourquoi Deny est-il évalué avant Audit ?"
+      en: "The evaluation order of effects in Azure Policy is crucial to prevent certain issues. Why is Deny evaluated before Audit?"
+    options:
+      - id: a
+        fr: "Pour empêcher Audit de journaliser une ressource qu'une politique Deny aurait rejetée"
+        en: "To prevent Audit from logging a resource that a Deny policy would reject"
+        correct: true
+        why:
+          fr: "Si Audit était avant Deny, il journaliserait la non-conformité même si Deny la bloquerait immédiatement après, ce qui provoque un double log inutile. L'ordre évalue Deny en premier pour éviter cela."
+          en: "If Audit were before Deny, it would log the non-compliance even though Deny would block it immediately after, causing unnecessary double logging. The order evaluates Deny first to prevent this."
+      - id: b
+        fr: "Pour améliorer la performance en bloquant plus tôt"
+        en: "To improve performance by blocking earlier"
+        correct: false
+        why:
+          fr: "La performance n'est pas la raison ; c'est la précision et la clarté des logs qui importent."
+          en: "Performance is not the reason; log accuracy and clarity matter."
+      - id: c
+        fr: "Pour s'assurer que Append/Modify peuvent modifier la requête avant Deny la rejette"
+        en: "To ensure Append/Modify can modify the request before Deny rejects it"
+        correct: false
+        why:
+          fr: "C'est vrai, mais ce n'est pas la raison pour Deny avant Audit. Append/Modify sont avant Deny spécifiquement."
+          en: "That's true, but it's not the reason for Deny before Audit. Append/Modify are before Deny specifically."
+      - id: d
+        fr: "Pour que Disabled soit toujours évalué en dernier"
+        en: "So Disabled is always evaluated last"
+        correct: false
+        why:
+          fr: "Disabled est évalué EN PREMIER, pas en dernier, pour sortir rapidement de l'évaluation si la politique est désactivée."
+          en: "Disabled is evaluated FIRST, not last, to exit evaluation quickly if the policy is disabled."
+    explanation:
+      fr: "L'ordre exact : Disabled (exit if true) → Append/Modify (alter the request) → Deny (reject if condition met) → Audit (log). Si Audit était avant Deny, chaque ressource rejetée serait d'abord loggée comme non-conforme, puis bloquée, causant une double journalisation."
+      en: "The exact order: Disabled (exit if true) → Append/Modify (alter the request) → Deny (reject if condition met) → Audit (log). If Audit were before Deny, each rejected resource would first be logged as non-compliant, then blocked, causing double logging."
+    lessonId: sc500-d1-3-1-azure-policy
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-basics
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-d1-3-1-05
+    certId: sc-500
+    skillIds: [D1.3.1]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Vous créez une exemption pour exclure un groupe de ressources d'une politique Deny pendant 30 jours. L'exemption spécifie une catégorie 'Waiver' et une date d'expiration. Quand l'exemption expire-t-elle ?"
+      en: "You create an exemption to exclude a resource group from a Deny policy for 30 days. The exemption specifies a 'Waiver' category and expiration date. When does the exemption expire?"
+    options:
+      - id: a
+        fr: "À la date d'expiration spécifiée, puis la politique s'applique à nouveau"
+        en: "At the specified expiration date, then the policy applies again"
+        correct: true
+        why:
+          fr: "Les exemptions peuvent être limitées dans le temps. À l'expiration, elles sont automatiquement supprimées et les ressources deviennent sujettes à la politique. Un audit régulier s'impose."
+          en: "Exemptions can be time-limited. At expiration, they are automatically removed and resources become subject to the policy again. Regular auditing is essential."
+      - id: b
+        fr: "Jamais ; elle reste permanente jusqu'à suppression manuelle"
+        en: "Never; it remains permanent until manual deletion"
+        correct: false
+        why:
+          fr: "Si une date d'expiration est spécifiée, elle s'applique automatiquement. Les exemptions sans date sont permanentes jusqu'à suppression manuelle."
+          en: "If an expiration date is specified, it applies automatically. Exemptions without a date are permanent until manual deletion."
+      - id: c
+        fr: "Après 90 jours, indépendamment de la date spécifiée"
+        en: "After 90 days, regardless of the specified date"
+        correct: false
+        why:
+          fr: "Il n'y a pas de limite de 90 jours générale. La date d'expiration configurée dans l'exemption est celle qui s'applique."
+          en: "There's no general 90-day limit. The expiration date configured in the exemption is what applies."
+      - id: d
+        fr: "Jamais ; les exemptions sont permanentes par défaut"
+        en: "Never; exemptions are permanent by default"
+        correct: false
+        why:
+          fr: "Les exemptions peuvent être assorties d'une durée d'expiration. Si aucune n'est spécifiée, elles deviennent permanentes jusqu'à suppression."
+          en: "Exemptions can have an expiration date. If none is specified, they remain permanent until deletion."
+    explanation:
+      fr: "Les exemptions assorties d'une date d'expiration expirent automatiquement. Les administrateurs doivent examiner et renouveler ou supprimer les exemptions expirées dans le cadre du processus d'audit de conformité."
+      en: "Exemptions with an expiration date automatically expire. Administrators must review and renew or delete expired exemptions as part of the compliance audit process."
+    lessonId: sc500-d1-3-1-azure-policy
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/exemption-structure
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-d1-3-1-06
+    certId: sc-500
+    skillIds: [D1.3.1]
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Vous déployez une politique Modify pour ajouter un tag 'Environment' à toutes les ressources, mais aucun tag n'est ajouté. Quelles pourraient être les causes ? (Choisissez deux)"
+      en: "You deploy a Modify policy to add an 'Environment' tag to all resources, but no tag is added. What could be the causes? (Choose two)"
+    options:
+      - id: a
+        fr: "La managed identity configurée dans la politique n'a pas la permission de tagguer les ressources"
+        en: "The managed identity configured in the policy lacks permission to tag resources"
+        correct: true
+        why:
+          fr: "Modify exige une managed identity avec les permissions appropriées (p.ex. Contributor ou Tag Contributor). Sans ces permissions, l'opération échoue silencieusement."
+          en: "Modify requires a managed identity with appropriate permissions (e.g. Contributor or Tag Contributor). Without these, the operation fails silently."
+      - id: b
+        fr: "La managed identity n'est pas configurée du tout"
+        en: "The managed identity is not configured at all"
+        correct: true
+        why:
+          fr: "Modify et DeployIfNotExists exigent une managed identity. Si elle n'existe pas ou n'est pas liée à la politique, l'action ne s'exécute pas."
+          en: "Modify and DeployIfNotExists require a managed identity. If it doesn't exist or isn't linked to the policy, the action won't run."
+      - id: c
+        fr: "La politique a été assignée avec l'effet Audit à la place de Modify"
+        en: "The policy was assigned with the Audit effect instead of Modify"
+        correct: true
+        why:
+          fr: "Si la définition est paramétrée avec l'effet Audit par défaut et pas remplacé lors de l'assignation, aucune modification n'aura lieu."
+          en: "If the definition defaults to Audit effect and isn't overridden at assignment, no modifications will happen."
+      - id: d
+        fr: "Les ressources sont trop anciennes pour être modifiées"
+        en: "The resources are too old to be modified"
+        correct: false
+        why:
+          fr: "L'age d'une ressource n'empêche pas Modify. La politique fonctionne sur les ressources créées avant ou après l'assignation."
+          en: "Resource age doesn't prevent Modify. The policy works on resources created before or after assignment."
+    explanation:
+      fr: "Les pannes silencieuses de Modify sont fréquentes. Vérifier : 1) la managed identity existe et est liée, 2) elle a les permissions nécessaires, 3) l'effet est bien Modify (pas Audit ou Disabled), 4) les conditions de la politique correspondent aux ressources cibles."
+      en: "Silent Modify failures are common. Check: 1) the managed identity exists and is linked, 2) it has required permissions, 3) the effect is truly Modify (not Audit or Disabled), 4) the policy conditions match target resources."
+    lessonId: sc500-d1-3-1-azure-policy
+    sources:
+      - https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-modify
+      - https://learn.microsoft.com/en-us/azure/governance/policy/how-to/remediate-resources
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27

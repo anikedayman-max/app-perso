@@ -1,0 +1,372 @@
+questions:
+  - id: sc500-q-d1-2-3-01
+    certId: sc-500
+    skillIds: [D1.2.3]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Une application App Service utilise sa managed identity pour lire à l'exécution le mot de passe d'une base stocké comme secret dans un coffre Azure RBAC. Quel rôle intégré respecte le moindre privilège ?"
+      en: "An App Service application uses its managed identity to read, at runtime, a database password stored as a secret in a vault that uses Azure RBAC. Which built-in role follows least privilege?"
+    options:
+      - id: a
+        fr: "Key Vault Secrets User"
+        en: "Key Vault Secrets User"
+        correct: true
+        why:
+          fr: "Ce rôle lit le contenu des secrets, ce qui suffit ici."
+          en: "This role reads secret contents, which is all that is needed here."
+      - id: b
+        fr: "Key Vault Reader"
+        en: "Key Vault Reader"
+        correct: false
+        why:
+          fr: "Key Vault Reader ne lit que les métadonnées, pas le contenu des secrets."
+          en: "Key Vault Reader reads metadata only, not secret contents."
+      - id: c
+        fr: "Key Vault Contributor"
+        en: "Key Vault Contributor"
+        correct: false
+        why:
+          fr: "Ce rôle ne couvre que le control plane : il ne donne aucun accès aux keys, secrets ou certificates."
+          en: "This role covers the control plane only: it gives no access to keys, secrets or certificates."
+      - id: d
+        fr: "Key Vault Administrator"
+        en: "Key Vault Administrator"
+        correct: false
+        why:
+          fr: "Il permet toutes les opérations data plane sur tous les objets : bien au-delà de la simple lecture d'un secret."
+          en: "It allows every data plane operation on every object: far beyond reading a single secret."
+    explanation:
+      fr: "Avec Azure RBAC, on attribue à la managed identity le rôle data plane le plus étroit qui couvre le besoin : Key Vault Secrets User pour lire des valeurs de secrets."
+      en: "With Azure RBAC, assign the managed identity the narrowest data plane role that covers the need: Key Vault Secrets User to read secret values."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/authentication
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-3-02
+    certId: sc-500
+    skillIds: [D1.2.3]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un coffre utilise le modèle de permissions access policy. Un administrateur détient le rôle Contributor sur ce coffre mais ne figure dans aucune access policy. Quelle affirmation est exacte ?"
+      en: "A vault uses the access policy permission model. An administrator holds the Contributor role on that vault but is not listed in any access policy. Which statement is true?"
+    options:
+      - id: a
+        fr: "Il peut s'ajouter une access policy et ainsi s'octroyer l'accès au data plane"
+        en: "He can add an access policy for himself and thereby grant himself data plane access"
+        correct: true
+        why:
+          fr: "Un rôle qui inclut Microsoft.KeyVault/vaults/write permet de définir des access policies, donc de s'octroyer l'accès aux keys, secrets et certificates."
+          en: "A role that includes Microsoft.KeyVault/vaults/write can set access policies, and so grant itself access to keys, secrets and certificates."
+      - id: b
+        fr: "Il ne peut pas modifier les access policies : seul un Owner le peut"
+        en: "He cannot change access policies: only an Owner can"
+        correct: false
+        why:
+          fr: "C'est précisément le risque documenté : Contributor peut définir les access policies du coffre."
+          en: "That is exactly the documented risk: Contributor can set the vault's access policies."
+      - id: c
+        fr: "Il est bloqué tant qu'un Key Vault Administrator ne lui attribue pas un rôle data plane"
+        en: "He is blocked until a Key Vault Administrator assigns him a data plane role"
+        correct: false
+        why:
+          fr: "Avec le modèle access policy, les rôles data plane Azure RBAC ne s'appliquent pas, et il n'a pas besoin d'aide pour ajouter sa propre access policy."
+          en: "Under the access policy model, Azure RBAC data plane roles do not apply, and he needs no help to add his own access policy."
+    explanation:
+      fr: "Sous le modèle access policy, Contributor, Key Vault Contributor ou tout rôle avec vaults/write permet de s'octroyer l'accès aux données. Azure RBAC réserve l'octroi d'accès à Owner et User Access Administrator, d'où sa recommandation."
+      en: "Under the access policy model, Contributor, Key Vault Contributor or any role with vaults/write lets its holder grant themselves data access. Azure RBAC reserves granting access to Owner and User Access Administrator, hence the recommendation."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-access-policy
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/assign-access-policy
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-3-03
+    certId: sc-500
+    skillIds: [D1.2.3]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une équipe bascule un coffre en production du modèle access policy vers Azure RBAC en changeant le modèle de permissions, sans avoir créé d'attribution de rôle au préalable. Quelle est la conséquence ?"
+      en: "A team switches a production vault from the access policy model to Azure RBAC by changing the permission model, without creating any role assignment beforehand. What is the consequence?"
+    options:
+      - id: a
+        fr: "Toutes les permissions issues des access policies sont invalidées, ce qui peut provoquer des pannes"
+        en: "All permissions coming from access policies are invalidated, which can cause outages"
+        correct: true
+        why:
+          fr: "Activer le modèle Azure RBAC invalide toutes les access policies ; sans rôles équivalents, applications et utilisateurs perdent l'accès."
+          en: "Enabling the Azure RBAC model invalidates all access policies; without equivalent roles, applications and users lose access."
+      - id: b
+        fr: "Les access policies restent évaluées en complément des rôles, comme filet de sécurité"
+        en: "Access policies are still evaluated alongside roles, as a safety net"
+        correct: false
+        why:
+          fr: "Elles sont invalidées, pas conservées comme complément."
+          en: "They are invalidated, not kept as a complement."
+      - id: c
+        fr: "Azure crée automatiquement les attributions de rôle équivalentes à chaque access policy"
+        en: "Azure automatically creates the role assignment equivalent to each access policy"
+        correct: false
+        why:
+          fr: "Aucune conversion automatique : la procédure de migration demande de créer soi-même les attributions avant d'activer RBAC."
+          en: "There is no automatic conversion: the migration procedure has you create the assignments yourself before enabling RBAC."
+    explanation:
+      fr: "Ordre de migration : inventorier les access policies, créer les attributions de rôle équivalentes, activer le modèle RBAC, valider puis superviser."
+      en: "Migration order: inventory access policies, create the equivalent role assignments, enable the RBAC model, then validate and monitor."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-3-04
+    certId: sc-500
+    skillIds: [D1.2.3]
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Dans le portail Azure, quels deux profils peuvent faire passer le modèle de permissions d'un coffre existant à Azure RBAC ?"
+      en: "In the Azure portal, which two profiles can switch an existing vault's permission model to Azure RBAC?"
+    options:
+      - id: a
+        fr: "Un Owner"
+        en: "An Owner"
+        correct: true
+        why:
+          fr: "Owner inclut l'écriture roleAssignments/write sans restriction, exigée pour changer le modèle."
+          en: "Owner includes unrestricted roleAssignments/write, required to change the model."
+      - id: b
+        fr: "Un principal qui cumule User Access Administrator et Key Vault Contributor"
+        en: "A principal that holds both User Access Administrator and Key Vault Contributor"
+        correct: true
+        why:
+          fr: "User Access Administrator apporte roleAssignments/write et Key Vault Contributor apporte Microsoft.KeyVault/vaults/write, les deux exigés."
+          en: "User Access Administrator brings roleAssignments/write and Key Vault Contributor brings Microsoft.KeyVault/vaults/write, both required."
+      - id: c
+        fr: "Un principal qui détient Key Vault Data Access Administrator"
+        en: "A principal that holds Key Vault Data Access Administrator"
+        correct: false
+        why:
+          fr: "Ce rôle est restreint à certaines attributions Key Vault et ne peut pas changer le modèle de permissions."
+          en: "This role is restricted to certain Key Vault assignments and cannot change the permission model."
+      - id: d
+        fr: "Un Co-Administrator classique de l'abonnement"
+        en: "A classic subscription Co-Administrator"
+        correct: false
+        why:
+          fr: "Les rôles classiques Service Administrator et Co-Administrator ne sont pas pris en charge pour cette opération."
+          en: "The classic Service Administrator and Co-Administrator roles are not supported for this operation."
+      - id: e
+        fr: "Un principal qui détient Key Vault Administrator"
+        en: "A principal that holds Key Vault Administrator"
+        correct: false
+        why:
+          fr: "C'est un rôle data plane : il ne gère ni la ressource coffre ni les attributions de rôle."
+          en: "It is a data plane role: it manages neither the vault resource nor role assignments."
+    explanation:
+      fr: "Changer le modèle exige roleAssignments/write sans restriction (Owner ou User Access Administrator) ; avec User Access Administrator, il faut aussi Microsoft.KeyVault/vaults/write, présent dans Key Vault Contributor."
+      en: "Changing the model requires unrestricted roleAssignments/write (Owner or User Access Administrator); with User Access Administrator you also need Microsoft.KeyVault/vaults/write, part of Key Vault Contributor."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+    needsHumanReview: false
+  - id: sc500-q-d1-2-3-05
+    certId: sc-500
+    skillIds: [D1.2.3]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une équipe d'exploitation doit obtenir, de façon just-in-time, un accès en lecture aux secrets de tous les coffres d'un groupe de ressources, y compris de ceux qui seront créés plus tard, avec un minimum d'administration. Que choisir ?"
+      en: "An operations team needs just-in-time read access to the secrets of every vault in a resource group, including vaults created later, with minimal administration. What should you choose?"
+    options:
+      - id: a
+        fr: "Azure RBAC : une attribution éligible via PIM du rôle Key Vault Secrets User à l'étendue du groupe de ressources"
+        en: "Azure RBAC: an eligible assignment through PIM of the Key Vault Secrets User role at resource group scope"
+        correct: true
+        why:
+          fr: "Une attribution RBAC à l'étendue du groupe de ressources s'applique aux nouveaux coffres, et RBAC s'intègre à PIM pour l'accès just-in-time."
+          en: "An RBAC assignment at resource group scope applies to new vaults, and RBAC integrates with PIM for just-in-time access."
+      - id: b
+        fr: "Une access policy par coffre pour le groupe de l'équipe"
+        en: "One access policy per vault for the team's group"
+        correct: false
+        why:
+          fr: "Les access policies se gèrent coffre par coffre, sans héritage d'étendue et sans prise en charge de PIM."
+          en: "Access policies are maintained vault by vault, with no scope inheritance and no PIM support."
+      - id: c
+        fr: "Une seule access policy définie à l'étendue du groupe de ressources"
+        en: "A single access policy defined at resource group scope"
+        correct: false
+        why:
+          fr: "Les access policies ne s'attribuent qu'au niveau du coffre, jamais à un groupe de ressources."
+          en: "Access policies can only be assigned at vault level, never at a resource group."
+      - id: d
+        fr: "Le rôle Key Vault Contributor au niveau du groupe de ressources"
+        en: "The Key Vault Contributor role at resource group level"
+        correct: false
+        why:
+          fr: "Key Vault Contributor ne couvre que le control plane et ne donne aucun accès aux secrets."
+          en: "Key Vault Contributor covers the control plane only and gives no access to secrets."
+    explanation:
+      fr: "Pour un groupe de coffres, une seule attribution Azure RBAC à un niveau supérieur remplace de multiples access policies et hérite aux nouveaux coffres ; PIM apporte l'accès just-in-time."
+      en: "For a group of vaults, one Azure RBAC assignment at a higher scope replaces many access policies and applies to new vaults; PIM brings just-in-time access."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-access-policy
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-3-06
+    certId: sc-500
+    skillIds: [D1.2.3]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Deux équipes applicatives partagent un coffre Azure RBAC. Un architecte propose d'attribuer à chaque équipe des rôles au niveau de ses propres secrets pour les isoler l'une de l'autre. Pourquoi cela n'apporte-t-il pas l'isolation attendue ?"
+      en: "Two application teams share one Azure RBAC vault. An architect proposes assigning each team roles at the scope of its own secrets to isolate them from each other. Why does this not give the expected isolation?"
+    options:
+      - id: a
+        fr: "Les opérations d'administration (accès réseau, supervision, gestion des objets) exigent des permissions au niveau du coffre, ce qui exposerait des informations sensibles entre équipes"
+        en: "Administrative operations (network access control, monitoring, object management) need vault-level permissions, which would expose sensitive information across teams"
+        correct: true
+        why:
+          fr: "C'est la raison documentée ; pour isoler des équipes, il faut un coffre par application."
+          en: "That is the documented reason; to isolate teams, use one vault per application."
+      - id: b
+        fr: "Azure RBAC ne permet pas d'attribuer un rôle à l'étendue d'un secret individuel"
+        en: "Azure RBAC does not allow assigning a role at the scope of an individual secret"
+        correct: false
+        why:
+          fr: "C'est possible : Azure RBAC prend en charge les étendues clé, secret et certificat individuels."
+          en: "It is possible: Azure RBAC supports individual key, secret and certificate scopes."
+      - id: c
+        fr: "Les attributions au niveau d'un secret ne fonctionnent qu'avec le modèle access policy"
+        en: "Secret-scope assignments only work with the access policy model"
+        correct: false
+        why:
+          fr: "Les étendues par objet sont une fonction d'Azure RBAC ; les access policies se limitent au niveau coffre."
+          en: "Per-object scopes are an Azure RBAC feature; access policies are limited to vault level."
+      - id: d
+        fr: "Les rôles Key Vault ne peuvent être attribués qu'à des utilisateurs, pas à des groupes"
+        en: "Key Vault roles can only be assigned to users, not to groups"
+        correct: false
+        why:
+          fr: "Les rôles s'attribuent aussi à des groupes, service principals et managed identities."
+          en: "Roles can also be assigned to groups, service principals and managed identities."
+    explanation:
+      fr: "Les attributions par objet restent réservées à des cas limités (partager un secret entre applications, par exemple). Elles ne remplacent pas la séparation en coffres, car les opérations d'administration se règlent au niveau du coffre."
+      en: "Object-scope assignments are for limited cases (sharing a secret between applications, for example). They do not replace splitting into vaults, because administrative operations are controlled at vault level."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/secure-key-vault
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-3-07
+    certId: sc-500
+    skillIds: [D1.2.3]
+    type: multi
+    difficulty: 1
+    stem:
+      fr: "Quels deux rôles intégrés permettent à une identité, dans un coffre Azure RBAC, de lire le contenu des secrets ?"
+      en: "Which two built-in roles let an identity read secret contents in an Azure RBAC vault?"
+    options:
+      - id: a
+        fr: "Key Vault Secrets User"
+        en: "Key Vault Secrets User"
+        correct: true
+        why:
+          fr: "Il lit le contenu des secrets."
+          en: "It reads secret contents."
+      - id: b
+        fr: "Key Vault Secrets Officer"
+        en: "Key Vault Secrets Officer"
+        correct: true
+        why:
+          fr: "Il réalise toute action sur les secrets, hors gestion des permissions, donc aussi leur lecture."
+          en: "It performs any action on secrets except managing permissions, reading included."
+      - id: c
+        fr: "Key Vault Reader"
+        en: "Key Vault Reader"
+        correct: false
+        why:
+          fr: "Il ne lit que les métadonnées, pas le contenu des secrets."
+          en: "It reads metadata only, not secret contents."
+      - id: d
+        fr: "Key Vault Contributor"
+        en: "Key Vault Contributor"
+        correct: false
+        why:
+          fr: "Il ne concerne que le control plane."
+          en: "It applies to the control plane only."
+      - id: e
+        fr: "Key Vault Crypto Officer"
+        en: "Key Vault Crypto Officer"
+        correct: false
+        why:
+          fr: "Il agit sur les keys, pas sur les secrets."
+          en: "It acts on keys, not on secrets."
+    explanation:
+      fr: "Secrets User lit les valeurs ; Secrets Officer fait toute action sur les secrets. Reader se limite aux métadonnées et Key Vault Contributor au control plane."
+      en: "Secrets User reads values; Secrets Officer does any action on secrets. Reader is limited to metadata and Key Vault Contributor to the control plane."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-3-08
+    certId: sc-500
+    skillIds: [D1.2.3]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Une application web doit accéder à un coffre uniquement quand un utilisateur précis s'en sert, via cette application et le flux on-behalf-of (identité composée application plus utilisateur). Quelle configuration de coffre le permet ?"
+      en: "A web application must reach a vault only when a specific user is using it, through that application and the on-behalf-of flow (compound application-plus-user identity). Which vault configuration allows this?"
+    options:
+      - id: a
+        fr: "Le modèle access policy, avec applicationId et objectId renseignés dans l'access policy"
+        en: "The access policy model, with both applicationId and objectId set in the access policy"
+        correct: true
+        why:
+          fr: "L'accès application plus utilisateur exige applicationId et objectId dans l'access policy."
+          en: "Application-plus-user access requires both applicationId and objectId in the access policy."
+      - id: b
+        fr: "Le modèle Azure RBAC, avec un rôle attribué à la fois à l'application et à l'utilisateur"
+        en: "The Azure RBAC model, with a role assigned to both the application and the user"
+        correct: false
+        why:
+          fr: "Cette option n'est pas disponible avec le RBAC du data plane."
+          en: "This option is not available with data plane RBAC."
+      - id: c
+        fr: "Le modèle Azure RBAC, avec le rôle Key Vault Administrator sur la managed identity de l'application"
+        en: "The Azure RBAC model, with the Key Vault Administrator role on the application's managed identity"
+        correct: false
+        why:
+          fr: "Cela donne accès à l'identité de l'application seule, sans lier l'accès à l'utilisateur, et bien trop de permissions."
+          en: "That gives access to the application identity alone, without tying access to the user, and far too many permissions."
+    explanation:
+      fr: "L'identité composée (compound identity) reste un cas propre aux access policies ; le RBAC data plane ne la propose pas."
+      en: "Compound identity remains specific to access policies; data plane RBAC does not offer it."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/authentication
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27

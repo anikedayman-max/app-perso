@@ -1,0 +1,419 @@
+id: ccarf-d1-task-decomposition
+certId: ccar-f
+kind: skill
+skillIds: [D1.1.6]
+estMinutes: 13
+level: core
+prerequisites: [ccarf-d1-agentic-loop]
+title:
+  fr: "Décomposition de tâches : pipelines fixes ou plans adaptatifs"
+  en: "Task decomposition: fixed pipelines vs adaptive plans"
+tldr:
+  fr:
+    - "Deux familles de décomposition : le prompt chaining (étapes séquentielles fixes) et la décomposition adaptative dynamique (sous-tâches générées à partir des découvertes)."
+    - "Le prompt chaining convient aux tâches prévisibles à plusieurs aspects ; un contrôle (gate) programmatique peut valider une étape intermédiaire avant de continuer."
+    - "Découper une grosse revue de code en passes d'analyse locale par fichier, plus une passe distincte d'intégration inter-fichiers, évite de diluer l'attention sur tout le diff."
+    - "La décomposition adaptative laisse le plan générer de nouvelles sous-tâches (ou se réviser) selon ce que les étapes précédentes ont découvert."
+    - "Une tâche ouverte comme ajouter des tests à une base legacy se décompose par étapes : cartographier la structure, repérer les zones à fort impact, puis bâtir un plan qui continue de s'adapter."
+  en:
+    - "Two decomposition families: prompt chaining (fixed sequential steps) and dynamic adaptive decomposition (subtasks generated from findings)."
+    - "Prompt chaining fits predictable, multi-aspect tasks; a programmatic gate can validate an intermediate step before continuing."
+    - "Splitting a large code review into per-file local analysis passes plus a separate cross-file integration pass avoids diluting attention across the whole diff."
+    - "Adaptive decomposition lets the plan generate new subtasks (or revise itself) based on what earlier steps discovered."
+    - "An open-ended task like adding tests to a legacy codebase decomposes in stages: map the structure, find the high-impact areas, then build a plan that keeps adapting."
+visual:
+  kind: decision
+  direction: TB
+  caption:
+    fr: "Si les étapes et leur ordre sont prévisibles avant de commencer, un pipeline séquentiel fixe (prompt chaining) suffit, avec un contrôle optionnel entre les étapes ; sinon, une décomposition adaptative part d'une exploration initiale et génère de nouvelles sous-tâches à partir de ce qu'elle découvre, jusqu'à ce que plus aucune découverte ne justifie de réviser le plan."
+    en: "If the steps and their order are predictable before starting, a fixed sequential pipeline (prompt chaining) is enough, with an optional check between steps; otherwise, adaptive decomposition starts from an initial investigation and generates new subtasks from what it finds, until no further finding justifies revising the plan."
+  recall: true
+  nodes:
+    - id: task
+      label: { fr: "Tâche complexe", en: "Complex task" }
+      shape: stadium
+      detail:
+        fr: "Une revue, une recherche ou un projet d'ingénierie trop gros pour un seul appel."
+        en: "A review, an investigation, or an engineering task too large for a single call."
+    - id: predictabilityCheck
+      label: { fr: "Étapes prévisibles ?", en: "Steps predictable?" }
+      shape: decision
+      detail:
+        fr: "Le nombre et l'ordre des étapes peuvent-ils être fixés avant de commencer ?"
+        en: "Can the number and order of steps be fixed before execution starts?"
+    - id: chainSteps
+      label: { fr: "Pipeline fixe", en: "Fixed pipeline" }
+      shape: box
+      detail:
+        fr: "Prompt chaining : une suite d'appels séquentiels, chacun traitant la sortie du précédent."
+        en: "Prompt chaining: a sequence of chained calls, each processing the previous call's output."
+    - id: gateCheck
+      label: { fr: "Contrôle entre étapes", en: "Gate between steps" }
+      shape: box
+      detail:
+        fr: "Un contrôle programmatique optionnel valide une étape avant de laisser passer à la suivante."
+        en: "An optional programmatic gate validates a step before letting the pipeline continue."
+    - id: chainOutput
+      label: { fr: "Sortie du pipeline", en: "Pipeline output" }
+      shape: round
+      detail:
+        fr: "Résultat produit une fois toutes les étapes fixes exécutées dans l'ordre."
+        en: "Result produced once every fixed step has run in order."
+    - id: mapStructure
+      label: { fr: "Cartographier", en: "Map & investigate" }
+      shape: box
+      detail:
+        fr: "Une première passe explore la structure disponible avant de fixer quoi que ce soit."
+        en: "A first pass explores the available structure before anything is fixed."
+    - id: adaptivePlan
+      label: { fr: "Générer des sous-tâches", en: "Generate subtasks" }
+      shape: box
+      detail:
+        fr: "Le plan crée des sous-tâches à partir de ce que la cartographie ou les recherches ont révélé."
+        en: "The plan creates subtasks from what the mapping or research has revealed so far."
+    - id: reassess
+      label: { fr: "Nouvelles découvertes ?", en: "New findings?" }
+      shape: decision
+      detail:
+        fr: "Les derniers résultats justifient-ils de créer ou reformuler des sous-tâches ?"
+        en: "Do the latest results justify creating or reshaping more subtasks?"
+    - id: adaptiveOutput
+      label: { fr: "Sortie adaptative", en: "Adaptive output" }
+      shape: round
+      detail:
+        fr: "Résultat produit une fois qu'aucune nouvelle découverte ne justifie plus de réviser le plan."
+        en: "Result produced once no further finding justifies revising the plan."
+  edges:
+    - { from: task, to: predictabilityCheck }
+    - { from: predictabilityCheck, to: chainSteps, label: { fr: "oui", en: "yes" } }
+    - { from: predictabilityCheck, to: mapStructure, label: { fr: "non", en: "no" } }
+    - { from: chainSteps, to: gateCheck }
+    - { from: gateCheck, to: chainOutput }
+    - { from: mapStructure, to: adaptivePlan }
+    - { from: adaptivePlan, to: reassess }
+    - { from: reassess, to: adaptivePlan, label: { fr: "oui", en: "yes" } }
+    - { from: reassess, to: adaptiveOutput, label: { fr: "non", en: "no" } }
+  recap:
+    - title:
+        fr: Évaluer la tâche
+        en: Assess the task
+      nodeIds:
+        - task
+        - predictabilityCheck
+    - title:
+        fr: Pipeline fixe
+        en: Fixed pipeline
+      nodeIds:
+        - chainSteps
+        - gateCheck
+        - chainOutput
+    - title:
+        fr: Décomposition adaptative
+        en: Adaptive decomposition
+      nodeIds:
+        - mapStructure
+        - adaptivePlan
+        - reassess
+        - adaptiveOutput
+concepts:
+  - fr: >-
+      Les articles techniques d'Anthropic distinguent deux familles de décomposition de tâches. Un
+      pipeline séquentiel fixe (prompt chaining, ou enchaînement de prompts) « décompose une tâche en
+      une suite d'étapes, où chaque appel au modèle traite la sortie du précédent », avec, en option,
+      des contrôles programmatiques (gate) sur les étapes intermédiaires pour vérifier que le
+      processus reste sur la bonne voie. Ce pattern convient quand la tâche peut être « facilement et
+      proprement décomposée en sous-tâches fixes », au prix d'un peu de latence contre plus de
+      précision, chaque appel devenant une tâche plus simple. À l'inverse, la décomposition
+      adaptative dynamique confie à un orchestrateur le découpage en sous-tâches qui « ne sont pas
+      prédéfinies, mais déterminées par l'orchestrateur à partir de l'entrée spécifique », le plan
+      pouvant évoluer en cours de tâche selon ce qui est découvert. Aucune des deux n'est « la
+      meilleure » : Anthropic recommande de chercher la solution la plus simple possible (parfois un
+      seul appel bien optimisé), les workflows prédéfinis offrant prévisibilité et cohérence pour les
+      tâches bien définies, et de n'ajouter de la complexité que lorsqu'elle améliore réellement les
+      résultats.
+    en: >-
+      Anthropic's engineering guidance distinguishes two families of task decomposition. A fixed
+      sequential pipeline (prompt chaining) "decomposes a task into a sequence of steps, where each LLM
+      call processes the output of the previous one," optionally with programmatic checks (a "gate")
+      on intermediate steps to make sure the process is still on track. It fits tasks that "can be
+      easily and cleanly decomposed into fixed subtasks," trading some latency for higher accuracy by
+      making each call an easier task. Dynamic adaptive decomposition, by contrast, has an
+      orchestrator break work into subtasks that "aren't pre-defined, but determined by the
+      orchestrator based on the specific input," adjusting the plan mid-task as findings come in.
+      Neither is "better" in general: Anthropic recommends finding the simplest solution possible
+      (sometimes a single optimized call), notes that predefined workflows offer predictability and
+      consistency for well-defined tasks, and advises adding complexity only when it demonstrably
+      improves outcomes.
+  - fr: >-
+      La documentation actuelle de la plateforme note qu'avec la réflexion adaptative (adaptive
+      thinking) et l'orchestration de sous-agents, Claude gère en interne la plupart des raisonnements
+      multi-étapes ; l'enchaînement explicite de prompts (des appels API séquentiels distincts) reste
+      toutefois utile « pour inspecter des sorties intermédiaires ou imposer une structure de pipeline
+      précise ». Sa forme la plus courante est l'auto-correction : produire une
+      ébauche, la faire relire par Claude selon des critères énoncés, puis l'affiner à partir de cette
+      relecture — chaque étape étant un appel distinct, on peut journaliser, évaluer ou faire
+      bifurquer le traitement à tout moment.
+    en: >-
+      Current platform documentation notes that with adaptive thinking and subagent orchestration,
+      Claude handles most multistep reasoning internally; explicit prompt chaining (separate,
+      sequential API calls) is still useful "when you need to inspect intermediate outputs or enforce
+      a specific pipeline structure." Its most common shape is self-correction: generate a draft, have
+      Claude review it against criteria, then refine based on that review — each step is a separate
+      call, so you can log, evaluate, or branch at any point.
+  - fr: >-
+      Une revue prévisible portant sur plusieurs aspects se prête naturellement à un pipeline fixe : on
+      la découpe en une première passe d'analyse locale par fichier (une étape enchaînée par fichier ou
+      par lot, centrée uniquement sur le diff de ce fichier), suivie d'une passe distincte d'intégration
+      inter-fichiers sur l'ensemble des constats accumulés. Le guide d'examen le formule ainsi : traiter
+      tout un diff volumineux en une seule passe dilue l'attention sur trop de fichiers à la fois (et
+      Anthropic observe plus généralement qu'un appel dédié à chaque aspect permet une attention
+      focalisée) ; séparer l'analyse locale de l'étape
+      d'intégration garde chaque appel concentré et permet à l'étape d'intégration de raisonner
+      spécifiquement sur la cohérence inter-fichiers, la logique dupliquée ou les incompatibilités de
+      contrat qu'une vue purement locale manquerait.
+    en: >-
+      A predictable, multi-aspect review is a natural fit for a fixed pipeline: split it into a first
+      pass of per-file local analysis (one chained step per file or per batch, focused only on that
+      file's diff) followed by a separate cross-file integration pass over the accumulated findings.
+      The exam guide frames it this way: a single pass over an entire large diff dilutes attention
+      across too many files at once (and Anthropic notes more generally that handling each
+      consideration in a separate call allows focused attention);
+      splitting the local analysis from the integration step keeps each call focused and lets the
+      integration step reason specifically about cross-file consistency, duplicated logic, or contract
+      mismatches that a purely local view would miss.
+  - fr: >-
+      Une investigation ouverte demande la forme inverse. Le système de recherche multi-agents
+      d'Anthropic montre un agent pilote qui « décompose les requêtes en sous-tâches », puis, après
+      chaque cycle, synthétise les résultats et « décide si des recherches supplémentaires sont
+      nécessaires » — si oui, il peut créer des sous-agents supplémentaires (donc de nouvelles
+      sous-tâches) ou affiner sa stratégie à partir de ce que le cycle précédent a découvert, car « le modèle doit opérer de façon
+      autonome sur de nombreux tours, en décidant des directions à suivre en fonction des découvertes
+      intermédiaires ». La façon dont ce plan est ensuite exécuté — lancer et coordonner les unités qui
+      font le travail — relève d'un autre sujet (énoncé de tâche 1.2) ; cet énoncé porte sur la
+      décomposition elle-même : quelles sous-tâches créer, et quand les faire évoluer.
+    en: >-
+      Open-ended investigation needs the opposite shape. Anthropic's multi-agent research system shows
+      a lead agent that "decomposes queries into subtasks" and then, after each round, synthesizes the
+      results and "decides whether more research is needed" — if so, it can create additional
+      subagents (that is, new subtasks) or refine its strategy from what the previous round found, because "the model must
+      operate autonomously for many turns, making decisions about which directions to pursue based on
+      intermediate findings." How that plan gets executed — spawning and coordinating the units doing
+      the work — is a separate concern (task statement 1.2); this task statement is about the
+      decomposition itself: which subtasks to create and when to change them.
+  - fr: >-
+      La même logique s'applique à une tâche d'ingénierie ouverte comme « ajouter une couverture de
+      tests complète à une base de code legacy », où la liste finale des cibles de test ne peut pas
+      être connue à l'avance. Une décomposition efficace commence par une étape d'exploration qui
+      cartographie la structure de la base de code et la couverture actuelle, puis identifie les zones
+      à plus fort impact (chemins critiques non testés, fichiers à forte instabilité), et ne produit un
+      plan priorisé qu'à ce stade — un plan qui continue de s'adapter à mesure que les dépendances
+      entre modules sont découvertes, plutôt qu'une liste de tâches figée écrite avant toute
+      exploration. C'est la démarche que le guide d'examen attend, et elle rejoint le workflow
+      recommandé par Claude Code : explorer d'abord, puis planifier, puis coder.
+    en: >-
+      The same logic applies to an open-ended engineering task like "add comprehensive tests to a
+      legacy codebase," where the eventual list of test targets cannot be known up front. A workable
+      decomposition starts with an investigation stage that maps the codebase's structure and current
+      coverage, then identifies the highest-impact areas (untested critical paths, high-churn files),
+      and only then produces a prioritized plan — one that keeps adapting as dependencies between
+      modules are discovered, rather than a fixed task list written before any exploration happened.
+      This is the approach the exam guide expects, and it matches the workflow Claude Code recommends:
+      explore first, then plan, then code.
+keyPoints:
+  - id: kp-fixed-pipeline-def
+    fr: >-
+      Un pipeline séquentiel fixe (prompt chaining) décompose une tâche en étapes ordonnées à
+      l'avance, où chaque appel traite la sortie de l'étape précédente ; il convient aux tâches qui se
+      décomposent proprement en sous-tâches fixes.
+    en: >-
+      A fixed sequential pipeline (prompt chaining) decomposes a task into steps ordered in advance,
+      where each call processes the previous step's output; it fits tasks that decompose cleanly into
+      fixed subtasks.
+    examWeight: high
+  - id: kp-gate-checks
+    fr: >-
+      Un contrôle programmatique (gate) peut valider la sortie d'une étape du pipeline avant de
+      laisser la chaîne continuer, sans changer le nombre ni l'ordre des étapes prévues.
+    en: >-
+      A programmatic gate can validate a pipeline step's output before letting the chain continue,
+      without changing the number or order of the planned steps.
+    examWeight: medium
+  - id: kp-chain-still-useful
+    fr: >-
+      Même si Claude gère désormais en interne la plupart des raisonnements multi-étapes (adaptive
+      thinking, orchestration de sous-agents), la documentation actuelle de la plateforme dit que
+      l'enchaînement explicite de prompts reste utile pour inspecter
+      des sorties intermédiaires ou imposer une structure de pipeline précise.
+    en: >-
+      Even though Claude now handles most multistep reasoning internally (adaptive thinking, subagent
+      orchestration), current platform documentation says explicit prompt chaining is still useful to inspect intermediate outputs or enforce a
+      specific pipeline structure.
+    examWeight: medium
+  - id: kp-self-correction-pattern
+    fr: >-
+      Le pattern de chaînage le plus courant est l'auto-correction : générer une ébauche, la faire
+      relire selon des critères, puis l'affiner à partir de cette relecture, en trois appels séparés
+      que l'on peut journaliser ou évaluer indépendamment.
+    en: >-
+      The most common chaining pattern is self-correction: generate a draft, review it against
+      criteria, then refine based on that review, as three separate calls that can be logged or
+      evaluated independently.
+    examWeight: low
+  - id: kp-per-file-integration-split
+    fr: >-
+      Découper une grosse revue de code en passes d'analyse locale par fichier, puis une passe
+      distincte d'intégration inter-fichiers, évite de diluer l'attention sur tout le diff à la fois et
+      permet à l'étape d'intégration de repérer les incohérences que la vue locale ne voit pas.
+    en: >-
+      Splitting a large code review into per-file local analysis passes, then a separate cross-file
+      integration pass, avoids diluting attention across the whole diff at once and lets the
+      integration step catch inconsistencies the local view cannot see.
+    examWeight: high
+  - id: kp-adaptive-def
+    fr: >-
+      Dans la décomposition adaptative dynamique, les sous-tâches ne sont pas fixées à l'avance : un
+      processus pilote les détermine à partir de l'entrée spécifique, en fonction de ce qui est
+      découvert.
+    en: >-
+      In dynamic adaptive decomposition, subtasks are not fixed in advance: a lead process
+      determines them from the specific input, based on what is discovered.
+    examWeight: high
+  - id: kp-adaptive-changes-midtask
+    fr: >-
+      Après un cycle d'investigation, le plan adaptatif peut créer des sous-tâches (sous-agents)
+      supplémentaires ou revoir sa stratégie à partir des découvertes intermédiaires, plutôt que de suivre une liste
+      figée du début à la fin.
+    en: >-
+      After a round of investigation, an adaptive plan can create additional subtasks (subagents) or
+      revise its strategy from intermediate findings, rather than following a fixed list from start to finish.
+    examWeight: medium
+  - id: kp-legacy-tests-staging
+    fr: >-
+      Pour une tâche ouverte comme « ajouter des tests à une base legacy », la décomposition se fait
+      en étapes : cartographier la structure et la couverture existante, identifier les zones à fort
+      impact, puis bâtir un plan priorisé qui continue de s'adapter aux dépendances découvertes.
+    en: >-
+      For an open-ended task like "add tests to a legacy codebase," decomposition happens in stages:
+      map the existing structure and coverage, identify the high-impact areas, then build a
+      prioritized plan that keeps adapting to discovered dependencies.
+    examWeight: high
+  - id: kp-decision-criterion
+    fr: >-
+      Critère de choix : étapes et sous-tâches connues et stables à l'avance → pipeline fixe (prompt
+      chaining) ; étape suivante dépendante de ce que révèle l'étape précédente → décomposition
+      adaptative.
+    en: >-
+      Decision criterion: steps and subtasks known and stable in advance → fixed pipeline (prompt
+      chaining); next step depends on what the previous step reveals → adaptive decomposition.
+    examWeight: high
+comparison:
+  title:
+    fr: "Pipeline séquentiel fixe ou décomposition adaptative dynamique"
+    en: "Fixed sequential pipeline vs dynamic adaptive decomposition"
+  columns:
+    - { fr: "Pipeline fixe (prompt chaining)", en: "Fixed pipeline (prompt chaining)" }
+    - { fr: "Décomposition adaptative dynamique", en: "Dynamic adaptive decomposition" }
+  rows:
+    - label: { fr: "Qui décide des sous-tâches", en: "Who decides the subtasks" }
+      cells:
+        - fr: "Fixées à l'avance par le développeur, un appel par étape"
+          en: "Fixed in advance by the developer, one call per step"
+        - fr: "Un processus pilote, déterminées à partir de l'entrée spécifique"
+          en: "A lead process, determined from the specific input"
+    - label: { fr: "Évolution en cours de tâche", en: "How later steps change" }
+      cells:
+        - fr: "Aucune : nombre et ordre fixés avant l'exécution (un gate peut arrêter le pipeline, pas le reconfigurer)"
+          en: "None: number and order set before execution (a gate can stop the pipeline, not reshape it)"
+        - fr: "De nouvelles sous-tâches peuvent apparaître en cours de tâche, à partir des découvertes intermédiaires"
+          en: "New subtasks can be generated mid-task, from intermediate findings"
+    - label: { fr: "Terrain de prédilection", en: "Best fit" }
+      cells:
+        - fr: "Tâches prévisibles à plusieurs aspects, comme une checklist de revue fixe"
+          en: "Predictable, multi-aspect tasks, such as a fixed review checklist"
+        - fr: "Investigation ouverte où l'étape suivante dépend de ce que la précédente a révélé"
+          en: "Open-ended investigation where the next step depends on what the last one revealed"
+    - label: { fr: "Compromis", en: "Trade-off" }
+      cells:
+        - fr: "Prévisible et cohérent, chaque étape peut être journalisée et évaluée ; moins flexible"
+          en: "Predictable and consistent, each step can be logged and evaluated; less flexible"
+        - fr: "Gère l'imprévisibilité ; plus coûteux, erreurs qui peuvent s'accumuler, plus difficile à déboguer"
+          en: "Handles unpredictability; more costly, errors can compound, harder to debug"
+decisionRules:
+  - fr: "Si les aspects et la liste des fichiers d'une revue sont connus avant de commencer → la décomposer en pipeline fixe : une étape par aspect, dans un ordre fixé."
+    en: "If a review's aspects and file list are known before starting → decompose it as a fixed pipeline: one step per aspect, in a set order."
+  - fr: "Si un gros diff ou une grande base de code doit être revu fichier par fichier → le découper en passes d'analyse locale par fichier, plus une passe distincte d'intégration inter-fichiers, plutôt qu'une seule passe sur tout."
+    en: "If a large diff or codebase must be reviewed file by file → split it into per-file local analysis passes plus a separate cross-file integration pass, rather than one pass over everything."
+  - fr: "Si l'étape suivante dépend de ce que l'étape précédente découvre (investigation ouverte) → utiliser une décomposition adaptative : laisser le plan générer de nouvelles sous-tâches à partir des découvertes intermédiaires, plutôt que de les fixer à l'avance."
+    en: "If the next step depends on what the previous step discovers (open-ended investigation) → use adaptive decomposition: let the plan generate new subtasks from intermediate findings instead of fixing them upfront."
+  - fr: "Si une tâche comme « ajouter des tests à une base legacy » a un périmètre inconnu → la décomposer par étapes : cartographier la structure, identifier les zones à fort impact, puis bâtir un plan priorisé qui s'adapte à mesure que les dépendances apparaissent."
+    en: 'If a task like "add comprehensive tests to a legacy codebase" has an unknown scope → decompose it in stages: map the structure, identify the high-impact areas, then build a prioritized plan that adapts as dependencies surface.'
+  - fr: "Si un résultat intermédiaire doit être inspecté ou validé avant de continuer → ajouter un contrôle programmatique entre les étapes du pipeline plutôt que de faire confiance à un seul appel de bout en bout."
+    en: "If an intermediate result needs to be inspected or validated before continuing → add a programmatic gate between pipeline steps rather than trusting a single end-to-end call."
+  - fr: "Si l'on hésite sur le niveau de complexité → partir de la solution la plus simple (un seul appel optimisé, ou un pipeline fixe si les étapes sont connues), et n'ajouter une décomposition adaptative que lorsqu'elle améliore réellement les résultats, typiquement quand il est difficile ou impossible de prévoir les étapes requises."
+    en: "If you are unsure how much complexity is needed → start with the simplest solution (one optimized call, or a fixed pipeline if the steps are known), and add adaptive decomposition only when it demonstrably improves outcomes, typically when the required steps are difficult or impossible to predict."
+examTraps:
+  - fr: "Croire que la décomposition adaptative est toujours supérieure : un pipeline fixe est plus simple, plus prévisible, chaque étape pouvant être journalisée et évaluée ; c'est le choix recommandé pour une tâche bien définie dont les étapes sont connues à l'avance (et parfois un seul appel suffit)."
+    en: "Assuming adaptive decomposition is always superior: a fixed pipeline is simpler, more predictable, with each step open to logging and evaluation; it is the recommended choice for a well-defined task whose steps are known in advance (and sometimes a single call is enough)."
+  - fr: "Traiter toute une revue de code en une seule passe sur l'ensemble du diff : l'attention se dilue sur trop de fichiers à la fois, et les problèmes inter-fichiers échappent à une analyse purement locale."
+    en: "Running an entire code review as a single pass over the whole diff: attention dilutes across too many files at once, and cross-file problems escape a purely local analysis."
+  - fr: "Figer la décomposition complète d'une tâche ouverte avant toute investigation, puis ne jamais la réviser malgré les nouvelles informations qui apparaissent en cours de route."
+    en: "Fixing the complete breakdown of an open-ended task before any investigation, then never revising it despite new information appearing along the way."
+  - fr: "Confondre la stratégie de décomposition (cet énoncé de tâche) avec les mécanismes d'orchestration coordinateur-sous-agents (invocation, passage de contexte) : cet énoncé porte sur les sous-tâches à créer et sur le moment de les faire évoluer, pas sur la façon de lancer ou de faire parler les sous-agents entre eux (énoncés de tâche 1.2 et 1.3)."
+    en: "Confusing decomposition strategy (this task statement) with coordinator-subagent orchestration mechanics (invocation, context passing): this task statement is about which subtasks to create and when to change them, not about how subagents are spawned or made to talk to each other (task statements 1.2 and 1.3)."
+  - fr: "Penser que le prompt chaining est devenu obsolète parce que Claude gère désormais en interne la plupart des raisonnements multi-étapes : la documentation actuelle dit qu'il reste utile pour inspecter des sorties intermédiaires ou imposer une structure de pipeline précise."
+    en: "Believing prompt chaining is obsolete now that Claude handles most multistep reasoning internally: current documentation says it remains useful to inspect intermediate outputs or enforce a specific pipeline structure."
+miniLab:
+  goal:
+    fr: "Illustrer une chaîne fixe à deux étapes pour une revue de code : une passe d'analyse locale par fichier avec un contrôle (gate), puis une seule passe d'intégration inter-fichiers."
+    en: "Show a two-step fixed chain for a code review: a per-file local analysis pass with a gate, then a single cross-file integration pass."
+  language: python
+  code: |
+    import anthropic
+
+    client = anthropic.Anthropic()
+
+
+    def ask(prompt: str) -> str:
+        response = client.messages.create(
+            model="claude-opus-5-5",
+            max_tokens=16000,  # thinking is always on for this model and counts toward max_tokens
+            messages=[{"role": "user", "content": prompt}],
+        )
+        # The response can start with a thinking block: keep only the text blocks.
+        return "".join(block.text for block in response.content if block.type == "text")
+
+
+    def review(changed_files: dict[str, str]) -> str:
+        # Step 1: one local analysis call per file, each seeing only that file's diff.
+        findings = {}
+        for path, diff in changed_files.items():
+            finding = ask(
+                f"Review only this diff of {path}. Start your answer with 'FINDINGS:' "
+                f"followed by the local issues, or answer 'NONE'.\n{diff}"
+            ).strip()
+            # Gate: stop the chain if an intermediate output is off track.
+            if not finding.startswith(("FINDINGS:", "NONE")):
+                raise ValueError(f"Per-file step returned an unexpected format for {path}")
+            findings[path] = finding
+
+        # Step 2: a separate cross-file integration pass over the accumulated findings.
+        return ask(
+            "Using these per-file findings, identify cross-file inconsistencies "
+            "(contracts, duplicated logic, data flow):\n"
+            + "\n".join(f"{path}: {text}" for path, text in findings.items())
+        )
+  notes:
+    fr: "Les deux étapes sont fixées à l'avance (nombre et ordre connus) : c'est un pipeline, pas une décomposition adaptative. Le contrôle après chaque appel de l'étape 1 est le gate décrit dans la leçon : il arrête la chaîne au lieu de propager une sortie mal formée. Sur Claude Opus 5.5, la réflexion adaptative est toujours active, d'où le filtrage des blocs `text` et un `max_tokens` large."
+    en: "Both steps are fixed in advance (known number and order): this is a pipeline, not adaptive decomposition. The check after each step-1 call is the gate described in the lesson: it stops the chain instead of passing a malformed output along. On Claude Opus 5.5 adaptive thinking is always on, hence filtering for `text` blocks and a roomy `max_tokens`."
+sources:
+  - https://www.anthropic.com/engineering/building-effective-agents
+  - https://www.anthropic.com/engineering/multi-agent-research-system
+  - https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+  - https://platform.claude.com/docs/en/build-with-claude/thinking
+  - https://platform.claude.com/docs/en/models/opus-5-5/overview
+  - https://code.claude.com/docs/en/best-practices
+  - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+status: verified
+verifiedAt: "2026-09-27"
+previewFeature: false
+needsHumanReview: false

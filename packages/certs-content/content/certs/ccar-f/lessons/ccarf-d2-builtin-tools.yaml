@@ -1,0 +1,462 @@
+id: ccarf-d2-builtin-tools
+certId: ccar-f
+kind: skill
+skillIds: [D2.1.5]
+estMinutes: 12
+level: core
+prerequisites: [ccarf-d1-agentic-loop]
+title:
+  fr: "Choisir les bons outils intégrés : Read, Write, Edit, Bash, Grep, Glob"
+  en: "Choosing the right built-in tool: Read, Write, Edit, Bash, Grep, Glob"
+tldr:
+  fr:
+    - "Glob trouve des fichiers par motif de nom (par exemple **/*.test.tsx) ; Grep cherche un motif dans le contenu des fichiers (nom de fonction, message d'erreur, instruction d'import)."
+    - "Read charge le contenu complet d'un fichier ; Write crée ou remplace un fichier entier ; Edit fait un remplacement de texte ciblé et exige un old_string qui correspond exactement, et une seule fois."
+    - "Quand Edit échoue parce que old_string correspond à plusieurs endroits, la documentation prévoit d'ajouter du contexte pour le rendre unique ou de régler replace_all: true ; si ni l'un ni l'autre ne convient, le guide d'examen donne comme repli : lire le fichier entier avec Read puis le réécrire avec Write."
+    - "En mode Manual, Read, Grep et Glob ne demandent pas d'autorisation dans le répertoire de travail ; Write et Edit en demandent une ; Bash en demande une sauf pour un ensemble intégré de commandes en lecture seule."
+    - "Pour explorer un code inconnu, commencer par Grep pour trouver les points d'entrée, puis utiliser Read pour suivre les imports, plutôt que de tout lire d'avance."
+  en:
+    - "Glob finds files by name pattern (for example **/*.test.tsx); Grep searches file content for a pattern (a function name, an error message, an import statement)."
+    - "Read loads a file's full contents; Write creates or replaces an entire file; Edit makes a targeted text replacement and requires an old_string that matches exactly, and exactly once."
+    - "When Edit fails because old_string matches more than once, the docs say to add context so it becomes unique, or to set replace_all: true; when neither fits, the exam guide's fallback is to read the whole file with Read and rewrite it with Write."
+    - "In Manual mode, Read, Grep, and Glob need no approval inside the working directory; Write and Edit need one; Bash needs one except for a built-in set of read-only commands."
+    - "To explore unfamiliar code, start with Grep to find entry points, then use Read to follow imports, rather than reading everything upfront."
+visual:
+  kind: decision
+  direction: TB
+  caption:
+    fr: "Choisir un outil intégré part du type de besoin, pas de l'outil lui-même ; quand Edit ne trouve pas d'ancre unique et qu'aucun contexte ajouté ni replace_all ne convient, le guide d'examen prévoit de revenir à Read puis Write."
+    en: "Selecting a built-in tool starts from the kind of need, not from the tool itself; when Edit can't find a unique anchor and neither added context nor replace_all fits, the exam guide's fallback is Read then Write."
+  recall: true
+  nodes:
+    - id: task
+      label: { fr: "Quel est le besoin ?", en: "What do you need?" }
+      shape: decision
+      detail:
+        fr: "Le point de départ n'est pas l'outil mais la nature de la tâche : trouver un fichier, chercher un contenu, lire, modifier ou exécuter."
+        en: "The starting point is not the tool but the nature of the task: find a file, search content, read, change, or run something."
+    - id: byName
+      label: { fr: "Par nom de fichier", en: "By file name" }
+      shape: decision
+      detail:
+        fr: "Le besoin est de localiser des fichiers selon leur nom ou leur extension, sans lire leur contenu."
+        en: "The need is to locate files by their name or extension, without reading their content."
+    - id: byContent
+      label: { fr: "Par contenu", en: "By content" }
+      shape: decision
+      detail:
+        fr: "Le besoin est de trouver un motif à l'intérieur des fichiers : nom de fonction, message d'erreur, import."
+        en: "The need is to find a pattern inside files: a function name, an error message, an import."
+    - id: viewFull
+      label: { fr: "Lire un fichier", en: "View a file" }
+      shape: decision
+      detail:
+        fr: "Le fichier à consulter est déjà identifié ; il faut son contenu complet."
+        en: "The file to inspect is already identified; its full contents are needed."
+    - id: changeFile
+      label: { fr: "Modifier un fichier", en: "Change a file" }
+      shape: decision
+      detail:
+        fr: "Un fichier existant doit changer, en totalité ou seulement sur une portion précise."
+        en: "An existing file must change, either entirely or in one specific spot."
+    - id: runCmd
+      label: { fr: "Exécuter une commande", en: "Run a command" }
+      shape: decision
+      detail:
+        fr: "La tâche dépasse la lecture ou l'écriture de fichiers : lancer des tests, un build, une commande git."
+        en: "The task goes beyond reading or writing files: running tests, a build, or a git command."
+    - id: glob
+      label: { fr: "Glob(pattern)", en: "Glob(pattern)" }
+      shape: round
+      detail:
+        fr: "Retourne les chemins de fichiers qui correspondent au motif, triés par date de modification et plafonnés à 100, sans autorisation requise dans le répertoire de travail (mode Manual)."
+        en: "Returns file paths matching the pattern, sorted by modification time and capped at 100, with no approval required inside the working directory (Manual mode)."
+    - id: grep
+      label: { fr: "Grep(pattern)", en: "Grep(pattern)" }
+      shape: round
+      detail:
+        fr: "Cherche le motif dans le contenu des fichiers avec la syntaxe d'expressions régulières de ripgrep, sans autorisation requise dans le répertoire de travail."
+        en: "Searches file content for the pattern using ripgrep's regex syntax, with no approval required inside the working directory."
+    - id: read
+      label: { fr: "Read(path)", en: "Read(path)" }
+      shape: round
+      detail:
+        fr: "Retourne le contenu complet du fichier avec numéros de ligne, sans autorisation requise dans le répertoire de travail."
+        en: "Returns the file's full contents with line numbers, with no approval required inside the working directory."
+    - id: editTool
+      label: { fr: "Edit(old_string→new_string)", en: "Edit(old_string→new_string)" }
+      shape: round
+      detail:
+        fr: "Remplace exactement old_string par new_string, à condition que old_string apparaisse une seule fois (ou avec replace_all: true) ; demande une autorisation en mode Manual."
+        en: "Replaces old_string with new_string exactly, provided old_string appears exactly once (or with replace_all: true); needs approval in Manual mode."
+    - id: writeFallback
+      label: { fr: "Read, puis Write", en: "Read, then Write" }
+      shape: box
+      detail:
+        fr: "Repli prévu par le guide d'examen quand Edit ne trouve pas d'ancre unique : lire le fichier entier, puis le réécrire en totalité avec le contenu corrigé. Write sert aussi à créer un nouveau fichier."
+        en: "The exam guide's fallback when Edit can't find a unique anchor: read the whole file, then rewrite it entirely with the corrected content. Write also creates new files."
+    - id: bash
+      label: { fr: "Bash(command)", en: "Bash(command)" }
+      shape: round
+      detail:
+        fr: "Exécute une commande shell ; demande une autorisation, sauf pour un ensemble intégré de commandes en lecture seule."
+        en: "Runs a shell command; needs approval, except for a built-in set of read-only commands."
+  edges:
+    - { from: task, to: byName, label: { fr: "nom de fichier", en: "file name" } }
+    - { from: task, to: byContent, label: { fr: "contenu", en: "content" } }
+    - { from: task, to: viewFull, label: { fr: "lire", en: "read" } }
+    - { from: task, to: changeFile, label: { fr: "modifier", en: "modify" } }
+    - { from: task, to: runCmd, label: { fr: "exécuter", en: "run" } }
+    - { from: byName, to: glob }
+    - { from: byContent, to: grep }
+    - { from: viewFull, to: read }
+    - { from: changeFile, to: editTool, label: { fr: "ancre unique", en: "unique anchor" } }
+    - {
+        from: changeFile,
+        to: writeFallback,
+        label: { fr: "pas d'ancre unique / nouveau fichier", en: "no unique anchor / new file" },
+      }
+    - { from: runCmd, to: bash }
+  recap:
+    - title:
+        fr: Identifier le besoin
+        en: Identify the need
+      nodeIds:
+        - task
+    - title:
+        fr: Trouver
+        en: Find
+      nodeIds:
+        - byName
+        - glob
+        - byContent
+        - grep
+    - title:
+        fr: Lire
+        en: Read
+      nodeIds:
+        - viewFull
+        - read
+    - title:
+        fr: Modifier
+        en: Change
+      nodeIds:
+        - changeFile
+        - editTool
+        - writeFallback
+    - title:
+        fr: Exécuter
+        en: Run
+      nodeIds:
+        - runCmd
+        - bash
+concepts:
+  - fr: >-
+      Les outils intégrés de Claude Code se répartissent en quelques catégories : les opérations sur
+      fichiers (Read, Write, Edit) et la recherche (Grep, Glob) permettent de rassembler du contexte ou
+      de modifier des fichiers directement, tandis que Bash exécute des commandes shell pour tout le
+      reste (tests, git, builds). Choisir le bon outil commence par identifier la catégorie que la tâche
+      demande avant de choisir un outil précis à l'intérieur de cette catégorie.
+    en: >-
+      Claude Code's built-in tools fall into a few categories: file operations (Read, Write, Edit) and
+      search (Grep, Glob) let Claude gather context or change files directly, while Bash runs shell
+      commands for everything else (tests, git, builds). Choosing the right tool starts with matching
+      the task to the category it needs before picking a specific tool inside that category.
+  - fr: >-
+      Read retourne le contenu complet d'un fichier avec ses numéros de ligne ; il ne lit jamais de
+      répertoire, et une lecture trop volumineuse pour la limite de tokens renvoie une première page
+      avec une mention "PARTIAL view" plutôt qu'une erreur. Write crée un nouveau fichier ou remplace
+      entièrement un fichier existant par le contenu fourni : il n'ajoute ni ne fusionne rien. Edit, au
+      contraire, effectue un remplacement de texte exact : il prend un old_string et un new_string et
+      remplace le premier par le second, sans expression régulière ni correspondance approximative. La
+      documentation est explicite : pour un changement partiel d'un fichier existant, Claude utilise
+      Edit plutôt que Write.
+    en: >-
+      Read returns a file's full contents with line numbers; it never reads a directory, and a
+      whole-file read too large for the token limit comes back as a first page with a "PARTIAL view"
+      notice instead of an error. Write creates a new file or entirely overwrites an existing one with
+      the content supplied: it doesn't append or merge anything. Edit instead performs an exact text
+      replacement: it takes an old_string and a new_string and replaces the first with the second, with
+      no regex or fuzzy matching. The docs state it directly: for a partial change to an existing file,
+      Claude uses Edit instead of Write.
+  - fr: >-
+      Trois vérifications doivent réussir pour qu'Edit s'applique : le fichier doit avoir été lu dans la
+      conversation en cours (une lecture tronquée par "PARTIAL view" ne compte pas ; les modèles plus récents
+      que Claude Opus 4.6 peuvent toutefois modifier un fichier non lu quand sa lecture ne demanderait
+      aucune autorisation et que l'outil Read est disponible) ; old_string doit correspondre exactement au texte du fichier, au caractère
+      d'espacement près ; et cette correspondance doit être unique. Quand old_string apparaît plusieurs
+      fois, la documentation propose deux options : fournir une chaîne plus longue avec assez de
+      contexte pour cibler une seule occurrence, ou régler replace_all: true pour toutes les remplacer.
+      Quand ni l'une ni l'autre ne convient de façon fiable, le guide d'examen donne un repli : lire le
+      fichier entier avec Read puis le réécrire avec Write.
+    en: >-
+      Three checks must pass before Edit applies: the file must have been read in the current
+      conversation (a read cut short with a "PARTIAL view" notice doesn't count; models newer than Claude
+      Opus 4.6 can still edit an unread file when reading it wouldn't need a permission prompt and the
+      Read tool is available); old_string must match the
+      file's text exactly, down to whitespace; and that match must be unique. When old_string appears
+      more than once, the docs give two options: supply a longer string with enough context to target
+      one occurrence, or set replace_all: true to change every occurrence. When neither reliably fits,
+      the exam guide gives a fallback: read the whole file with Read, then rewrite it with Write.
+  - fr: >-
+      Grep cherche un motif dans le contenu des fichiers — nom de fonction, message d'erreur,
+      instruction d'import — avec la syntaxe d'expressions régulières de ripgrep, et respecte
+      .gitignore par défaut, donc il ignore les fichiers ignorés par git. Glob, lui, trouve des fichiers
+      par motif de nom ou d'extension (par exemple **/*.test.tsx), trié par date de modification et
+      plafonné à 100 résultats ; à l'inverse de Grep, il ne respecte pas .gitignore par défaut, donc il
+      retourne aussi les fichiers ignorés. Recherche de contenu et recherche de nom sont deux outils
+      distincts parce qu'ils répondent à deux questions différentes : "où ce texte apparaît-il" contre
+      "quels fichiers correspondent à ce motif de nom".
+
+      Disponibilité selon la plateforme : dans Claude Code, Glob et Grep font partie du jeu d'outils
+      par défaut sous Windows, mais pas sous macOS, Linux et WSL, où Claude cherche avec find et grep
+      via l'outil Bash (ces recherches passent alors par les hooks et les règles de permission en tant
+      qu'appels Bash). On les récupère en les nommant dans --tools ou --allowedTools au démarrage, ou
+      dans les options équivalentes de l'Agent SDK ; en retirant Bash de la session ; ou via un
+      subagent qui les liste dans son champ tools sans Bash. Une règle allow dans un fichier de
+      réglages ne suffit pas. Le guide d'examen, lui, traite Grep et Glob comme des outils intégrés
+      standard, et le scénario de productivité les nomme explicitement : le critère de choix à retenir
+      reste Grep pour le contenu, Glob pour les noms de fichiers.
+    en: >-
+      Grep searches file content for a pattern — a function name, an error message, an import
+      statement — using ripgrep's regex syntax, and respects .gitignore by default, so it skips
+      gitignored files. Glob instead finds files by name or extension pattern (for example
+      **/*.test.tsx), sorted by modification time and capped at 100 results; unlike Grep, it doesn't
+      respect .gitignore by default, so it also returns gitignored files. Content search and name
+      search are two separate tools because they answer two different questions: "where does this text
+      appear" versus "which files match this name pattern."
+
+      Availability depends on the platform: in Claude Code, Glob and Grep are part of the default tool
+      set on Windows but not on macOS, Linux, and WSL, where Claude searches with find and grep through
+      the Bash tool (those searches then reach hooks and permission rules as Bash calls). You get them
+      back by naming them in --tools or --allowedTools at startup, or in the equivalent Agent SDK
+      options; by removing Bash from the session; or through a subagent that lists them in its tools
+      field without Bash. An allow rule in a settings file doesn't do it. The exam guide treats Grep
+      and Glob as standard built-in tools, and the developer-productivity scenario names them
+      explicitly: the selection criterion to remember stays Grep for content, Glob for file names.
+  - fr: >-
+      Le besoin d'autorisation partage ces outils en deux groupes (table de référence, en mode Manual).
+      Read, Grep et Glob ne demandent aucune autorisation pour un chemin situé dans le répertoire de
+      travail ou un répertoire supplémentaire (un chemin en dehors en demande une). Write et Edit, en
+      tant qu'outils de modification de fichiers, en demandent une ; d'autres modes, comme acceptEdits,
+      ou des règles allow changent cela. Bash en demande une aussi, sauf pour un ensemble intégré de
+      commandes en lecture seule (ls, cat, grep, find, les formes de git en lecture seule…) qui
+      s'exécutent en général sans confirmation. Le choix d'un outil détermine donc aussi la fréquence des
+      confirmations demandées.
+    en: >-
+      Approval needs split these tools into two groups (reference table, Manual mode). Read, Grep,
+      and Glob need no approval for a path inside the working directory or an additional directory (a
+      path outside them needs one). Write and Edit, as file-modification tools, need one; other modes
+      such as acceptEdits, or allow rules, change that. Bash needs one too, except for a built-in set
+      of read-only commands (ls, cat, grep, find, read-only forms of git, and others) that generally
+      run without a prompt. Picking a tool therefore also decides how often a session
+      interrupts for confirmation.
+keyPoints:
+  - id: kp-tool-categories
+    fr: >-
+      Les outils intégrés se regroupent en catégories : opérations sur fichiers (Read, Write, Edit),
+      recherche (Grep, Glob) et exécution (Bash) ; choisir le bon outil commence par identifier laquelle
+      de ces catégories la tâche demande.
+    en: >-
+      Built-in tools group into categories: file operations (Read, Write, Edit), search (Grep, Glob),
+      and execution (Bash); choosing the right tool starts with identifying which category the task
+      needs.
+    examWeight: medium
+  - id: kp-glob-name-pattern
+    fr: >-
+      Glob trouve des fichiers par motif de nom ou d'extension (par exemple **/*.test.tsx), avec des
+      résultats triés par date de modification et plafonnés à 100 ; il ne respecte pas .gitignore par
+      défaut, donc il retourne aussi les fichiers ignorés par git.
+    en: >-
+      Glob finds files by name or extension pattern (for example **/*.test.tsx), with results sorted by
+      modification time and capped at 100; it doesn't respect .gitignore by default, so it also returns
+      gitignored files.
+    examWeight: high
+  - id: kp-grep-content-search
+    fr: >-
+      Grep cherche un motif dans le contenu des fichiers avec la syntaxe d'expressions régulières de
+      ripgrep (pas la syntaxe POSIX grep), et respecte .gitignore par défaut — le contraire de Glob.
+    en: >-
+      Grep searches file content for a pattern using ripgrep's regex syntax (not POSIX grep syntax), and
+      respects .gitignore by default — the opposite of Glob.
+    examWeight: high
+  - id: kp-glob-grep-availability
+    fr: >-
+      Dans Claude Code sous macOS, Linux et WSL, Glob et Grep sont absents du jeu d'outils par défaut
+      (Claude cherche avec find et grep via Bash) ; les nommer dans --tools, --allowedTools ou les
+      options équivalentes de l'Agent SDK les rétablit, pas une règle allow dans settings.json.
+    en: >-
+      In Claude Code on macOS, Linux, and WSL, Glob and Grep are absent from the default tool set
+      (Claude searches with find and grep through Bash); naming them in --tools, --allowedTools, or the
+      equivalent Agent SDK options restores them, while a settings.json allow rule doesn't.
+    examWeight: low
+  - id: kp-read-full-file
+    fr: >-
+      Read retourne le contenu complet d'un fichier avec ses numéros de ligne ; il ne lit que des
+      fichiers, jamais des répertoires, et renvoie une première page avec la mention "PARTIAL view"
+      plutôt qu'une erreur quand le fichier est trop volumineux pour la limite de tokens.
+    en: >-
+      Read returns a file's full contents with line numbers; it only reads files, never directories, and
+      returns a first page with a "PARTIAL view" notice instead of an error when the file is too large
+      for the token limit.
+    examWeight: medium
+  - id: kp-write-full-overwrite
+    fr: >-
+      Write crée un nouveau fichier ou remplace entièrement un fichier existant par le contenu fourni,
+      sans ajout ni fusion ; pour un changement partiel d'un fichier existant, la documentation indique
+      qu'Edit est utilisé à la place.
+    en: >-
+      Write creates a new file or entirely overwrites an existing one with the content supplied, with no
+      appending or merging; for a partial change to an existing file, the docs state Edit is used
+      instead.
+    examWeight: medium
+  - id: kp-edit-three-checks
+    fr: >-
+      Edit exige trois conditions : le fichier a été lu dans la conversation en cours, old_string
+      correspond exactement au texte du fichier (au caractère d'espacement près), et cette
+      correspondance est unique — sans expression régulière ni correspondance approximative.
+    en: >-
+      Edit requires three conditions: the file was read in the current conversation, old_string matches
+      the file's text exactly (down to whitespace), and that match is unique — with no regex or fuzzy
+      matching.
+    examWeight: high
+  - id: kp-edit-fallback
+    fr: >-
+      Quand old_string correspond à plusieurs endroits, la documentation propose de fournir une chaîne
+      plus longue avec assez de contexte pour cibler une seule occurrence, ou de régler
+      replace_all: true ; quand aucune des deux ne convient de façon fiable, le guide d'examen donne le
+      repli : lire le fichier entier avec Read puis le réécrire avec Write.
+    en: >-
+      When old_string matches more than once, the docs offer supplying a longer string with enough
+      context to target one occurrence, or setting replace_all: true; when neither reliably fits, the
+      exam guide's fallback is to read the whole file with Read and rewrite it with Write.
+    examWeight: high
+  - id: kp-permission-split
+    fr: >-
+      En mode Manual, Read, Grep et Glob ne demandent aucune autorisation pour un chemin du répertoire
+      de travail ; Write et Edit en demandent une ; Bash en demande une sauf pour un ensemble intégré de commandes
+      en lecture seule (ls, cat, grep, formes en lecture seule de git…).
+    en: >-
+      In Manual mode, Read, Grep, and Glob need no approval for a path inside the working directory;
+      Write and Edit need one; Bash needs one except for a built-in set of read-only commands (ls, cat, grep,
+      read-only forms of git, and others).
+    examWeight: high
+  - id: kp-incremental-exploration
+    fr: >-
+      Pour comprendre un code inconnu, le guide d'examen recommande de commencer par Grep pour trouver
+      les points d'entrée, puis d'utiliser Read pour suivre les imports et le flux d'exécution, plutôt
+      que de lire tous les fichiers d'avance.
+    en: >-
+      To build understanding of unfamiliar code, the exam guide recommends starting with Grep to find
+      entry points, then using Read to follow imports and the execution flow, rather than reading every
+      file upfront.
+    examWeight: high
+  - id: kp-trace-exports
+    fr: >-
+      Pour retrouver tous les usages d'une fonction relayée par des modules d'enveloppe (wrappers), le
+      guide recommande d'abord d'identifier tous les noms exportés, puis de chercher chacun de ces noms
+      avec Grep dans l'ensemble du code.
+    en: >-
+      To trace all usages of a function relayed through wrapper modules, the guide recommends first
+      identifying every exported name, then searching for each of those names with Grep across the
+      codebase.
+    examWeight: medium
+comparison:
+  title: { fr: "Read / Write contre Edit", en: "Read / Write vs Edit" }
+  columns:
+    - { fr: "Read / Write", en: "Read / Write" }
+    - { fr: "Edit", en: "Edit" }
+  rows:
+    - label: { fr: "Ce qui change", en: "What changes" }
+      cells:
+        - fr: "Le fichier entier : lecture complète ou remplacement complet"
+          en: "The whole file: a full read or a full overwrite"
+        - fr: "Une portion de texte ciblée à l'intérieur d'un fichier existant"
+          en: "A targeted span of text inside an existing file"
+    - label: { fr: "Comment la cible est trouvée", en: "How the target is found" }
+      cells:
+        - fr: "Aucune correspondance requise : tout le fichier est lu ou tout le contenu est fourni"
+          en: "No matching needed: the whole file is read, or the whole content is supplied"
+        - fr: "Correspondance exacte de old_string, qui doit être unique dans le fichier"
+          en: "Exact match of old_string, which must be unique in the file"
+    - label: { fr: "Autorisation", en: "Permission" }
+      cells:
+        - fr: "Read : aucune dans le répertoire de travail ; Write : requise (mode Manual)"
+          en: "Read: none inside the working directory; Write: required (Manual mode)"
+        - fr: "Requise (mode Manual)"
+          en: "Required (Manual mode)"
+    - label: { fr: "Quand Claude le choisit", en: "When Claude picks it" }
+      cells:
+        - fr: "Lire du contexte, créer un fichier, ou remplacer tout son contenu"
+          en: "Reading context, creating a file, or replacing its entire content"
+        - fr: "Un petit changement de texte précis ; si aucune ancre unique ne peut être construite, le guide d'examen prévoit Read puis Write"
+          en: "A small, specific text change; if no unique anchor can be built, the exam guide's fallback is Read then Write"
+decisionRules:
+  - fr: "Si le besoin est de trouver des fichiers par nom ou par extension → utiliser Glob (par exemple **/*.test.tsx)."
+    en: "If the need is to find files by name or extension → use Glob (for example **/*.test.tsx)."
+  - fr: "Si le besoin est de chercher un motif dans le contenu des fichiers (nom de fonction, message d'erreur, import) → utiliser Grep."
+    en: "If the need is to search file content for a pattern (a function name, an error message, an import) → use Grep."
+  - fr: "Si le besoin est le contenu complet d'un fichier déjà identifié → utiliser Read."
+    en: "If the need is the full contents of an already identified file → use Read."
+  - fr: "Si le besoin est de créer un nouveau fichier ou de remplacer tout le contenu d'un fichier → utiliser Write."
+    en: "If the need is to create a new file or replace a file's entire content → use Write."
+  - fr: "Si le besoin est un petit changement ciblé dans un fichier existant et que le texte d'ancrage est unique → utiliser Edit avec ce old_string."
+    en: "If the need is a small, targeted change in an existing file and the anchor text is unique → use Edit with that old_string."
+  - fr: "Si Edit signale que old_string correspond à plus d'un endroit → ajouter du contexte pour le rendre unique, ou régler replace_all: true quand chaque occurrence doit changer."
+    en: "If Edit reports that old_string matches more than one place → add context to make it unique, or set replace_all: true when every occurrence should change."
+  - fr: "Si ni une ancre plus longue ni replace_all ne cible de façon fiable le changement voulu → lire le fichier avec Read puis réécrire son contenu corrigé complet avec Write."
+    en: "If neither a longer anchor nor replace_all reliably targets the intended change → Read the file, then Write back its full corrected content."
+  - fr: "Si le besoin est de lancer un build, une suite de tests, ou une commande git → utiliser Bash."
+    en: "If the need is to run a build, a test suite, or a git command → use Bash."
+  - fr: "Si l'on explore un code inconnu → commencer par Grep pour trouver les points d'entrée, puis lire avec Read les fichiers repérés, plutôt que de tout lire d'avance."
+    en: "If you're exploring unfamiliar code → start with Grep to find entry points, then Read the files it turns up, rather than reading everything upfront."
+  - fr: "Si l'on doit retrouver tous les appelants d'une fonction relayée par des modules d'enveloppe → chercher d'abord ses noms exportés, puis chercher chacun de ces noms avec Grep dans tout le code."
+    en: "If you need every caller of a function relayed through wrapper modules → first find its exported names, then Grep for each of those names across the codebase."
+examTraps:
+  - fr: "Croire qu'Edit accepte des expressions régulières ou une correspondance approximative : c'est un remplacement de chaîne exact, où une seule différence d'espacement suffit à manquer la correspondance."
+    en: "Believing Edit accepts regex or fuzzy matching: it's an exact string replacement, where a single whitespace difference is enough to miss the match."
+  - fr: "Oublier que old_string doit correspondre exactement une fois : quand il apparaît plusieurs fois, Edit ne devine pas laquelle changer ; il faut une ancre plus longue et unique, ou replace_all: true."
+    en: "Forgetting that old_string must match exactly once: when it appears more than once, Edit doesn't guess which occurrence to change; it needs a longer, unique anchor, or replace_all: true."
+  - fr: "Supposer que Grep et Glob traitent .gitignore de la même façon : Grep ignore par défaut les fichiers ignorés par git, mais Glob ne le fait pas et les retourne aussi."
+    en: "Assuming Grep and Glob treat .gitignore the same way: Grep skips gitignored files by default, but Glob doesn't and returns them too."
+  - fr: "Écrire une règle de permission Write(chemin) pour contrôler les écritures de fichiers : Claude Code accepte la règle (avec un avertissement au démarrage) mais ne la consulte jamais pour cette vérification, qui se fait via une règle Edit(chemin)."
+    en: "Writing a Write(path) permission rule to control file writes: Claude Code accepts the rule (with a startup warning) but never consults it for that check, which instead uses an Edit(path) rule."
+  - fr: "Traiter Write comme la solution pour une petite correction : il remplace tout le fichier par le contenu fourni ; un changement partiel relève d'Edit, avec Read puis Write seulement en repli quand l'ancre unique d'Edit ne peut pas être trouvée."
+    en: "Treating Write as the fix for a small correction: it replaces the whole file with the content supplied; a partial change belongs to Edit, with Read then Write only as a fallback when Edit's unique anchor can't be found."
+  - fr: "Croire que Read, Grep et Glob ne demandent jamais d'autorisation : ils l'évitent seulement pour un chemin situé dans le répertoire de travail (ou un répertoire supplémentaire) ; un chemin en dehors en demande toujours une."
+    en: "Assuming Read, Grep, and Glob never need approval: they only skip it for a path inside the working directory (or an additional directory); a path outside it still needs one."
+  - fr: "Croire que Glob et Grep sont toujours présents dans Claude Code : sous macOS, Linux et WSL, ils sont absents par défaut et Claude cherche avec find et grep via Bash, sauf s'ils sont nommés dans --tools, --allowedTools ou les options équivalentes de l'Agent SDK. Dans une question d'examen qui les liste comme outils disponibles, appliquer simplement le critère : Grep pour le contenu, Glob pour les noms."
+    en: "Assuming Glob and Grep are always present in Claude Code: on macOS, Linux, and WSL they're absent by default and Claude searches with find and grep through Bash, unless they're named in --tools, --allowedTools, or the equivalent Agent SDK options. In an exam question that lists them as available tools, just apply the criterion: Grep for content, Glob for names."
+miniLab:
+  goal:
+    fr: "Écrire des règles de permission settings.json qui reflètent la façon dont Claude Code vérifie chaque outil intégré."
+    en: "Write settings.json permission rules that reflect how Claude Code checks each built-in tool."
+  language: json
+  code: |
+    {
+      "permissions": {
+        "allow": [
+          "Bash(npm run *)",
+          "Bash(git commit *)"
+        ],
+        "deny": [
+          "Read(./.env)",
+          "Edit(docs/**)",
+          "Bash(git push *)"
+        ]
+      }
+    }
+  notes:
+    fr: "Read(./.env) bloque la lecture de ce fichier par Read (et, au mieux, par Grep et Glob), ainsi que sa création ou sa modification par Edit ou Write au même chemin (Claude Code v2.1.208+ pour Edit, v2.1.228+ pour Write). Edit(docs/**) est la règle qui compte réellement pour bloquer l'écriture sous docs/ : une règle Write(docs/**) serait acceptée par Claude Code mais jamais consultée, car les vérifications de fichiers ne portent que sur les règles Read(chemin) et Edit(chemin)."
+    en: "Read(./.env) blocks that file from being read by Read (and, on a best-effort basis, by Grep and Glob), as well as from being created or edited by Edit or Write at the same path (Claude Code v2.1.208+ for Edit, v2.1.228+ for Write). Edit(docs/**) is the rule that actually matters for blocking writes under docs/: a Write(docs/**) rule would be accepted by Claude Code but never consulted, because file permission checks only look at Read(path) and Edit(path) rules."
+sources:
+  - https://code.claude.com/docs/en/tools-reference
+  - https://code.claude.com/docs/en/permissions
+  - https://code.claude.com/docs/en/how-claude-code-works
+  - https://code.claude.com/docs/en/agent-sdk/overview
+  - https://code.claude.com/docs/en/agent-sdk/permissions
+  - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+status: verified
+verifiedAt: "2026-09-27"
+previewFeature: false
+needsHumanReview: false

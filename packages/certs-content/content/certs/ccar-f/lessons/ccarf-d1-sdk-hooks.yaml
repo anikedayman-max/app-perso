@@ -1,0 +1,458 @@
+id: ccarf-d1-sdk-hooks
+certId: ccar-f
+kind: skill
+skillIds: [D1.1.5]
+estMinutes: 12
+level: core
+title:
+  fr: "Les hooks de l'Agent SDK : intercepter les appels d'outils et normaliser les résultats"
+  en: "Agent SDK hooks: intercepting tool calls and normalizing results"
+tldr:
+  fr:
+    - "Un hook est une fonction de rappel enregistrée sous options.hooks, indexée par nom d'événement (PreToolUse, PostToolUse, ...) et filtrée par un matcher (nom d'outil) ; c'est du code de l'application, exécuté à coup sûr, pas une instruction que Claude choisit de suivre."
+    - 'PreToolUse s''exécute avant que l''outil ne s''exécute : renvoyer hookSpecificOutput.permissionDecision: "deny" empêche l''appel (par exemple un remboursement au-delà d''un seuil) ; permissionDecisionReason explique le refus à Claude, qui peut alors choisir une autre voie comme escalate_to_human.'
+    - "PostToolUse s'exécute après que l'outil a déjà tourné : il ne peut pas annuler ses effets de bord, mais updatedToolOutput remplace ce que Claude voit, à condition que la valeur respecte le format de sortie de l'outil ; c'est le mécanisme documenté pour normaliser des formats hétérogènes (timestamp Unix, ISO 8601, codes numériques) venant d'outils MCP différents."
+    - 'additionalContext (sur PreToolUse comme sur PostToolUse) ajoute une note au contexte de Claude sans rien remplacer ; le decision: "block" de PostToolUse ne fait qu''annoter le résultat original à côté de lui, il ne le retire pas — seul updatedToolOutput le remplace réellement.'
+    - "Choisir un hook plutôt qu'une instruction de prompt dès qu'une règle métier doit être garantie : le hook est du code qui s'exécute à chaque événement correspondant, alors qu'une instruction dans CLAUDE.md ou le prompt système n'est suivie que de façon probabiliste."
+  en:
+    - "A hook is a callback function registered under options.hooks, keyed by event name (PreToolUse, PostToolUse, ...) and filtered by a matcher (tool name); it is application code that always runs, not an instruction Claude chooses whether to follow."
+    - 'PreToolUse runs before the tool executes: returning hookSpecificOutput.permissionDecision: "deny" prevents the call (for example a refund above a threshold); permissionDecisionReason explains the refusal to Claude, which can then pick another path such as escalate_to_human.'
+    - "PostToolUse runs after the tool has already executed: it cannot undo its side effects, but updatedToolOutput replaces what Claude sees, provided the value matches the tool's own output shape; this is the documented mechanism for normalizing heterogeneous formats (Unix timestamp, ISO 8601, numeric codes) coming from different MCP tools."
+    - 'additionalContext (on either PreToolUse or PostToolUse) adds a note to Claude''s context without replacing anything; PostToolUse''s decision: "block" only annotates the original result next to it, it does not remove it — only updatedToolOutput actually replaces it.'
+    - "Choose a hook over a prompt instruction whenever a business rule must be guaranteed: a hook is code that runs on every matching event, while an instruction in CLAUDE.md or the system prompt is only followed probabilistically."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: "Le cycle d'un appel d'outil vu par les hooks : PreToolUse peut bloquer avant l'exécution ; une fois l'outil exécuté, PostToolUse ne peut plus qu'ajouter du contexte ou remplacer ce que Claude voit, jamais annuler l'effet de bord déjà produit."
+    en: "The tool-call cycle as seen by hooks: PreToolUse can block before execution; once the tool has run, PostToolUse can only add context or replace what Claude sees, never undo the side effect already produced."
+  recall: true
+  nodes:
+    - id: toolRequest
+      label: { fr: "Claude demande un outil (tool_use)", en: "Claude requests a tool (tool_use)" }
+      shape: stadium
+      detail:
+        fr: "Claude produit un bloc tool_use ; l'application a préalablement enregistré des callbacks sous options.hooks, avec un matcher qui filtre par nom d'outil."
+        en: "Claude produces a tool_use block; the application has already registered callbacks under options.hooks, each with a matcher that filters by tool name."
+    - id: preToolUse
+      label: { fr: "Hook PreToolUse", en: "PreToolUse hook" }
+      shape: decision
+      detail:
+        fr: 'Reçoit tool_name, tool_input et tool_use_id avant toute exécution ; peut renvoyer permissionDecision ("allow"/"deny") et updatedInput pour réécrire les arguments.'
+        en: 'Receives tool_name, tool_input and tool_use_id before any execution; can return permissionDecision ("allow"/"deny") and updatedInput to rewrite the arguments.'
+    - id: deniedPath
+      label: { fr: "Refus (deny)", en: "Denied (deny)" }
+      shape: box
+      detail:
+        fr: 'permissionDecision: "deny" empêche l''appel ; permissionDecisionReason est montré à Claude, qui peut alors choisir une autre voie, par exemple escalate_to_human.'
+        en: 'permissionDecision: "deny" prevents the call; permissionDecisionReason is shown to Claude, which can then choose another path, for example escalate_to_human.'
+    - id: toolExecutes
+      label: { fr: "L'outil s'exécute", en: "The tool executes" }
+      shape: box
+      detail:
+        fr: "Le code de l'outil tourne réellement (appel MCP, écriture de fichier, etc.) : ses effets de bord (remboursement traité, fichier modifié) sont déjà produits."
+        en: "The tool's code actually runs (MCP call, file write, etc.): its side effects (a refund processed, a file changed) are already produced."
+    - id: postToolUse
+      label: { fr: "Hook PostToolUse", en: "PostToolUse hook" }
+      shape: decision
+      detail:
+        fr: "Reçoit en plus tool_response, le résultat renvoyé par l'outil ; peut renvoyer updatedToolOutput (remplace ce que Claude voit) ou additionalContext (ajoute une note sans remplacer)."
+        en: "Additionally receives tool_response, the result the tool returned; can return updatedToolOutput (replaces what Claude sees) or additionalContext (adds a note without replacing anything)."
+    - id: claudeSees
+      label: { fr: "Claude voit le résultat", en: "Claude sees the result" }
+      shape: round
+      detail:
+        fr: "Le tool_result — original, normalisé via updatedToolOutput, ou message de refus — rejoint l'historique pour le tour suivant de la boucle agentique."
+        en: "The tool_result — original, normalized via updatedToolOutput, or a denial message — joins the history for the agentic loop's next turn."
+  edges:
+    - { from: toolRequest, to: preToolUse }
+    - { from: preToolUse, to: deniedPath, label: { fr: "deny", en: "deny" } }
+    - { from: preToolUse, to: toolExecutes, label: { fr: "allow", en: "allow" } }
+    - { from: deniedPath, to: claudeSees }
+    - { from: toolExecutes, to: postToolUse }
+    - { from: postToolUse, to: claudeSees }
+  recap:
+    - title:
+        fr: Avant l’exécution
+        en: Before execution
+      nodeIds:
+        - toolRequest
+        - preToolUse
+        - deniedPath
+    - title:
+        fr: Exécuter
+        en: Execute
+      nodeIds:
+        - toolExecutes
+    - title:
+        fr: Après l’exécution
+        en: After execution
+      nodeIds:
+        - postToolUse
+        - claudeSees
+concepts:
+  - fr: >-
+      Un hook est une fonction de rappel que l'on enregistre dans le champ hooks des options de
+      l'Agent SDK (ClaudeAgentOptions en Python, l'objet options en TypeScript), sous une clé qui
+      est le nom de l'événement (PreToolUse, PostToolUse, ...). Chaque entrée associe un matcher
+      optionnel — un motif testé contre le nom de l'outil, comme "Bash" ou
+      "mcp__support__.*" — à un ou plusieurs callbacks (HookMatcher en Python, HookCallbackMatcher en
+      TypeScript). Un
+      matcher omis fait tourner le callback pour tous les appels de cet événement. Le callback
+      s'exécute en code applicatif, indépendamment de ce que Claude "veut" faire : c'est ce qui rend
+      son exécution garantie plutôt que soumise au jugement du modèle.
+    en: >-
+      A hook is a callback function registered in the hooks field of the Agent SDK's options
+      (ClaudeAgentOptions in Python, the options object in TypeScript), under a key that is the
+      event name (PreToolUse, PostToolUse, ...). Each entry pairs an optional matcher — a pattern
+      tested against the tool name, such as "Bash" or "mcp__support__.*" — with one or
+      more callbacks (HookMatcher in Python, HookCallbackMatcher in TypeScript). An omitted matcher runs the
+      callback for every call of that event. The callback executes as application code,
+      independently of what Claude "wants" to do: this is what makes its execution guaranteed
+      rather than subject to the model's judgment.
+  - fr: >-
+      PreToolUse se déclenche après que Claude a produit les arguments d'un outil mais avant que cet
+      outil ne s'exécute. Le callback reçoit tool_name, tool_input et tool_use_id, et peut renvoyer,
+      sous hookSpecificOutput, un permissionDecision ("allow" ou "deny") accompagné d'un
+      permissionDecisionReason, ainsi qu'un updatedInput qui réécrit les arguments avant l'exécution.
+      Comme rien ne s'est encore produit, c'est à ce moment qu'un hook peut encore empêcher un effet
+      de bord (un remboursement traité, un fichier écrit) d'avoir lieu.
+    en: >-
+      PreToolUse fires after Claude has produced a tool's arguments but before that tool executes.
+      The callback receives tool_name, tool_input and tool_use_id, and can return, under
+      hookSpecificOutput, a permissionDecision ("allow" or "deny") together with a
+      permissionDecisionReason, as well as an updatedInput that rewrites the arguments before
+      execution. Because nothing has happened yet, this is where a hook can still prevent a side
+      effect (a refund processed, a file written) from happening at all.
+  - fr: >-
+      PostToolUse se déclenche seulement après que l'outil a déjà tourné : son entrée porte en plus
+      tool_response, le résultat que l'outil a renvoyé. Le callback ne peut donc plus empêcher
+      l'effet de bord, mais il peut renvoyer additionalContext (une note ajoutée au contexte de
+      Claude, sans rien remplacer) ou updatedToolOutput (qui remplace la valeur que Claude voit, à
+      condition qu'elle respecte le format de sortie propre à l'outil ; pour un outil intégré, une
+      valeur au mauvais format est ignorée et le résultat original est conservé, alors que le
+      résultat d'un outil MCP est transmis sans validation de format). C'est via
+      updatedToolOutput que l'on normalise des formats hétérogènes — timestamp Unix converti en ISO
+      8601, code de statut numérique traduit en texte — renvoyés par des outils MCP différents,
+      avant que Claude ne raisonne sur ces données. Le champ updatedMCPToolOutput, plus ancien, ne
+      couvre que les outils MCP et est marqué obsolète au profit d'updatedToolOutput.
+    en: >-
+      PostToolUse fires only after the tool has already run: its input additionally carries
+      tool_response, the result the tool returned. The callback can therefore no longer prevent the
+      side effect, but it can return additionalContext (a note added to Claude's context, without
+      replacing anything) or updatedToolOutput (which replaces the value Claude sees, provided it
+      matches the tool's own output shape; for a built-in tool, a wrongly shaped value is ignored
+      and the original result is kept, whereas MCP tool output is passed through without schema
+      validation). updatedToolOutput is how heterogeneous formats — a Unix
+      timestamp converted to ISO 8601, a numeric status code translated to text — returned by
+      different MCP tools get normalized before Claude reasons over that data. The older
+      updatedMCPToolOutput field covers MCP tools only and is deprecated in favor of
+      updatedToolOutput.
+  - fr: >-
+      Cette différence de timing explique la distinction entre garantie déterministe et conformité
+      probabiliste. Un hook est du code de l'application : il tourne à chaque événement qui
+      correspond à son matcher, sans exception. Une règle métier écrite seulement dans CLAUDE.md ou
+      dans le prompt système ("ne jamais rembourser plus de 500 $ sans validation") reste une
+      instruction que Claude peut, dans un cas ambigu ou sous une formulation inhabituelle de la
+      requête, ne pas appliquer correctement. Quand une règle doit être garantie à 100 %, elle se
+      code dans un hook PreToolUse ; les instructions de prompt restent utiles pour guider le
+      jugement de Claude sur des décisions qui tolèrent une marge d'erreur.
+    en: >-
+      This difference in timing is what explains the distinction between deterministic guarantee
+      and probabilistic compliance. A hook is application code: it runs on every event matching its
+      matcher, without exception. A business rule written only in CLAUDE.md or the system prompt
+      ("never refund more than $500 without approval") remains an instruction that Claude might, in
+      an ambiguous case or under an unusual phrasing of the request, fail to apply correctly. When a
+      rule must be guaranteed 100% of the time, it belongs in a PreToolUse hook; prompt instructions
+      remain useful for guiding Claude's judgment on decisions that can tolerate some margin of
+      error.
+keyPoints:
+  - id: kp-hook-definition
+    fr: >-
+      Un hook est une fonction de rappel enregistrée sous options.hooks, indexée par nom d'événement
+      (PreToolUse, PostToolUse, ...), chaque entrée associant un matcher optionnel (motif sur le nom
+      de l'outil) à un ou plusieurs callbacks (HookMatcher en Python, HookCallbackMatcher en
+      TypeScript).
+    en: >-
+      A hook is a callback function registered under options.hooks, keyed by event name
+      (PreToolUse, PostToolUse, ...), each entry pairing an optional matcher (a pattern on the tool
+      name) with one or more callbacks (HookMatcher in Python, HookCallbackMatcher in TypeScript).
+    examWeight: high
+  - id: kp-pretooluse-timing
+    fr: >-
+      PreToolUse se déclenche avant que l'outil ne s'exécute et reçoit tool_name, tool_input et
+      tool_use_id ; renvoyer hookSpecificOutput.permissionDecision: "deny" (avec
+      permissionDecisionReason) bloque l'appel avant tout effet de bord.
+    en: >-
+      PreToolUse fires before the tool executes and receives tool_name, tool_input and
+      tool_use_id; returning hookSpecificOutput.permissionDecision: "deny" (with
+      permissionDecisionReason) blocks the call before any side effect.
+    examWeight: high
+  - id: kp-pretooluse-updatedinput
+    fr: >-
+      PreToolUse peut aussi renvoyer updatedInput pour réécrire les arguments de l'outil avant son
+      exécution, généralement accompagné de permissionDecision: "allow" pour approuver
+      automatiquement les arguments modifiés.
+    en: >-
+      PreToolUse can also return updatedInput to rewrite the tool's arguments before it runs,
+      typically paired with permissionDecision: "allow" to auto-approve the modified arguments.
+    examWeight: medium
+  - id: kp-posttooluse-timing
+    fr: >-
+      PostToolUse ne se déclenche qu'après l'exécution effective de l'outil ; son entrée porte en
+      plus tool_response, le résultat renvoyé par l'outil.
+    en: >-
+      PostToolUse fires only after the tool has already executed; its input additionally carries
+      tool_response, the result the tool returned.
+    examWeight: high
+  - id: kp-posttooluse-updatedtooloutput
+    fr: >-
+      Pour remplacer ce que Claude voit, un hook PostToolUse renvoie updatedToolOutput sous
+      hookSpecificOutput ; la valeur doit respecter le format de sortie propre à l'outil, sinon
+      (pour un outil intégré) elle est ignorée et le résultat original est conservé. Le champ plus
+      ancien updatedMCPToolOutput ne couvre que les outils MCP et est déprécié au profit
+      d'updatedToolOutput.
+    en: >-
+      To replace what Claude sees, a PostToolUse hook returns updatedToolOutput under
+      hookSpecificOutput; the value must match the tool's own output shape, otherwise (for a
+      built-in tool) it is ignored and the original result is kept. The older updatedMCPToolOutput
+      field covers MCP tools only and is deprecated in favor of updatedToolOutput.
+    examWeight: high
+  - id: kp-posttooluse-no-undo
+    fr: >-
+      updatedToolOutput ne change que ce que le modèle voit : l'outil a déjà tourné au moment où
+      PostToolUse se déclenche, donc un fichier écrit, une commande exécutée ou un remboursement
+      traité ne peuvent pas être annulés par ce hook ; le blocage doit se faire dans PreToolUse.
+    en: >-
+      updatedToolOutput only changes what the model sees: the tool has already run by the time
+      PostToolUse fires, so a file written, a command executed, or a refund processed cannot be
+      undone by this hook; blocking must happen in PreToolUse.
+    examWeight: high
+  - id: kp-posttooluse-block-vs-replace
+    fr: >-
+      Un decision: "block" renvoyé par PostToolUse ne fait qu'ajouter reason à côté du tool_result
+      original — Claude voit toujours le résultat non modifié ; seul updatedToolOutput le remplace
+      réellement.
+    en: >-
+      A decision: "block" returned by PostToolUse only adds its reason next to the original
+      tool_result — Claude still sees the unmodified result; only updatedToolOutput actually
+      replaces it.
+    examWeight: medium
+  - id: kp-deterministic-vs-prompt
+    fr: >-
+      Un hook offre une garantie déterministe : c'est le code de l'application qui s'exécute à
+      chaque événement correspondant, sans dépendre du jugement du modèle ; une instruction dans
+      CLAUDE.md ou le prompt système n'est suivie que de façon probabiliste. Une règle qui ne doit
+      jamais être violée (par exemple un remboursement au-delà de 500 $ sans validation) se code
+      dans un hook PreToolUse, pas seulement dans des instructions.
+    en: >-
+      A hook offers a deterministic guarantee: it is the application's own code that runs on every
+      matching event, independent of the model's judgment; an instruction in CLAUDE.md or the
+      system prompt is only followed probabilistically. A rule that must never be violated (for
+      example a refund above $500 without approval) belongs in a PreToolUse hook, not only in
+      instructions.
+    examWeight: high
+  - id: kp-matchers
+    fr: >-
+      Pour les événements d'outil (PreToolUse, PostToolUse), le matcher filtre les appels par nom
+      d'outil (d'autres événements filtrent sur un autre champ) : un nom exact, une
+      liste séparée par des barres ("Write|Edit"), un motif MCP ("mcp__serveur__outil" ou
+      "mcp__serveur__.*"), ou une expression régulière ; un matcher omis déclenche le callback pour
+      tout appel de cet événement.
+    en: >-
+      For tool events (PreToolUse, PostToolUse), the matcher filters calls by tool name (other
+      events match a different field): an exact name, a pipe-separated
+      list ("Write|Edit"), an MCP pattern ("mcp__server__tool" or "mcp__server__.*"), or a regular
+      expression; an omitted matcher runs the callback for every call of that event.
+    examWeight: medium
+  - id: kp-python-typescript-signature
+    fr: >-
+      En Python, un callback est une fonction async (input_data, tool_use_id, context) qui renvoie
+      un dict ; en TypeScript, c'est un HookCallback (input, toolUseID, { signal }) qui renvoie un
+      objet. Les deux langages partagent le même format de sortie JSON
+      (hookSpecificOutput.permissionDecision, updatedInput, updatedToolOutput, additionalContext),
+      celui des hooks de commande de Claude Code.
+    en: >-
+      In Python, a callback is an async function (input_data, tool_use_id, context) returning a
+      dict; in TypeScript, it is a HookCallback (input, toolUseID, { signal }) returning an object.
+      Both languages share the same JSON output shape (hookSpecificOutput.permissionDecision,
+      updatedInput, updatedToolOutput, additionalContext), the one Claude Code command hooks use.
+    examWeight: low
+comparison:
+  title: { fr: "PreToolUse contre PostToolUse", en: "PreToolUse vs PostToolUse" }
+  columns:
+    - { fr: "PreToolUse", en: "PreToolUse" }
+    - { fr: "PostToolUse", en: "PostToolUse" }
+  rows:
+    - label: { fr: "Moment du déclenchement", en: "When it fires" }
+      cells:
+        - fr: "Avant l'exécution de l'outil"
+          en: "Before the tool executes"
+        - fr: "Après que l'outil a déjà tourné"
+          en: "After the tool has already executed"
+    - label: { fr: "Peut bloquer l'appel", en: "Can block the call" }
+      cells:
+        - fr: 'Oui — permissionDecision: "deny" empêche l''exécution'
+          en: 'Yes — permissionDecision: "deny" prevents execution'
+        - fr: 'Non — l''outil a déjà tourné ; decision: "block" ne fait qu''annoter le résultat existant'
+          en: 'No — the tool already ran; decision: "block" only annotates the existing result'
+    - label: { fr: "Peut changer ce que Claude voit", en: "Can change what Claude sees" }
+      cells:
+        - fr: "Oui — updatedInput réécrit les arguments envoyés à l'outil"
+          en: "Yes — updatedInput rewrites the arguments sent to the tool"
+        - fr: "Oui — updatedToolOutput remplace le résultat, au format de sortie de l'outil"
+          en: "Yes — updatedToolOutput replaces the result, matching the tool's output shape"
+    - label: { fr: "Peut annuler un effet de bord", en: "Can undo a side effect" }
+      cells:
+        - fr: "Sans objet, rien n'a encore été exécuté"
+          en: "N/A, nothing has executed yet"
+        - fr: "Non — un fichier écrit ou un remboursement traité avant le hook reste en vigueur"
+          en: "No — a file written or a refund processed before the hook still stands"
+decisionRules:
+  - fr: 'Si une règle métier ne doit jamais être violée (par exemple un remboursement au-delà de 500 $ sans validation) → l''appliquer dans un hook PreToolUse avec permissionDecision: "deny", pas seulement dans le prompt système ou CLAUDE.md.'
+    en: 'If a business rule must never be violated (for example a refund above $500 without approval) → enforce it in a PreToolUse hook with permissionDecision: "deny", not only in the system prompt or CLAUDE.md.'
+  - fr: "Si des outils MCP différents renvoient des horodatages ou des codes de statut dans des formats incompatibles (timestamp Unix, ISO 8601, codes numériques) → les normaliser dans un hook PostToolUse via updatedToolOutput avant que Claude ne raisonne sur le résultat."
+    en: "If different MCP tools return timestamps or status codes in incompatible formats (Unix timestamp, ISO 8601, numeric codes) → normalize them in a PostToolUse hook via updatedToolOutput before Claude reasons over the result."
+  - fr: "Si l'on doit empêcher un outil de s'exécuter → intercepter dans PreToolUse ; PostToolUse se déclenche trop tard pour empêcher l'effet de bord de l'appel."
+    en: "If you need to stop a tool from running at all → intercept at PreToolUse; PostToolUse fires too late to prevent the call's side effect."
+  - fr: "Si l'on veut seulement ajouter une note pour Claude sans toucher au résultat réel de l'outil → renvoyer additionalContext plutôt qu'updatedToolOutput, sur PreToolUse comme sur PostToolUse."
+    en: "If you only need to add a note for Claude without touching the tool's actual result → return additionalContext instead of updatedToolOutput, on either PreToolUse or PostToolUse."
+  - fr: "Si l'on veut rediriger une action refusée vers une solution de repli (par exemple escalate_to_human) → refuser dans PreToolUse avec un permissionDecisionReason qui explique pourquoi, pour que le choix d'outil suivant de Claude s'adapte à cette raison."
+    en: "If you want to redirect a denied action to a fallback (for example escalate_to_human) → deny in PreToolUse with a permissionDecisionReason that explains why, so Claude's next tool choice adapts to that reason."
+  - fr: "Si plusieurs hooks sont enregistrés sur le même événement → s'attendre à ce qu'un refus (deny) de l'un d'eux prenne le pas sur toute autre décision renvoyée par un autre hook."
+    en: "If several hooks are registered on the same event → expect a deny returned by any one of them to take priority over any other decision returned by another hook."
+examTraps:
+  - fr: "Croire qu'un hook PostToolUse peut empêcher un remboursement ou une écriture d'avoir lieu : l'outil a déjà tourné au moment où PostToolUse se déclenche ; seul PreToolUse peut empêcher l'effet de bord."
+    en: "Assuming a PostToolUse hook can stop a refund or a write from happening: the tool has already executed by the time PostToolUse fires; only PreToolUse can prevent the side effect."
+  - fr: 'Penser que le decision: "block" de PostToolUse retire le résultat original vu par Claude : il ne fait qu''ajouter reason à côté du résultat inchangé ; le remplacer exige updatedToolOutput.'
+    en: 'Believing that PostToolUse''s decision: "block" removes the original result Claude sees: it only adds reason next to the unchanged result; replacing it requires updatedToolOutput.'
+  - fr: "Oublier qu'updatedToolOutput doit respecter le format de sortie propre à l'outil : pour un outil intégré, une valeur au mauvais format est ignorée et le résultat original est renvoyé à Claude."
+    en: "Forgetting that updatedToolOutput must match the tool's own output shape: for a built-in tool, a wrongly shaped value is ignored and the original result is returned to Claude."
+  - fr: "S'appuyer uniquement sur une instruction de prompt système ou de CLAUDE.md (« ne jamais rembourser plus de 500 $ ») pour garantir la conformité : une instruction de prompt n'est suivie que de façon probabiliste ; un hook applique la règle en code, à chaque appel correspondant."
+    en: 'Relying only on a system-prompt or CLAUDE.md instruction ("never refund more than $500") to guarantee compliance: a prompt instruction is followed only probabilistically; a hook enforces the rule in code, on every matching call.'
+  - fr: "Confondre updatedInput (sur PreToolUse, change ce que l'outil reçoit) et updatedToolOutput (sur PostToolUse, change ce que Claude voit après l'exécution) : ils agissent sur les deux faces opposées de l'appel d'outil."
+    en: "Confusing updatedInput (on PreToolUse, changes what the tool receives) with updatedToolOutput (on PostToolUse, changes what Claude sees after execution): they act on opposite sides of the tool call."
+miniLab:
+  goal:
+    fr: "Sur trois outils MCP en processus (serveur support), écrire deux hooks Agent SDK : un PreToolUse qui refuse un remboursement au-delà d'un seuil et redirige vers l'escalade, et un PostToolUse qui normalise un timestamp Unix en ISO 8601 avant que Claude ne voie le résultat."
+    en: "On three in-process MCP tools (support server), write two Agent SDK hooks: a PreToolUse hook that denies a refund above a threshold and redirects to escalation, and a PostToolUse hook that normalizes a Unix timestamp to ISO 8601 before Claude sees the result."
+  language: python
+  code: |
+    import json
+    from datetime import datetime, timezone
+    from typing import Any
+
+    from claude_agent_sdk import ClaudeAgentOptions, HookMatcher, create_sdk_mcp_server, tool
+
+    REFUND_LIMIT_USD = 500
+
+
+    # Illustrative in-process tools. Claude sees them as mcp__support__<tool name>.
+    @tool("process_refund", "Refund an order", {"order_id": str, "amount_usd": float})
+    async def process_refund(args: dict[str, Any]) -> dict[str, Any]:
+        text = f"Refunded ${args['amount_usd']} on order {args['order_id']}"
+        return {"content": [{"type": "text", "text": text}]}
+
+
+    @tool("escalate_to_human", "Hand a refund request to a human agent", {"order_id": str, "reason": str})
+    async def escalate_to_human(args: dict[str, Any]) -> dict[str, Any]:
+        return {"content": [{"type": "text", "text": f"Escalated order {args['order_id']}"}]}
+
+
+    @tool("lookup_order", "Look up an order", {"order_id": str})
+    async def lookup_order(args: dict[str, Any]) -> dict[str, Any]:
+        order = {"order_id": args["order_id"], "status": "shipped", "created_at": 1767225600}
+        return {"content": [{"type": "text", "text": json.dumps(order)}]}  # Unix timestamp
+
+
+    support_server = create_sdk_mcp_server(
+        name="support", version="1.0.0", tools=[process_refund, escalate_to_human, lookup_order]
+    )
+
+
+    # PreToolUse: block a policy-violating call before it executes.
+    async def block_large_refunds(input_data, tool_use_id, context):
+        if input_data["hook_event_name"] != "PreToolUse":
+            return {}
+
+        amount = input_data["tool_input"].get("amount_usd", 0)
+        if amount > REFUND_LIMIT_USD:
+            return {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": (
+                        f"Refunds above ${REFUND_LIMIT_USD} require human approval; "
+                        "call escalate_to_human instead."
+                    ),
+                }
+            }
+        return {}  # Allow the call unchanged.
+
+
+    def to_iso(value: Any) -> Any:
+        # The docs don't fix the shape of an MCP tool's tool_response, so walk it
+        # and keep its shape: dicts, lists, and JSON carried in text blocks.
+        if isinstance(value, list):
+            return [to_iso(item) for item in value]
+        if not isinstance(value, dict):
+            return value
+        out = {key: to_iso(item) for key, item in value.items()}
+        created_at = out.get("created_at")
+        if isinstance(created_at, (int, float)) and not isinstance(created_at, bool):
+            out["created_at"] = datetime.fromtimestamp(created_at, tz=timezone.utc).isoformat()
+        if out.get("type") == "text" and isinstance(out.get("text"), str):
+            try:
+                parsed = json.loads(out["text"])
+            except ValueError:
+                return out  # Plain text, not JSON: leave it as is.
+            converted = to_iso(parsed)
+            if converted != parsed:
+                out["text"] = json.dumps(converted)
+        return out
+
+
+    # PostToolUse: normalize the result before Claude reads it.
+    async def normalize_order_timestamp(input_data, tool_use_id, context):
+        if input_data["hook_event_name"] != "PostToolUse":
+            return {}
+
+        original = input_data["tool_response"]
+        normalized = to_iso(original)
+        if normalized == original:
+            return {}  # Nothing to convert.
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "updatedToolOutput": normalized,
+            }
+        }
+
+
+    options = ClaudeAgentOptions(
+        mcp_servers={"support": support_server},
+        allowed_tools=["mcp__support__*"],
+        hooks={
+            "PreToolUse": [
+                HookMatcher(matcher="mcp__support__process_refund", hooks=[block_large_refunds])
+            ],
+            "PostToolUse": [
+                HookMatcher(matcher="mcp__support__lookup_order", hooks=[normalize_order_timestamp])
+            ],
+        },
+    )
+  notes:
+    fr: 'Les matchers utilisent le nom complet que Claude voit, mcp__support__process_refund : la clé "support" de mcp_servers devient le segment serveur, et un matcher "process_refund" ne se déclencherait jamais. Même avec allowed_tools, le deny du hook bloque l''appel, car un deny l''emporte sur toute autre décision. La documentation ne précise pas la forme de tool_response pour un outil MCP : to_iso parcourt donc la valeur reçue et renvoie la même forme, ce qui compte car le résultat d''un outil MCP est transmis sans validation de format (une valeur mal formée pour un outil intégré comme Bash serait ignorée). Omis : la boucle query() qui envoie le prompt.'
+    en: 'The matchers use the full name Claude sees, mcp__support__process_refund: the "support" key in mcp_servers becomes the server segment, and a "process_refund" matcher would never fire. Even with allowed_tools, the hook''s deny blocks the call, since a deny takes priority over any other decision. The docs don''t state the shape of tool_response for an MCP tool, so to_iso walks the value it receives and returns the same shape; this matters because MCP tool output is passed through without schema validation (a wrongly shaped value for a built-in tool like Bash would be ignored). Omitted: the query() loop that sends the prompt.'
+sources:
+  - https://code.claude.com/docs/en/agent-sdk/hooks
+  - https://code.claude.com/docs/en/hooks
+  - https://code.claude.com/docs/en/hooks-guide
+  - https://code.claude.com/docs/en/agent-sdk/python
+  - https://code.claude.com/docs/en/agent-sdk/custom-tools
+prerequisites: [ccarf-d1-agentic-loop]
+status: verified
+verifiedAt: "2026-09-27"
+previewFeature: false
+# review: the docs do not state the shape of tool_response in PostToolUse for an SDK MCP tool (content-block list, full result dict, or parsed object); the miniLab's to_iso walks any of these, but confirm on a live run which shape arrives.
+needsHumanReview: true

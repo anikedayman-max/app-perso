@@ -1,0 +1,127 @@
+lessonId: ccarf-d1-subagent-context
+cards:
+  - id: def-agent-tool
+    kind: definition
+    front:
+      en: Which tool does Claude use to spawn a subagent, and what does the exam guide call it?
+      fr: Quel outil Claude utilise-t-il pour lancer un sous-agent, et comment le guide d'examen l'appelle-t-il ?
+    back:
+      en: 'The Agent tool; the guide calls it Task. Claude Code v2.1.63 renamed Task to Agent: tool_use blocks now name it "Agent", while the system:init tools list still shows "Task".'
+      fr: 'L''outil Agent ; le guide l''appelle Task. Claude Code v2.1.63 a renommé Task en Agent : les blocs tool_use le nomment désormais "Agent", tandis que la liste d''outils du system:init affiche encore "Task".'
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+      - https://code.claude.com/docs/en/sub-agents
+  - id: fact-task-alias
+    kind: fact
+    front:
+      en: Does Task(...) still work after the Task-to-Agent rename?
+      fr: Task(...) fonctionne-t-il encore après le renommage de Task en Agent ?
+    back:
+      en: "Yes. Existing Task(...) references in settings and agent definitions still work as aliases for Agent."
+      fr: "Oui. Les références Task(...) existantes dans les paramètres et les définitions d'agents fonctionnent toujours comme alias d'Agent."
+    sources:
+      - https://code.claude.com/docs/en/sub-agents
+  - id: fact-allowedtools
+    kind: fact
+    front:
+      en: In the Agent SDK, what does listing "Agent" in allowedTools do?
+      fr: Dans l'Agent SDK, que fait l'ajout de "Agent" dans allowedTools ?
+    back:
+      en: "It pre-approves Agent calls. allowedTools does not restrict which tools exist (use disallowedTools to remove one), and Agent does not prompt by default; the docs' coordinator examples and the exam guide still list it."
+      fr: "Il pré-approuve les appels à Agent. allowedTools ne restreint pas les outils disponibles (disallowedTools sert à en retirer un), et Agent ne demande pas d'autorisation par défaut ; les exemples de coordinateur de la documentation et le guide d'examen le listent quand même."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/permissions
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+  - id: def-agentdefinition
+    kind: definition
+    front:
+      en: What are the two required fields of an AgentDefinition?
+      fr: Quels sont les deux champs obligatoires d'un AgentDefinition ?
+    back:
+      en: "description (when Claude should use this subagent) and prompt (its system prompt). tools, disallowedTools, model, skills, memory, mcpServers, maxTurns, background, effort, and permissionMode are optional."
+      fr: "description (quand Claude doit utiliser ce sous-agent) et prompt (son system prompt). tools, disallowedTools, model, skills, memory, mcpServers, maxTurns, background, effort et permissionMode sont optionnels."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+  - id: fact-context-not-inherited
+    kind: fact
+    front:
+      en: What does a non-fork subagent's context contain when it starts?
+      fr: Que contient le contexte d'un sous-agent non forké à son démarrage ?
+    back:
+      en: "Its own system prompt, the Agent call's prompt string, tool definitions, and the project CLAUDE.md (unless omitClaudeMd is set). Not the parent's history, tool results, or system prompt."
+      fr: "Son propre system prompt, la chaîne prompt de l'appel Agent, les définitions d'outils et le CLAUDE.md du projet (sauf omitClaudeMd). Ni l'historique du parent, ni ses résultats d'outils, ni son system prompt."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+  - id: fact-parallel-agent-calls
+    kind: fact
+    front:
+      en: How does a coordinator launch subagents in parallel?
+      fr: Comment un coordinateur lance-t-il des sous-agents en parallèle ?
+    back:
+      en: "By emitting several Agent tool calls in a single response rather than one per turn; the coordinator then synthesizes their results."
+      fr: "En émettant plusieurs appels à l'outil Agent dans une seule réponse plutôt qu'un par tour ; le coordinateur synthétise ensuite leurs résultats."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/agent-loop
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+  - id: fact-delegated-task
+    kind: fact
+    front:
+      en: Per Anthropic's multi-agent research write-up, what should each delegated subagent task include?
+      fr: Selon l'article d'Anthropic sur son système de recherche multi-agents, que doit contenir chaque tâche déléguée à un sous-agent ?
+    back:
+      en: "An objective, an output format, guidance on the tools and sources to use, and clear task boundaries; the prompts favor good heuristics over rigid rules."
+      fr: "Un objectif, un format de sortie, des indications sur les outils et sources à utiliser et des limites claires ; les prompts privilégient de bonnes heuristiques plutôt que des règles rigides."
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+  - id: fact-fork-session
+    kind: fact
+    front:
+      en: What does resuming with fork_session / forkSession do?
+      fr: Que fait une reprise avec fork_session / forkSession ?
+    back:
+      en: "It creates a new session that starts with a copy of the original's history and diverges under its own session ID; the original session and its history stay unchanged. It branches the conversation, not the filesystem."
+      fr: "Elle crée une nouvelle session qui part d'une copie de l'historique de l'originale et diverge sous son propre session ID ; la session d'origine et son historique restent inchangés. Elle branche la conversation, pas le système de fichiers."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/sessions
+  - id: trap-task-vs-agent
+    kind: trap
+    front:
+      en: 'The exam guide says a coordinator needs "the Task tool"; the current docs say "the Agent tool". Which is right?'
+      fr: 'Le guide d''examen dit qu''un coordinateur a besoin de "l''outil Task" ; la documentation actuelle parle de "l''outil Agent". Lequel est correct ?'
+    back:
+      en: "Both: they name the same tool. Claude Code v2.1.63 renamed Task to Agent, and Task(...) still works as an alias in settings and agent definitions."
+      fr: "Les deux : ils désignent le même outil. Claude Code v2.1.63 a renommé Task en Agent, et Task(...) fonctionne toujours comme alias dans les paramètres et les définitions d'agents."
+    sources:
+      - https://code.claude.com/docs/en/sub-agents
+  - id: trap-shared-memory
+    kind: trap
+    front:
+      en: Two subagents run one after the other for the same coordinator. Does the second see what the first found?
+      fr: Deux sous-agents s'exécutent l'un après l'autre pour le même coordinateur. Le second voit-il ce que le premier a trouvé ?
+    back:
+      en: "Not automatically. Each invocation is a new instance with a fresh context; the coordinator must copy the first subagent's findings into the second Agent call's prompt."
+      fr: "Pas automatiquement. Chaque invocation est une nouvelle instance au contexte neuf ; le coordinateur doit recopier les constats du premier sous-agent dans le prompt du second appel Agent."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+      - https://code.claude.com/docs/en/sub-agents
+  - id: trap-fork-vs-resume
+    kind: trap
+    front:
+      en: Is forking a session the same as resuming it?
+      fr: Forker une session revient-il à la reprendre (resume) ?
+    back:
+      en: "No. Resume adds to the same session and its single history. Fork creates a separate session from a copy of the history, which then diverges while the original stays untouched."
+      fr: "Non. Resume ajoute à la même session et à son unique historique. Fork crée une session distincte à partir d'une copie de l'historique, qui diverge ensuite sans toucher à l'originale."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/sessions
+  - id: comparison-fork-subagent-vs-fork-session
+    kind: comparison
+    front:
+      en: "Fork subagent vs forked session (fork_session): what is the difference?"
+      fr: "Sous-agent fork ou session forkée (fork_session) : quelle différence ?"
+    back:
+      en: "A fork subagent is an Agent call (when fork mode is on) that inherits the current conversation and returns only its final message. A forked session is a query() option that copies a session's history into a new, independent session with its own session ID."
+      fr: "Un sous-agent fork est un appel Agent (si le fork mode est actif) qui hérite de la conversation courante et ne renvoie que son dernier message. Une session forkée est une option de query() qui copie l'historique d'une session dans une nouvelle session indépendante, avec son propre session ID."
+    sources:
+      - https://code.claude.com/docs/en/sub-agents
+      - https://code.claude.com/docs/en/agent-sdk/sessions

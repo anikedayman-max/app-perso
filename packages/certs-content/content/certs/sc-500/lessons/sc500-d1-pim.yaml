@@ -1,0 +1,441 @@
+id: sc500-d1-pim
+certId: sc-500
+kind: skill
+skillIds: [D1.1.1]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-entra-foundations]
+title:
+  fr: "Privileged Identity Management (PIM) : rôles éligibles et activation just-in-time"
+  en: "Privileged Identity Management (PIM): eligible roles and just-in-time activation"
+tldr:
+  fr:
+    - "PIM remplace les droits d'administration permanents par des attributions éligibles, activées just-in-time pour une durée plafonnée par rôle entre 1 et 24 heures."
+    - "Les paramètres du rôle (PIM policies) se règlent par rôle : durée maximale, MFA ou authentication context, justification, ticket, approbation."
+    - "PIM couvre les rôles Microsoft Entra, les rôles de ressources Azure et PIM for Groups (appartenance ou propriété de groupe just-in-time)."
+    - "Alertes, notifications par e-mail, historique d'audit (30 jours) et access reviews gardent l'accès privilégié sous contrôle."
+    - "Licence : Microsoft Entra ID P2 ou Microsoft Entra ID Governance pour les utilisateurs éligibles ou à durée limitée, les approbateurs et les réviseurs."
+  en:
+    - "PIM replaces standing admin rights with eligible assignments that users activate just-in-time, for a duration capped per role between 1 and 24 hours."
+    - "Role settings (PIM policies) are set per role: maximum duration, MFA or authentication context, justification, ticket, approval."
+    - "PIM covers Microsoft Entra roles, Azure resource roles and PIM for Groups (just-in-time group membership or ownership)."
+    - "Alerts, email notifications, audit history (30 days) and access reviews keep privileged access under watch."
+    - "License: Microsoft Entra ID P2 or Microsoft Entra ID Governance for eligible or time-bound users, approvers and reviewers."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: "Le cycle just-in-time : l'utilisateur éligible demande l'activation, attend éventuellement une approbation, utilise le rôle pour une durée limitée, puis redevient simplement éligible."
+    en: "The just-in-time cycle: the eligible user requests activation, may wait for approval, uses the role for a bounded time, then goes back to merely eligible."
+  recall: true
+  nodes:
+    - id: eligible
+      label: { fr: "Attribution éligible", en: "Eligible assignment" }
+      shape: stadium
+      detail:
+        fr: "Un administrateur rend l'utilisateur éligible, de façon permanente ou entre une date de début et une date de fin. L'utilisateur ne détient aucun privilège avant l'activation."
+        en: "An admin makes the user eligible, either permanently or between a start and an end date. The user holds no privilege until activation."
+    - id: request
+      label: { fr: "Demande d'activation", en: "Activation request" }
+      shape: box
+      detail:
+        fr: "Depuis My roles, l'utilisateur choisit une durée dans la limite du maximum du rôle (1 à 24 heures), peut réduire l'étendue ou planifier l'heure de début, et saisit un motif."
+        en: "From My roles, the user picks a duration within the role's maximum (1 to 24 hours), can narrow the scope or schedule a start time, and enters a reason."
+    - id: checks
+      label: { fr: "Contrôles d'activation", en: "Activation checks" }
+      shape: box
+      detail:
+        fr: "Selon les paramètres du rôle : MFA ou authentication context Conditional Access, plus justification et numéro de ticket. Le numéro de ticket est enregistré mais jamais vérifié."
+        en: "Depending on the role settings: MFA or a Conditional Access authentication context, plus a justification and a ticket number. The ticket number is recorded but never validated."
+    - id: needApproval
+      label: { fr: "Approbation requise ?", en: "Approval required?" }
+      shape: decision
+      detail:
+        fr: "Réglé par rôle avec Require approval to activate. Sans ce réglage, le rôle est activé dès la fin des contrôles."
+        en: "Set per role with Require approval to activate. Without it, the role is activated as soon as the checks pass."
+    - id: approver
+      label: { fr: "Décision de l'approbateur", en: "Approver decision" }
+      shape: box
+      detail:
+        fr: "Les approbateurs reçoivent un e-mail ; le premier qui approuve ou refuse tranche la demande. Personne ne peut approuver sa propre demande."
+        en: "Approvers get an email; the first one who approves or denies settles the request. Nobody can approve their own request."
+    - id: denied
+      label: { fr: "Refus ou expiration", en: "Denied or expired" }
+      shape: round
+      detail:
+        fr: "Une demande refusée, ou non approuvée sous 24 heures (délai non configurable), s'arrête ici. L'utilisateur doit soumettre une nouvelle demande."
+        en: "A request that is denied, or not approved within 24 hours (not configurable), stops here. The user must submit a new request."
+    - id: active
+      label: { fr: "Rôle activé", en: "Role activated" }
+      shape: box
+      detail:
+        fr: "PIM ajoute en quelques secondes une attribution active temporaire. L'utilisateur dispose alors exactement des permissions du rôle."
+        en: "PIM adds a temporary active assignment within seconds. The user now has exactly the permissions of the role."
+    - id: expiry
+      label: { fr: "Expiration ou désactivation", en: "Expiry or deactivation" }
+      shape: box
+      detail:
+        fr: "À la fin de la durée choisie, ou quand l'utilisateur sélectionne Deactivate (impossible pendant les cinq premières minutes), PIM retire l'attribution active en quelques secondes."
+        en: "When the chosen duration ends, or when the user selects Deactivate (not possible in the first five minutes), PIM removes the active assignment within seconds."
+    - id: audit
+      label: { fr: "Audit et alertes", en: "Audit and alerts" }
+      shape: database
+      detail:
+        fr: "Les modifications d'attribution, les activations et les modifications de stratégie alimentent l'historique d'audit PIM (30 jours). Les alertes signalent les pratiques risquées, comme des rôles attribués hors de PIM."
+        en: "Assignment changes, activations and policy changes feed the PIM audit history (30 days). Alerts flag risky patterns such as roles assigned outside PIM."
+  edges:
+    - { from: eligible, to: request, label: { fr: "au besoin", en: "when needed" } }
+    - { from: request, to: checks }
+    - { from: checks, to: needApproval }
+    - { from: needApproval, to: approver, label: { fr: "oui", en: "yes" } }
+    - { from: needApproval, to: active, label: { fr: "non", en: "no" } }
+    - { from: approver, to: active, label: { fr: "approuvée", en: "approved" } }
+    - { from: approver, to: denied, label: { fr: "refusée / 24 h", en: "denied / 24 h" } }
+    - { from: active, to: expiry, label: { fr: "durée écoulée", en: "time is up" } }
+    - { from: expiry, to: eligible, label: { fr: "reste éligible", en: "still eligible" } }
+    - { from: active, to: audit, label: { fr: "journalisé", en: "logged" } }
+  recap:
+    - title:
+        fr: Être éligible
+        en: Be eligible
+      nodeIds:
+        - eligible
+    - title:
+        fr: Demander l’activation
+        en: Request activation
+      nodeIds:
+        - request
+        - checks
+    - title:
+        fr: Approuver si nécessaire
+        en: Approve if required
+      nodeIds:
+        - needApproval
+        - approver
+        - denied
+    - title:
+        fr: Utiliser puis expirer
+        en: Use then expire
+      nodeIds:
+        - active
+        - expiry
+    - title:
+        fr: Tracer
+        en: Audit
+      nodeIds:
+        - audit
+concepts:
+  - fr: >-
+      Privileged Identity Management (PIM) est un service de Microsoft Entra ID qui gère, contrôle et
+      surveille l'accès aux ressources importantes de Microsoft Entra ID, d'Azure et d'autres
+      services Microsoft comme Microsoft 365 ou Microsoft Intune. Chaque compte qui détient des
+      droits d'administration en permanence augmente le risque qu'un acteur malveillant y accède,
+      ou qu'un utilisateur autorisé modifie par erreur une ressource sensible. PIM applique l'accès
+      just-in-time : le privilège n'existe que lorsqu'il est nécessaire, pour une durée limitée, et
+      il est tracé dans un historique d'audit.
+    en: >-
+      Privileged Identity Management (PIM) is a Microsoft Entra ID service that manages, controls
+      and monitors access to important resources in Microsoft Entra ID, Azure and other Microsoft
+      services such as Microsoft 365 or Microsoft Intune. Every account that holds admin rights all
+      the time raises the chance that a malicious actor gets in, or that an authorized user
+      accidentally affects a sensitive resource. PIM applies just-in-time access: the privilege
+      exists only while it is needed, for a bounded time, and it is recorded in an audit history.
+  - fr: >-
+      Une attribution relie un principal (utilisateur, groupe, service principal ou managed
+      identity) à un rôle sur une étendue, avec un type et une durée. Un membre éligible doit
+      activer le rôle avant de l'utiliser ; un membre actif l'utilise immédiatement. Chaque type est
+      permanent ou limité dans le temps (dates de début et de fin). Une fois le rôle activé, l'accès
+      est identique : PIM ajoute une attribution active temporaire en quelques secondes et la retire
+      à l'expiration ou à la désactivation.
+    en: >-
+      An assignment links a principal (user, group, service principal or managed identity) to a role
+      at a scope, with a type and a duration. An eligible member must activate the role before using
+      it; an active member can use it at once. Each type is permanent or time-bound with start and
+      end dates. Once the role is activated, access is identical: PIM adds a temporary active
+      assignment within seconds and removes it when the activation expires or is deactivated.
+  - fr: >-
+      Les paramètres du rôle (role settings, aussi appelés PIM policies) s'appliquent à toutes les
+      attributions d'un rôle. Ils fixent la durée maximale d'activation (1 à 24 heures) et ce
+      qu'exige l'activation : MFA ou authentication context Conditional Access, justification,
+      numéro de ticket (enregistré, jamais vérifié) et approbation, les approbateurs n'ayant besoin
+      d'aucun rôle d'administration. Ils encadrent aussi la durée des attributions, peuvent
+      exiger MFA et justification à la création d'une attribution active, et règlent les
+      notifications par e-mail.
+    en: >-
+      Role settings, also called PIM policies, apply to every assignment of a role. They set the
+      activation maximum duration (1 to 24 hours) and what activation requires: MFA or a Conditional
+      Access authentication context, a justification, a ticket number (recorded, never checked) and
+      approval, with approvers who need no admin role. They also cap assignment durations, can
+      require MFA and justification when an admin creates an active assignment, and control email
+      notifications.
+  - fr: >-
+      PIM couvre trois types de cibles. Rôles Microsoft Entra : paramètres définis par rôle, gérés
+      au minimum par un Privileged Role Administrator. Rôles de ressources Azure : paramètres définis
+      par rôle et par ressource, gérés par un Owner ou un User Access Administrator ; ceux d'un
+      abonnement ne sont pas hérités par ses groupes de ressources. PIM for Groups : appartenance ou
+      propriété just-in-time d'un groupe de sécurité ou Microsoft 365, avec une stratégie pour les
+      membres et une pour les propriétaires.
+    en: >-
+      PIM covers three kinds of targets. Microsoft Entra roles: settings are defined per role and
+      need at least Privileged Role Administrator. Azure resource roles: settings are defined per
+      role and per resource by an Owner or User Access Administrator, and a subscription's settings
+      are not inherited by its resource groups. PIM for Groups: just-in-time membership or ownership
+      of a security group or Microsoft 365 group, with one policy for members and one for owners.
+  - fr: >-
+      PIM envoie des e-mails aux approbateurs et aux administrateurs, lève des alertes de sécurité
+      (sévérité High quand des rôles sont attribués hors de PIM) et conserve 30 jours d'historique
+      d'audit ; les Diagnostic Settings l'exportent vers Log Analytics ou un compte de stockage pour
+      le garder plus longtemps. Les access reviews créées dans PIM vérifient qui a encore besoin de
+      ses attributions. Licence : Microsoft Entra ID P2 ou Microsoft Entra ID Governance pour les
+      utilisateurs éligibles ou à durée limitée, les approbateurs et les réviseurs.
+    en: >-
+      PIM emails approvers and admins, raises security alerts (High severity when roles are assigned
+      outside PIM) and keeps 30 days of audit history; Diagnostic Settings can route it to Log
+      Analytics or a storage account for longer retention. Access reviews created in PIM check who
+      still needs their assignments. Licensing: Microsoft Entra ID P2 or Microsoft Entra ID
+      Governance for users with eligible or time-bound assignments, approvers and reviewers.
+keyPoints:
+  - id: kp-eligible-vs-active
+    fr: >-
+      Attribution éligible : le membre doit activer le rôle (MFA, justification, approbation… selon
+      les paramètres du rôle) avant de l'utiliser. Attribution active : les privilèges sont
+      utilisables immédiatement. Une fois le rôle activé, les permissions sont identiques.
+    en: >-
+      Eligible assignment: the member must activate the role (MFA, justification, approval… as the
+      role settings require) before using it. Active assignment: the privileges are usable
+      immediately. Once the role is activated, the permissions are identical.
+    examWeight: high
+  - id: kp-assignment-duration
+    fr: >-
+      Les attributions éligibles comme actives sont permanentes ou limitées dans le temps (dates de
+      début et de fin). Les paramètres du rôle autorisent les attributions permanentes (Allow
+      permanent eligible/active assignment) ou imposent une date de fin (Expire eligible/active
+      assignment after).
+    en: >-
+      Eligible and active assignments can each be permanent or time-bound (start and end dates).
+      Role settings either allow permanent assignments (Allow permanent eligible/active assignment)
+      or force an end date (Expire eligible/active assignment after).
+    examWeight: high
+  - id: kp-activation-max
+    fr: >-
+      Activation maximum duration se règle par rôle entre 1 et 24 heures, pour les rôles Microsoft
+      Entra, les rôles de ressources Azure et PIM for Groups. L'utilisateur choisit sa durée dans
+      cette limite.
+    en: >-
+      Activation maximum duration is set per role between 1 and 24 hours, for Microsoft Entra roles,
+      Azure resource roles and PIM for Groups alike. The user picks a duration within that limit.
+    examWeight: high
+  - id: kp-auth-context
+    fr: >-
+      On activation, require Microsoft Entra Conditional Access authentication context impose une
+      stratégie Conditional Access (authentication strength, appareil conforme…) au moment de
+      l'activation. Créer et activer d'abord la stratégie ciblant l'authentication context ; si
+      aucune n'existe, PIM exige MFA par défaut.
+    en: >-
+      On activation, require Microsoft Entra Conditional Access authentication context enforces a
+      Conditional Access policy (authentication strength, compliant device…) at activation time.
+      Create and enable the policy targeting the authentication context first; if none exists, PIM
+      falls back to requiring MFA.
+    examWeight: high
+  - id: kp-approval
+    fr: >-
+      Require approval to activate : les approbateurs n'ont besoin d'aucun rôle ; en désigner au
+      moins un (deux recommandés). Pour les rôles Microsoft Entra, sans approbateur désigné, les
+      Privileged Role Administrators et Global Administrators actifs approuvent ; les rôles de
+      ressources Azure et PIM for Groups n'ont pas d'approbateur par défaut. Une demande non
+      approuvée sous 24 heures doit être soumise à nouveau.
+    en: >-
+      Require approval to activate: approvers need no role; select at least one (two recommended).
+      For Microsoft Entra roles, if no approver is set, active Privileged Role Administrators and
+      Global Administrators approve; Azure resource roles and PIM for Groups have no default
+      approvers. A request not approved within 24 hours must be resubmitted.
+    examWeight: high
+  - id: kp-ticket-justification
+    fr: >-
+      Require justification on activation exige un motif métier ; Require ticket information on
+      activation exige un numéro de ticket, simple champ d'information que PIM ne rapproche d'aucun
+      outil de ticketing.
+    en: >-
+      Require justification on activation asks for a business reason; Require ticket information on
+      activation asks for a ticket number, an information-only field that PIM never matches against
+      a ticketing system.
+    examWeight: medium
+  - id: kp-who-manages
+    fr: >-
+      Paramètres PIM des rôles Microsoft Entra : au minimum Privileged Role Administrator. Paramètres
+      PIM des rôles de ressources Azure : Owner ou User Access Administrator, définis par rôle et par
+      ressource, sans héritage de l'abonnement vers le groupe de ressources. Un Global Administrator
+      n'obtient ces droits qu'après avoir activé Access management for Azure resources (User Access
+      Administrator à l'étendue racine).
+    en: >-
+      PIM settings for Microsoft Entra roles: at least Privileged Role Administrator. PIM settings
+      for Azure resource roles: Owner or User Access Administrator, defined per role and per
+      resource, with no inheritance from subscription to resource group. A Global Administrator gets
+      these rights only after turning on Access management for Azure resources (User Access
+      Administrator at root scope).
+    examWeight: high
+  - id: kp-pim-for-groups
+    fr: >-
+      PIM for Groups (anciennement Privileged Access Groups) donne une appartenance ou une propriété
+      just-in-time d'un groupe de sécurité ou Microsoft 365, hors groupes dynamiques et groupes
+      synchronisés depuis l'environnement local. Chaque groupe a deux stratégies : membre et
+      propriétaire.
+    en: >-
+      PIM for Groups (formerly Privileged Access Groups) grants just-in-time membership or ownership
+      of a security group or Microsoft 365 group, except dynamic groups and groups synchronized from
+      on-premises. Each group has two policies: member and owner.
+    examWeight: medium
+  - id: kp-license
+    fr: >-
+      PIM exige des licences Microsoft Entra ID P2 ou Microsoft Entra ID Governance (incluses aussi
+      dans Microsoft Entra Suite) pour les utilisateurs ayant des attributions éligibles ou à durée
+      limitée, les approbateurs, ainsi que les personnes révisées ou qui révisent dans une access
+      review. Microsoft Entra ID P1 n'inclut pas PIM.
+    en: >-
+      PIM requires Microsoft Entra ID P2 or Microsoft Entra ID Governance licenses (also included in
+      Microsoft Entra Suite) for users with eligible or time-bound assignments, approvers, and users
+      assigned to or performing access reviews. Microsoft Entra ID P1 does not include PIM.
+    examWeight: high
+  - id: kp-audit-alerts
+    fr: >-
+      L'historique d'audit PIM couvre 30 jours (attributions, activations, modifications de
+      stratégie) ; pour aller au-delà, router les journaux d'audit Microsoft Entra avec les
+      Diagnostic Settings vers Log Analytics ou un compte de stockage. L'alerte « Roles are being
+      assigned outside of Privileged Identity Management » est de sévérité High.
+    en: >-
+      PIM audit history covers 30 days (assignments, activations, policy changes); to keep more, route
+      Microsoft Entra audit logs with Diagnostic Settings to Log Analytics or a storage account. The
+      alert "Roles are being assigned outside of Privileged Identity Management" has High severity.
+    examWeight: medium
+comparison:
+  title: { fr: "Attribution éligible ou active", en: "Eligible vs active assignment" }
+  columns:
+    - { fr: "Éligible", en: "Eligible" }
+    - { fr: "Active", en: "Active" }
+  rows:
+    - label: { fr: "Avant d'utiliser le rôle", en: "Before using the role" }
+      cells:
+        - fr: "Activer : MFA ou authentication context, justification, ticket, approbation selon les paramètres du rôle"
+          en: "Activate: MFA or authentication context, justification, ticket, approval as set per role"
+        - fr: "Rien : les privilèges sont prêts à l'emploi"
+          en: "Nothing: privileges are ready to use"
+    - label: { fr: "Permissions obtenues", en: "Permissions granted" }
+      cells:
+        - fr: "Identiques, mais seulement pendant l'activation"
+          en: "Identical, but only while activated"
+        - fr: "Celles du rôle, en continu sur la période d'attribution"
+          en: "The role's permissions, throughout the assignment period"
+    - label: { fr: "Durée", en: "Duration" }
+      cells:
+        - fr: "Permanente ou limitée (dates de début et de fin)"
+          en: "Permanent or time-bound (start and end dates)"
+        - fr: "Permanente ou limitée (dates de début et de fin)"
+          en: "Permanent or time-bound (start and end dates)"
+    - label: { fr: "Où MFA s'applique", en: "Where MFA applies" }
+      cells:
+        - fr: "À chaque activation, si le rôle l'exige"
+          en: "At each activation, if the role requires it"
+        - fr: "Seulement quand l'administrateur crée l'attribution (si exigé) ; PIM ne peut pas l'imposer à l'usage"
+          en: "Only when the admin creates the assignment (if required); PIM cannot enforce it at use"
+    - label: { fr: "Licence P2 / ID Governance", en: "P2 / ID Governance license" }
+      cells:
+        - fr: "Requise pour l'utilisateur éligible"
+          en: "Required for the eligible user"
+        - fr: "Requise seulement si l'attribution est limitée dans le temps"
+          en: "Required only if the assignment is time-bound"
+    - label: { fr: "Si la licence expire", en: "If the license expires" }
+      cells:
+        - fr: "Attribution supprimée"
+          en: "Assignment removed"
+        - fr: "Conservée ; une attribution limitée devient permanente"
+          en: "Kept; a time-bound assignment becomes permanent"
+decisionRules:
+  - fr: "Si des administrateurs ne doivent détenir un rôle privilégié que pendant une tâche → attribution éligible dans PIM, activée pour une durée plafonnée par Activation maximum duration (1 à 24 h)."
+    en: "If admins must hold a privileged role only while doing a task → eligible assignment in PIM, activated for a duration capped by Activation maximum duration (1 to 24 h)."
+  - fr: "Si l'accès doit s'arrêter seul à une date connue (prestataire, projet) → attribution limitée dans le temps, imposée par Expire eligible/active assignment after."
+    en: "If access must stop by itself on a known date (contractor, project) → time-bound assignment, enforced with Expire eligible/active assignment after."
+  - fr: "Si l'activation doit exiger une authentication strength précise ou un appareil conforme → On activation, require Microsoft Entra Conditional Access authentication context, avec une stratégie Conditional Access ciblant cet authentication context."
+    en: "If activation must require a specific authentication strength or a compliant device → On activation, require Microsoft Entra Conditional Access authentication context, with a Conditional Access policy targeting that authentication context."
+  - fr: "Si l'utilisateur doit se réauthentifier à chaque activation, même avec une session ouverte → stratégie Conditional Access sur l'authentication context avec sign-in frequency Every time (une autre activation dans les 10 minutes qui suivent une réauthentification ne redemande rien)."
+    en: "If users must reauthenticate at every activation, even with an open session → Conditional Access policy on the authentication context with sign-in frequency set to Every time (another activation within 10 minutes of a reauthentication does not prompt again)."
+  - fr: "Si une seconde personne doit valider chaque activation → Require approval to activate, avec au moins deux approbateurs désignés."
+    en: "If a second person must validate every activation → Require approval to activate, with at least two named approvers."
+  - fr: "Si l'activation doit référencer un ticket de changement → Require ticket information on activation (enregistré, non vérifié)."
+    en: "If activation must reference a change ticket → Require ticket information on activation (recorded, not validated)."
+  - fr: "Si l'accès just-in-time porte sur ce qu'un groupe donne (rôles d'application, rôles Azure, Azure Key Vault…) → PIM for Groups avec une appartenance éligible."
+    en: "If just-in-time access is needed to what a group grants (app roles, Azure roles, Azure Key Vault…) → PIM for Groups with eligible membership."
+  - fr: "Si des utilisateurs ont besoin d'un rôle d'administration Exchange, SharePoint ou Microsoft Purview en just-in-time → PIM pour les rôles Microsoft Entra directement, pas PIM for Groups (délais d'activation)."
+    en: "If users need an Exchange, SharePoint or Microsoft Purview admin role just-in-time → PIM for Microsoft Entra roles directly, not PIM for Groups (activation delays)."
+  - fr: "Si l'on doit confirmer régulièrement que les détenteurs de rôles privilégiés en ont encore besoin → access review créée dans PIM (éligibles, actives ou les deux), avec Auto apply results to resource."
+    en: "If you must regularly confirm that privileged role holders still need access → access review created in PIM (eligible, active or both), with Auto apply results to resource."
+  - fr: "Si l'audit PIM doit être conservé au-delà de 30 jours → Diagnostic Settings vers Log Analytics ou un compte de stockage."
+    en: "If PIM audit data must be kept beyond 30 days → Diagnostic Settings to Log Analytics or a storage account."
+  - fr: "Si l'on doit configurer PIM pour un rôle sur un abonnement → Owner ou User Access Administrator de cet abonnement, pas Privileged Role Administrator."
+    en: "If you must configure PIM for a role on a subscription → Owner or User Access Administrator of that subscription, not Privileged Role Administrator."
+examTraps:
+  - fr: "Attribution active permanente = privilège permanent : PIM ne peut exiger MFA qu'à la création de l'attribution, jamais à l'usage. Préférer l'éligible, ou au moins une attribution active limitée dans le temps."
+    en: "Permanent active assignment = standing privilege: PIM can require MFA only when the assignment is created, never at use. Prefer eligible, or at least a time-bound active assignment."
+  - fr: "Confondre rôles Microsoft Entra et rôles de ressources Azure : les premiers (Global Administrator, User Administrator…) relèvent au minimum du Privileged Role Administrator, les seconds (Owner, Contributor…) de l'Owner ou du User Access Administrator de la ressource. Par défaut, un Privileged Role Administrator ne voit pas dans PIM les attributions de rôles de ressources Azure."
+    en: "Mixing up Microsoft Entra roles and Azure resource roles: the former (Global Administrator, User Administrator…) need at least Privileged Role Administrator, the latter (Owner, Contributor…) to the resource's Owner or User Access Administrator. By default, a Privileged Role Administrator cannot view Azure resource role assignments in PIM."
+  - fr: "Croire que les paramètres PIM d'un abonnement descendent vers ses groupes de ressources : chaque ressource a ses propres paramètres de rôle, sans héritage."
+    en: "Assuming a subscription's PIM settings flow down to its resource groups: each resource has its own role settings, with no inheritance."
+  - fr: "On activation, require multifactor authentication peut ne rien demander si l'utilisateur a déjà fait MFA dans la session. Pour forcer la saisie, utiliser un authentication context avec sign-in frequency Every time."
+    en: "On activation, require multifactor authentication may not prompt a user who already did MFA in the session. To force a prompt, use an authentication context with sign-in frequency Every time."
+  - fr: "Cibler le rôle d'annuaire dans la stratégie Conditional Access d'activation : pendant l'activation, l'utilisateur n'a pas encore le rôle, donc la stratégie ne s'applique pas. Cibler l'authentication context (tous les utilisateurs ou les éligibles)."
+    en: "Targeting the directory role in the activation Conditional Access policy: during activation the user does not hold the role yet, so the policy does not apply. Target the authentication context (all or eligible users)."
+  - fr: "Les contrôles ne valent qu'au moment de l'activation : ensuite, l'utilisateur peut utiliser le rôle depuis un autre appareil ou lieu. Pour encadrer l'usage, ajouter une stratégie Conditional Access ciblant directement les utilisateurs éligibles ou, pour les rôles Microsoft Entra, une seconde stratégie ciblant les rôles d'annuaire."
+    en: "Checks apply only at activation time: afterwards the user can use the role from another device or location. To control usage, add a Conditional Access policy that targets the eligible users directly or, for Microsoft Entra roles, a second policy that targets directory roles."
+  - fr: "Blocage du tenant : approbation requise, aucun approbateur configuré et tous les Global Administrators / Privileged Role Administrators seulement éligibles. Prévoir des comptes d'accès d'urgence et des approbateurs explicites."
+    en: "Tenant lockout: approval required, no approvers configured, and every Global Administrator / Privileged Role Administrator only eligible. Set up emergency access accounts and explicit approvers."
+  - fr: "Le délai d'approbation de 24 heures n'est pas configurable ; un approbateur ne peut pas approuver sa propre demande et un service principal ne peut pas approuver."
+    en: "The 24-hour approval window is not configurable; approvers cannot approve their own request and service principals cannot approve."
+  # review: licensing-fundamentals (read 2026-09-26) is internally inconsistent: its PIM example counts only the 5 eligible admins, not the 2 Privileged Role Administrators who configure PIM, yet its FAQ says licenses must cover member users "in scope of, or who configures" ID Governance features. Confirm whether admins who only configure PIM need a license.
+  - fr: "Compter des licences pour les administrateurs qui ne font que configurer PIM : dans l'exemple de licences PIM de Microsoft (2 Privileged Role Administrators qui gèrent PIM, 5 administrateurs rendus éligibles), il faut 5 licences. Et si la licence expire, les attributions éligibles disparaissent et les actives limitées deviennent permanentes."
+    en: "Counting licenses for admins who only configure PIM: in Microsoft's PIM licensing example (2 Privileged Role Administrators who manage PIM, 5 admins made eligible), 5 licenses are needed. And if the license expires, eligible assignments are removed and time-bound active ones become permanent."
+  - fr: "L'alerte Azure « Roles are being assigned outside of Privileged Identity Management » ne se déclenche que pour les attributions sur un abonnement, pas sur un management group, un groupe de ressources ou une ressource."
+    en: 'The Azure alert "Roles are being assigned outside of Privileged Identity Management" fires only for assignments on a subscription, not on a management group, resource group or resource.'
+miniLab:
+  goal:
+    fr: "Dans Log Analytics, regrouper tous les événements d'audit d'un même cycle d'activation PIM d'un rôle Microsoft Entra (demande, approbation, activation, désactivation)."
+    en: "In Log Analytics, gather every audit event of one PIM activation cycle for a Microsoft Entra role (request, approval, activation, deactivation)."
+  language: kql
+  code: |
+    // 1. Find activation events and note their roleAssignmentRequestId
+    AuditLogs
+    | where OperationName has "Add member to role"
+
+    // 2. Pull the whole activation/deactivation cycle of one request
+    let roleAssignmentRequestId = "{roleAssignmentRequestId}";
+    let relatedCorrelationIds = AuditLogs
+       | where AdditionalDetails has roleAssignmentRequestId
+       | summarize make_set(CorrelationId);
+    AuditLogs
+    | where AdditionalDetails has roleAssignmentRequestId
+      or CorrelationId in (relatedCorrelationIds)
+  notes:
+    fr: "Suppose que les journaux d'audit Microsoft Entra sont routés vers un espace de travail Log Analytics via les Diagnostic Settings. Corréler sur roleAssignmentRequestId : une activation planifiée ou soumise à approbation peut produire plusieurs valeurs de CorrelationId. L'exemple Microsoft utilise makeset(), alias déprécié de make_set() limité par défaut à 128 valeurs."
+    en: "Assumes Microsoft Entra audit logs are routed to a Log Analytics workspace with Diagnostic Settings. Correlate on roleAssignmentRequestId: a scheduled or approval-gated activation can produce several CorrelationId values. Microsoft's example uses makeset(), a deprecated alias of make_set() that defaults to 128 values."
+sources:
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-configure-role-settings
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/groups-role-settings
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/concept-pim-for-groups
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-activate-role
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-approval-workflow
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-assign-roles
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-configure-security-alerts
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-configure-alerts
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-use-audit-log
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-create-roles-and-resource-roles-review
+  - https://learn.microsoft.com/en-us/entra/id-governance/licensing-fundamentals
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-activate-your-roles
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-approval-workflow
+  - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/groups-approval-workflow
+  - https://learn.microsoft.com/en-us/azure/role-based-access-control/elevate-access-global-admin
+  - https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs
+  - https://learn.microsoft.com/en-us/kusto/query/make-set-aggregation-function?view=azure-monitor
+status: verified
+verifiedAt: 2026-09-26
+previewFeature: false
+needsHumanReview: true

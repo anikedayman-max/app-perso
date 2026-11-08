@@ -1,0 +1,107 @@
+lessonId: ccarf-d1-coordinator-subagents
+cards:
+  - id: def-orchestrator-workers
+    kind: definition
+    front:
+      en: What is the orchestrator-workers workflow?
+      fr: Qu'est-ce que le workflow orchestrator-workers ?
+    back:
+      en: "A workflow where a central LLM (the coordinator) dynamically breaks down a task, delegates the resulting subtasks to worker LLMs (subagents), and synthesizes their results. Unlike parallelization, subtasks aren't predefined; the coordinator determines them from the specific input."
+      fr: "Un workflow où un LLM central (le coordinateur) décompose dynamiquement une tâche, délègue les sous-tâches à des LLM travailleurs (sous-agents), puis synthétise leurs résultats. Contrairement à la parallélisation, les sous-tâches ne sont pas prédéfinies : le coordinateur les détermine à partir de l'entrée précise reçue."
+    sources:
+      - https://www.anthropic.com/engineering/building-effective-agents
+  - id: def-hub-and-spoke
+    kind: definition
+    front:
+      en: What does hub-and-spoke mean for a coordinator-subagent system?
+      fr: Que signifie « hub-and-spoke » pour un système coordinateur-sous-agents ?
+    back:
+      en: "The exam guide's term for an architecture where each subagent returns its results to the coordinator, which manages all inter-subagent communication, error handling, and information routing. The guide recommends it for observability, consistent error handling, and controlled information flow; it is a design choice, not a product limit."
+      fr: "Le terme du guide de l'examen pour une architecture où chaque sous-agent renvoie ses résultats au coordinateur, qui gère toute la communication entre sous-agents, la gestion des erreurs et le routage de l'information. Le guide la recommande pour l'observabilité, une gestion d'erreurs cohérente et un flux maîtrisé ; c'est un choix d'architecture, pas une limite du produit."
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+  - id: fact-scaling-rule
+    kind: fact
+    front:
+      en: What effort-scaling rules did Anthropic write into the prompts of its own Research system?
+      fr: Quelles règles de dimensionnement de l'effort Anthropic a-t-il inscrites dans les prompts de son propre système Research ?
+    back:
+      en: "1 agent with 3-10 tool calls for simple fact-finding, 2-4 subagents with 10-15 calls each for direct comparisons, and more than 10 subagents with clearly divided responsibilities for complex research. They are prompt guidelines, not Agent SDK or Claude Code limits."
+      fr: "1 agent avec 3 à 10 appels d'outils pour une recherche factuelle simple, 2 à 4 sous-agents avec 10 à 15 appels chacun pour une comparaison directe, et plus de 10 sous-agents aux responsabilités clairement divisées pour une recherche complexe. Ce sont des consignes de prompt, pas des limites de l'Agent SDK ni de Claude Code."
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+  - id: fact-context-isolation
+    kind: fact
+    front:
+      en: Does a subagent automatically inherit the coordinator's conversation history?
+      fr: Un sous-agent hérite-t-il automatiquement de l'historique de conversation du coordinateur ?
+    back:
+      en: "No. Unless it is a fork, a subagent's context window starts fresh, without the parent conversation (though not empty: its own system prompt and tool definitions); the Agent tool's prompt is the only content the parent passes."
+      fr: "Non. Sauf s'il s'agit d'un fork, la fenêtre de contexte d'un sous-agent démarre à neuf, sans la conversation parente (mais pas vide : son propre prompt système et les définitions d'outils) ; le prompt de l'outil Agent est le seul contenu transmis par le parent."
+    sources:
+      - https://code.claude.com/docs/en/sub-agents
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+  - id: fact-task-description-fields
+    kind: fact
+    front:
+      en: What four elements does each subagent need in its task description, according to Anthropic's article on its Research system?
+      fr: Quels quatre éléments chaque sous-agent doit-il recevoir dans sa description de tâche, selon l'article d'Anthropic sur son système Research ?
+    back:
+      en: "An objective, an output format, guidance on the tools and sources to use, and clear task boundaries."
+      fr: "Un objectif, un format de sortie, des indications sur les outils et sources à utiliser, et des limites de tâche claires."
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+  - id: fact-iterative-refinement
+    kind: fact
+    front:
+      en: What does the coordinator do when its synthesis reveals a coverage gap?
+      fr: Que fait le coordinateur quand sa synthèse révèle une lacune de couverture ?
+    back:
+      en: "It re-delegates queries targeted at the gap to the search and analysis subagents (or creates additional subagents), then re-runs synthesis, repeating until coverage is sufficient. In Anthropic's Research system, the lead agent decides whether more research is needed and, if so, creates additional subagents or refines its strategy."
+      fr: "Il re-délègue aux sous-agents de recherche et d'analyse des requêtes ciblées sur la lacune (ou crée d'autres sous-agents), puis relance la synthèse, jusqu'à couverture suffisante. Dans le système Research d'Anthropic, l'agent en tête décide si d'autres recherches sont nécessaires et, si oui, crée d'autres sous-agents ou revoit sa stratégie."
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: trap-always-full-pipeline
+    kind: trap
+    front:
+      en: Should a coordinator always route every query through the same full set of subagents?
+      fr: Un coordinateur doit-il toujours router chaque requête vers le même ensemble complet de sous-agents ?
+    back:
+      en: "No. A well-designed coordinator analyzes the query and invokes only the subagents it needs, from a single agent for simple fact-finding up to many subagents for complex research, rather than always running the full pipeline."
+      fr: "Non. Un coordinateur bien conçu analyse la requête et n'invoque que les sous-agents nécessaires, d'un seul agent pour une recherche factuelle simple jusqu'à de nombreux sous-agents pour une recherche complexe, plutôt que de lancer systématiquement tout le pipeline."
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - id: trap-narrow-decomposition
+    kind: trap
+    front:
+      en: What happens when a coordinator gives subagents a vague, one-line task instruction?
+      fr: Que se passe-t-il quand un coordinateur donne aux sous-agents une instruction de tâche vague, en une ligne ?
+    back:
+      en: 'Subagents misinterpret the task or run the same searches as each other. With "research the semiconductor shortage", one subagent explored the 2021 automotive chip crisis while two others duplicated work on 2025 supply chains.'
+      fr: "Les sous-agents interprètent mal la tâche ou lancent les mêmes recherches. Avec « recherche la pénurie de semi-conducteurs », un sous-agent a exploré la crise des puces automobiles de 2021 pendant que deux autres faisaient le même travail sur les chaînes d'approvisionnement de 2025."
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+  - id: trap-peer-to-peer
+    kind: trap
+    front:
+      en: Do subagents in a hub-and-spoke system negotiate the division of work between themselves?
+      fr: Les sous-agents d'un système hub-and-spoke négocient-ils la répartition du travail entre eux ?
+    back:
+      en: "No. The coordinator partitions the scope and each subagent reports back to it. Among the errors of early versions of Anthropic's Research system: agents distracting each other with excessive updates."
+      fr: "Non. Le coordinateur répartit le périmètre et chaque sous-agent lui rend compte. Parmi les erreurs des premières versions du système Research d'Anthropic : des agents qui se distrayaient par des mises à jour excessives."
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+  - id: comparison-orchestrator-vs-parallelization
+    kind: comparison
+    front:
+      en: "Orchestrator-workers vs. parallelization: who defines the subtasks?"
+      fr: "Orchestrator-workers ou parallélisation : qui définit les sous-tâches ?"
+    back:
+      en: "Orchestrator-workers: the coordinator determines subtasks dynamically from the specific query, and can add subagents or revise its strategy mid-run. Parallelization: the developer predefines the subtasks before execution, and they don't change once the workflow starts."
+      fr: "Orchestrator-workers : le coordinateur détermine les sous-tâches dynamiquement à partir de la requête reçue, et peut ajouter des sous-agents ou revoir sa stratégie en cours de route. Parallélisation : le développeur prédéfinit les sous-tâches avant l'exécution, et elles ne changent pas une fois le workflow lancé."
+    sources:
+      - https://www.anthropic.com/engineering/building-effective-agents

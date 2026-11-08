@@ -1,0 +1,337 @@
+questions:
+  - id: sc500-q-d1-3-5-01
+    certId: sc-500
+    skillIds: [D1.3.5]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Quel rôle Azure intégré permet de gérer TOUTES les ressources ET d'assigner des rôles à d'autres utilisateurs ?"
+      en: "Which Azure built-in role allows managing ALL resources AND assigning roles to other users?"
+    options:
+      - id: a
+        fr: "Owner"
+        en: "Owner"
+        correct: true
+        why:
+          fr: "Owner a Actions=['*'] et peut assigner des rôles via Microsoft.Authorization/roleAssignments/write. C'est le rôle avec le plus de permissions."
+          en: "Owner has Actions=['*'] and can assign roles via Microsoft.Authorization/roleAssignments/write. It is the role with the most permissions."
+      - id: b
+        fr: "Contributor"
+        en: "Contributor"
+        correct: false
+        why:
+          fr: "Contributor peut gérer toutes les ressources MAIS a NotActions incluant Microsoft.Authorization/*/Write, l'empêchant d'assigner des rôles."
+          en: "Contributor can manage all resources BUT has NotActions including Microsoft.Authorization/*/Write, preventing role assignment."
+      - id: c
+        fr: "User Access Administrator"
+        en: "User Access Administrator"
+        correct: false
+        why:
+          fr: "User Access Administrator gère l'accès mais ne peut pas gérer les ressources elles-mêmes (pas d'Actions pour les ressources)."
+          en: "User Access Administrator manages access but cannot manage resources themselves (no Actions for resources)."
+      - id: d
+        fr: "Security Admin"
+        en: "Security Admin"
+        correct: false
+        why:
+          fr: "Security Admin gère les politiques de sécurité, pas les ressources, et ne peut pas assigner les rôles RBAC."
+          en: "Security Admin manages security policies, not resources, and cannot assign RBAC roles."
+    explanation:
+      fr: "Owner est le seul rôle qui combine la gestion complète des ressources (Actions=['*']) avec la capacité à assigner les rôles (Microsoft.Authorization/roleAssignments/write)."
+      en: "Owner is the only role that combines full resource management (Actions=['*']) with role assignment capability (Microsoft.Authorization/roleAssignments/write)."
+    lessonId: sc500-d1-3-5-rbac-builtin
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles
+    status: verified
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-d1-3-5-02
+    certId: sc-500
+    skillIds: [D1.3.5]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un développeur a reçu le rôle Contributor au niveau abonnement. Il appelle pour demander l'accès à assigner des rôles à son équipe. Pourquoi ne peut-il pas ?"
+      en: "A developer has been assigned the Contributor role at subscription level. They call asking for access to assign roles to their team. Why can't they?"
+    options:
+      - id: a
+        fr: "Contributor peut assigner des rôles, mais uniquement au niveau Resource Group"
+        en: "Contributor can assign roles, but only at Resource Group level"
+        correct: false
+        why:
+          fr: "Contributor ne peut assigner des rôles à AUCUN niveau. L'assignation nécessite Owner, User Access Administrator ou RBAC Administrator."
+          en: "Contributor cannot assign roles at ANY level. Assignment requires Owner, User Access Administrator, or RBAC Administrator."
+      - id: b
+        fr: "Contributor a NotActions incluant Microsoft.Authorization/*/Write, qui exclut explicitement l'assignation de rôles"
+        en: "Contributor has NotActions including Microsoft.Authorization/*/Write, explicitly excluding role assignment"
+        correct: true
+        why:
+          fr: "C'est exact. Bien que Contributor ait Actions=['*'], ses NotActions incluent Microsoft.Authorization/*/Write et Microsoft.Authorization/*/Delete."
+          en: "Correct. Although Contributor has Actions=['*'], its NotActions include Microsoft.Authorization/*/Write and Microsoft.Authorization/*/Delete."
+      - id: c
+        fr: "L'abonnement n'a pas assez de quota pour plus d'assignations de rôles"
+        en: "The subscription doesn't have enough quota for more role assignments"
+        correct: false
+        why:
+          fr: "Il n'y a pas de limite de quota pour les assignations de rôles. La raison est technique : Contributor n'a pas les permissions."
+          en: "There is no quota limit for role assignments. The reason is technical: Contributor lacks permissions."
+      - id: d
+        fr: "Le développeur doit être Owner pour assigner des rôles à d'autres"
+        en: "The developer must be Owner to assign roles to others"
+        correct: false
+        why:
+          fr: "Bien qu'Owner puisse assigner des rôles, User Access Administrator et Role Based Access Control Administrator le peuvent aussi. Owner n'est pas l'unique option."
+          en: "While Owner can assign roles, User Access Administrator and Role Based Access Control Administrator can also. Owner is not the only option."
+    explanation:
+      fr: "La limitation clé de Contributor est sa liste NotActions qui exclut explicitement toute opération d'autorisation (Microsoft.Authorization/*). Seuls Owner, User Access Administrator et RBAC Administrator peuvent assigner."
+      en: "Contributor's key limitation is its NotActions list explicitly excluding any authorization operation (Microsoft.Authorization/*). Only Owner, User Access Administrator, and RBAC Administrator can assign."
+    lessonId: sc500-d1-3-5-rbac-builtin
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+    status: verified
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-d1-3-5-03
+    certId: sc-500
+    skillIds: [D1.3.5]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Sélectionnez TOUS les rôles qui peuvent assigner (créer) des attributions de rôles RBAC (sélectionnez tous les éléments corrects)."
+      en: "Select ALL roles that can assign (create) RBAC role assignments (select all correct items)."
+    options:
+      - id: a
+        fr: "Owner"
+        en: "Owner"
+        correct: true
+        why:
+          fr: "Owner a Microsoft.Authorization/roleAssignments/write, permettant l'assignation de rôles."
+          en: "Owner has Microsoft.Authorization/roleAssignments/write, allowing role assignment."
+      - id: b
+        fr: "Contributor"
+        en: "Contributor"
+        correct: false
+        why:
+          fr: "Contributor a Microsoft.Authorization/*/Write dans NotActions, l'excluant explicitement de l'assignation."
+          en: "Contributor has Microsoft.Authorization/*/Write in NotActions, explicitly excluding it from assignment."
+      - id: c
+        fr: "User Access Administrator"
+        en: "User Access Administrator"
+        correct: true
+        why:
+          fr: "User Access Administrator a Microsoft.Authorization/roleAssignments/write et delete."
+          en: "User Access Administrator has Microsoft.Authorization/roleAssignments/write and delete."
+      - id: d
+        fr: "Role Based Access Control Administrator"
+        en: "Role Based Access Control Administrator"
+        correct: true
+        why:
+          fr: "RBAC Administrator a Microsoft.Authorization/roleAssignments/write et delete (limité à RBAC, pas les politiques)."
+          en: "RBAC Administrator has Microsoft.Authorization/roleAssignments/write and delete (limited to RBAC, not policies)."
+      - id: e
+        fr: "Reader"
+        en: "Reader"
+        correct: false
+        why:
+          fr: "Reader a uniquement */read et ne peut rien modifier, donc pas d'assignation de rôles."
+          en: "Reader has only */read and cannot modify anything, so no role assignment."
+      - id: f
+        fr: "Security Admin"
+        en: "Security Admin"
+        correct: false
+        why:
+          fr: "Security Admin gère les POLITIQUES (policyAssignments/*), pas les RÔLES (roleAssignments/*)."
+          en: "Security Admin manages POLICIES (policyAssignments/*), not ROLES (roleAssignments/*)."
+    explanation:
+      fr: "Seuls Owner, User Access Administrator et Role Based Access Control Administrator ont les permissions pour créer les assignations de rôles RBAC. Security Admin n'a pas cette capacité (il gère les politiques de sécurité)."
+      en: "Only Owner, User Access Administrator, and Role Based Access Control Administrator have permissions to create RBAC role assignments. Security Admin lacks this capability (it manages security policies)."
+    lessonId: sc500-d1-3-5-rbac-builtin
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles
+    status: verified
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-d1-3-5-04
+    certId: sc-500
+    skillIds: [D1.3.5]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un utilisateur a assigné le rôle Owner au niveau Management Group. Cet utilisateur peut-il gérer les ressources dans un Resource Group sous ce Management Group sans assignation supplémentaire ?"
+      en: "A user is assigned the Owner role at Management Group level. Can this user manage resources in a Resource Group under that Management Group without additional assignment?"
+    options:
+      - id: a
+        fr: "Oui, grâce à l'héritage de portée (top-down)"
+        en: "Yes, due to scope inheritance (top-down)"
+        correct: true
+        why:
+          fr: "L'héritage fonctionne de haut en bas. Une assignation au Management Group s'applique à tous les Subscriptions et Resource Groups en dessous."
+          en: "Inheritance flows top-down. An assignment at Management Group level applies to all Subscriptions and Resource Groups below."
+      - id: b
+        fr: "Non, l'utilisateur doit recevoir une assignation au niveau Resource Group"
+        en: "No, the user must receive an assignment at Resource Group level"
+        correct: false
+        why:
+          fr: "L'héritage élimine le besoin d'une assignation supplémentaire. Les permissions du Management Group s'appliquent automatiquement."
+          en: "Inheritance eliminates the need for additional assignment. Management Group permissions apply automatically."
+      - id: c
+        fr: "Peut-être, cela dépend de la configuration de security defaults"
+        en: "Maybe, it depends on security defaults configuration"
+        correct: false
+        why:
+          fr: "Security defaults n'affectent pas l'héritage des portées RBAC. L'héritage est garanti."
+          en: "Security defaults do not affect RBAC scope inheritance. Inheritance is guaranteed."
+      - id: d
+        fr: "Oui, mais uniquement s'il a aussi le rôle Reader"
+        en: "Yes, but only if they also have Reader role"
+        correct: false
+        why:
+          fr: "Il n'y a pas besoin du rôle Reader. L'assignation Owner seule suffit en vertu de l'héritage."
+          en: "Reader role is not needed. Owner assignment alone suffices due to inheritance."
+    explanation:
+      fr: "L'héritage des portées est unidirectionnel (top-down) : une assignation au Management Group s'applique à tous les Subscriptions, Resource Groups et Resources en dessous. Aucune assignation supplémentaire n'est nécessaire."
+      en: "Scope inheritance is one-directional (top-down): an assignment at Management Group applies to all Subscriptions, Resource Groups, and Resources below. No additional assignment is needed."
+    lessonId: sc500-d1-3-5-rbac-builtin
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+    status: verified
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-d1-3-5-05
+    certId: sc-500
+    skillIds: [D1.3.5]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Un administrateur a assigné Owner au Management Group parent. Un utilisateur doit avoir accès à SEULEMENT un Resource Group spécifique, pas à l'abonnement entier ni aux autres Resource Groups. Comment le faire ?"
+      en: "An administrator assigned Owner at the parent Management Group. A user needs access to ONLY one specific Resource Group, not the entire subscription or other Resource Groups. How to do this?"
+    options:
+      - id: a
+        fr: "Retirer l'assignation Owner du Management Group et créer une nouvelle assignation (Owner ou rôle plus spécifique) au Resource Group cible"
+        en: "Remove the Owner assignment from Management Group and create a new assignment (Owner or more specific role) at the target Resource Group"
+        correct: true
+        why:
+          fr: "C'est la seule option viable. Les Deny Assignments ne peuvent pas être créées par les utilisateurs (créées et gérées par Azure uniquement). Retirer et réassigner au niveau plus bas limite l'accès au Resource Group cible seulement."
+          en: "This is the only viable option. Deny Assignments cannot be created by users (created and managed by Azure only). Removing and reassigning at lower level restricts access to target Resource Group only."
+      - id: b
+        fr: "Créer une Deny Assignment au niveau Subscription pour bloquer tous les accès sauf le Resource Group cible"
+        en: "Create a Deny Assignment at Subscription level to block all access except the target Resource Group"
+        correct: false
+        why:
+          fr: "Les utilisateurs ne peuvent PAS créer directement des Deny Assignments. Elles sont créées et gérées uniquement par Azure (via deployment stacks ou Azure protection)."
+          en: "Users CANNOT directly create Deny Assignments. They are created and managed only by Azure (via deployment stacks or Azure protection)."
+      - id: c
+        fr: "Créer une assignation Contributor au Resource Group (l'héritage l'emportera)"
+        en: "Create a Contributor assignment at Resource Group level (inheritance will take precedence)"
+        correct: false
+        why:
+          fr: "L'assignation Contributor au Resource Group n'annulera pas l'assignation Owner héritée du Management Group. Les permissions sont cumulatives."
+          en: "Contributor assignment at Resource Group level won't override inherited Owner from Management Group. Permissions are cumulative."
+      - id: d
+        fr: "Créer une Policy de sécurité pour refuser l'accès aux autres Resource Groups"
+        en: "Create a security Policy to deny access to other Resource Groups"
+        correct: false
+        why:
+          fr: "Les Policy ne contrôlent pas l'accès RBAC. Seules les assignations RBAC et les Deny Assignments (gérées par Azure) impactent l'accès."
+          en: "Policies do not control RBAC access. Only RBAC assignments and Deny Assignments (Azure-managed) impact access."
+    explanation:
+      fr: "Pour restreindre l'accès hérité, il faut retirer l'assignation à un niveau plus haut et la réassigner au Resource Group cible. Les Deny Assignments ne peuvent pas être créées par les utilisateurs - elles sont gérées uniquement par Azure."
+      en: "To restrict inherited access, you must remove the assignment at a higher level and reassign it at the target Resource Group. Deny Assignments cannot be created by users—they are managed only by Azure."
+    lessonId: sc500-d1-3-5-rbac-builtin
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/deny-assignments
+      - https://learn.microsoft.com/azure/role-based-access-control/scope-overview
+    status: verified
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-d1-3-5-06
+    certId: sc-500
+    skillIds: [D1.3.5]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un utilisateur a le rôle Owner au niveau Subscription. Cet utilisateur peut-il lire directement le contenu d'un blob dans un compte de stockage sans étapes supplémentaires ?"
+      en: "A user has the Owner role at Subscription level. Can this user directly read blob content in a storage account without additional steps?"
+    options:
+      - id: a
+        fr: "Oui, Owner a Actions=['*'] donc accès complet à TOUT, y compris les données"
+        en: "Yes, Owner has Actions=['*'] so full access to EVERYTHING, including data"
+        correct: false
+        why:
+          fr: "Owner a Actions=['*'] (control plane) mais pas DataActions pour les blobs. Les deux sont distincts par design de sécurité."
+          en: "Owner has Actions=['*'] (control plane) but no DataActions for blobs. They are separate by security design."
+      - id: b
+        fr: "Non, Owner doit d'abord récupérer les access keys du compte de stockage, puis utiliser un SDK"
+        en: "No, Owner must first retrieve the storage account access keys, then use an SDK"
+        correct: true
+        why:
+          fr: "Owner peut créer/modifier le compte de stockage (Actions) mais doit récupérer les clés pour accéder aux données (DataActions)."
+          en: "Owner can create/modify the storage account (Actions) but must retrieve keys to access data (DataActions)."
+      - id: c
+        fr: "Oui, si le compte de stockage est configuré avec 'Access Key' au lieu de 'Microsoft Entra ID'"
+        en: "Yes, if the storage account is configured with 'Access Key' instead of 'Microsoft Entra ID'"
+        correct: false
+        why:
+          fr: "Le mode d'authentification du compte ne change pas que Owner n'a pas de DataActions via RBAC."
+          en: "Storage account authentication mode doesn't change that Owner lacks DataActions via RBAC."
+      - id: d
+        fr: "Non, Owner doit recevoir le rôle Storage Blob Data Reader pour lire les données"
+        en: "No, Owner must receive the Storage Blob Data Reader role to read data"
+        correct: false
+        why:
+          fr: "Ce n'est pas la seule option. Owner peut aussi récupérer les access keys. Bien que le rôle spécialisé soit plus sûr, ce n'est pas la seule façon."
+          en: "This is not the only option. Owner can also retrieve access keys. While a specialized role is more secure, it's not the only way."
+    explanation:
+      fr: "Les Actions (control plane) et DataActions (data plane) sont séparés par design. Owner a Actions=['*'] mais pas DataActions pour accéder aux données. Il faut soit récupérer les access keys, soit recevoir un rôle spécialisé (Storage Blob Data Reader)."
+      en: "Actions (control plane) and DataActions (data plane) are separate by design. Owner has Actions=['*'] but no DataActions to access data. Must either retrieve access keys or receive a specialized role (Storage Blob Data Reader)."
+    lessonId: sc500-d1-3-5-rbac-builtin
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+    status: verified
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-d1-3-5-07
+    certId: sc-500
+    skillIds: [D1.3.5]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Vous avez assigné le rôle Security Admin à Marie pour gérer les politiques de Defender. Marie demande à supprimer une assignation de rôle erronée. Peut-elle ?"
+      en: "You assigned Security Admin to Marie to manage Defender policies. Marie asks to delete an incorrect role assignment. Can she?"
+    options:
+      - id: a
+        fr: "Oui, Security Admin a les permissions pour supprimer les assignations de rôles"
+        en: "Yes, Security Admin has permissions to delete role assignments"
+        correct: false
+        why:
+          fr: "Non. Security Admin a Microsoft.Authorization/policyAssignments/* (politiques), pas roleAssignments/*."
+          en: "No. Security Admin has Microsoft.Authorization/policyAssignments/* (policies), not roleAssignments/*."
+      - id: b
+        fr: "Non, Security Admin ne peut que créer les assignations de POLITIQUES, pas supprimer les RÔLES"
+        en: "No, Security Admin can only create POLICY assignments, not delete ROLES"
+        correct: true
+        why:
+          fr: "C'est le piège principal. Security Admin gère policyAssignments, pas roleAssignments. Seuls Owner, User Access Administrator et RBAC Administrator peuvent supprimer les rôles."
+          en: "This is the main pitfall. Security Admin manages policyAssignments, not roleAssignments. Only Owner, User Access Administrator, and RBAC Administrator can delete roles."
+      - id: c
+        fr: "Oui, si elle a aussi le rôle Security Reader"
+        en: "Yes, if she also has the Security Reader role"
+        correct: false
+        why:
+          fr: "Security Reader n'a que des permissions de lecture. Il n'ajoute pas de capacité de suppression."
+          en: "Security Reader has only read permissions. It doesn't add deletion capability."
+      - id: d
+        fr: "Peut-être, cela dépend de la portée de l'assignation de rôle"
+        en: "Maybe, it depends on the scope of the role assignment"
+        correct: false
+        why:
+          fr: "La portée n'affecte pas le fait que Security Admin ne peut pas supprimer les rôles. C'est une limitation de permissions, pas de portée."
+          en: "Scope doesn't affect the fact that Security Admin cannot delete roles. It is a permission limitation, not a scope one."
+    explanation:
+      fr: "Security Admin gère les assignations de POLITIQUES de sécurité (Microsoft.Authorization/policyAssignments/*) mais NE gère PAS les assignations de RÔLES (roleAssignments/*). Seuls Owner, User Access Administrator et Role Based Access Control Administrator peuvent supprimer les assignations de rôles."
+      en: "Security Admin manages security POLICY assignments (Microsoft.Authorization/policyAssignments/*) but does NOT manage role assignments (roleAssignments/*). Only Owner, User Access Administrator, and Role Based Access Control Administrator can delete role assignments."
+    lessonId: sc500-d1-3-5-rbac-builtin
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/security
+    status: verified
+    verifiedAt: 2026-09-27

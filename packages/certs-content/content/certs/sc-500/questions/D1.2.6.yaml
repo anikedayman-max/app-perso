@@ -1,0 +1,282 @@
+questions:
+  - id: sc500-q-d1-2-6-01
+    certId: sc-500
+    skillIds: [D1.2.6]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Une équipe de sécurité veut détecter des secrets en clair dans les déploiements Azure Resource Manager d'un abonnement, sans installer d'agent. Quel plan Defender for Cloud doit être activé ?"
+      en: "A security team wants to detect plaintext secrets in the Azure Resource Manager deployments of a subscription, without installing an agent. Which Defender for Cloud plan must be enabled?"
+    options:
+      - id: a
+        fr: "Defender for Key Vault"
+        en: "Defender for Key Vault"
+        correct: false
+        why:
+          fr: "Defender for Key Vault détecte des accès anormaux aux coffres ; il ne scanne pas les déploiements à la recherche de secrets."
+          en: "Defender for Key Vault detects anomalous access to vaults; it does not scan deployments for secrets."
+      - id: b
+        fr: "Defender CSPM"
+        en: "Defender CSPM"
+        correct: true
+        why:
+          fr: "Le scan agentless des ressources de déploiement cloud (Azure et AWS) est pris en charge avec le plan Defender CSPM."
+          en: "Agentless scanning of cloud deployment resources (Azure and AWS) is supported with the Defender CSPM plan."
+      - id: c
+        fr: "Defender for Servers Plan 2"
+        en: "Defender for Servers Plan 2"
+        correct: false
+        why:
+          fr: "Defender for Servers Plan 2 couvre le scan de secrets des machines, pas celui des déploiements cloud, qui exige Defender CSPM."
+          en: "Defender for Servers Plan 2 covers machine secrets scanning, not cloud deployment scanning, which requires Defender CSPM."
+      - id: d
+        fr: "Foundational CSPM (plan gratuit)"
+        en: "Foundational CSPM (free plan)"
+        correct: false
+        why:
+          fr: "Les capacités de scan de secrets font partie des fonctions du plan payant Defender CSPM, pas du plan gratuit Foundational CSPM."
+          en: "Secrets scanning belongs to the paid Defender CSPM plan, not to the free Foundational CSPM plan."
+    explanation:
+      fr: "Le scan de secrets des déploiements cloud (modèles, paramètres, sorties) est agentless, passe par l'API du plan de contrôle et exige le plan Defender CSPM."
+      en: "Cloud deployment secrets scanning (templates, parameters, outputs) is agentless, uses the control plane API and requires the Defender CSPM plan."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning-cloud-deployment
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-cloud-security-posture-management
+    tags: [defender-cspm, secrets-scanning]
+    status: draft
+  - id: sc500-q-d1-2-6-02
+    certId: sc-500
+    skillIds: [D1.2.6]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Comment le scan de secrets des machines de Defender for Cloud collecte-t-il les données d'une VM Azure ?"
+      en: "How does Defender for Cloud's machine secrets scanning collect data from an Azure VM?"
+    options:
+      - id: a
+        fr: "Il analyse hors bande un snapshot des disques de la VM, sans agent"
+        en: "It analyzes a snapshot of the VM's disks out of band, with no agent"
+        correct: true
+        why:
+          fr: "Le scan capture des snapshots de disque, les analyse sans impact sur la VM, envoie les métadonnées à Defender for Cloud puis supprime la copie."
+          en: "The scan captures disk snapshots, analyzes them with no VM impact, sends metadata to Defender for Cloud, then deletes the copy."
+      - id: b
+        fr: "Il exige d'installer un agent sur chaque VM"
+        en: "It requires an agent installed on every VM"
+        correct: false
+        why:
+          fr: "Le scan agentless n'a besoin d'aucun agent installé ni de connectivité réseau."
+          en: "Agentless scanning needs no installed agent and no network connectivity."
+      - id: c
+        fr: "Il lit le contenu des coffres Key Vault de l'abonnement"
+        en: "It reads the contents of the subscription's Key Vault instances"
+        correct: false
+        why:
+          fr: "Les cibles du scan de secrets sont les machines, les déploiements cloud et les dépôts de code ; il ne repose pas sur la lecture de coffres."
+          en: "Secrets scanning targets machines, cloud deployments and code repositories; it does not work by reading vaults."
+      - id: d
+        fr: "Il s'exécute dans le système d'exploitation de la VM et ralentit la machine pendant l'analyse"
+        en: "It runs inside the VM's operating system and slows the machine during analysis"
+        correct: false
+        why:
+          fr: "L'analyse est faite sur une copie du disque, hors de la VM, sans effet sur les performances."
+          en: "The analysis runs on a copy of the disk, outside the VM, with no effect on performance."
+    explanation:
+      fr: "Le scan de secrets des VM est agentless et s'appuie sur les API cloud : snapshot des disques, analyse hors bande, suppression du snapshot."
+      en: "VM secrets scanning is agentless and uses cloud APIs: disk snapshot, out-of-band analysis, snapshot deleted afterwards."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning-servers
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-agentless-data-collection
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning
+    tags: [agentless, secrets-scanning]
+    status: draft
+  - id: sc500-q-d1-2-6-03
+    certId: sc-500
+    skillIds: [D1.2.6]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un Contributor de l'abonnement active le plan Defender CSPM. Plus tard, les attack paths et le cloud security explorer ne montrent aucune vulnérabilité de machine, et le scanner agentless est désactivé. Quelle est la cause documentée ?"
+      en: "A subscription Contributor turns on the Defender CSPM plan. Later, attack paths and the cloud security explorer show no machine vulnerabilities and the agentless scanner is off. What is the documented cause?"
+    options:
+      - id: a
+        fr: "Le plan a été activé par un rôle inférieur à Subscription Owner, qui seul dispose des droits pour activer le scanner agentless"
+        en: "The plan was enabled by a role below Subscription Owner, and only the Subscription Owner has the rights needed to enable the agentless scanner"
+        correct: true
+        why:
+          fr: "Le plan peut être activé par un rôle plus bas, mais le scanner agentless n'est pas activé par défaut faute de droits réservés au Subscription Owner ; attack paths et security explorer ne se remplissent alors pas de vulnérabilités."
+          en: "A lower role can enable the plan, but the agentless scanner is not enabled by default for lack of permissions only the Subscription Owner has; attack paths and security explorer then do not populate with vulnerabilities."
+      - id: b
+        fr: "Un Contributor ne peut jamais activer un plan Defender"
+        en: "A Contributor can never enable a Defender plan"
+        correct: false
+        why:
+          fr: "Un Contributor au niveau abonnement peut activer ou désactiver un plan Defender ; c'est le scanner agentless qui manque de droits."
+          en: "A subscription-level Contributor can enable or disable a Defender plan; it is the agentless scanner that lacks permissions."
+      - id: c
+        fr: "Il faut d'abord activer le plan Defender for Key Vault"
+        en: "The Defender for Key Vault plan has to be enabled first"
+        correct: false
+        why:
+          fr: "Defender for Key Vault est un plan distinct, sans lien avec l'agentless scanning de Defender CSPM."
+          en: "Defender for Key Vault is a separate plan, unrelated to Defender CSPM's agentless scanning."
+      - id: d
+        fr: "Il faut installer un agent sur chaque VM avant qu'elles apparaissent dans les attack paths"
+        en: "An agent must be installed on each VM before it appears in attack paths"
+        correct: false
+        why:
+          fr: "Le scan est agentless : le problème documenté vient des droits du rôle qui a activé le plan, pas d'un agent manquant."
+          en: "Scanning is agentless: the documented problem comes from the rights of the role that enabled the plan, not from a missing agent."
+    explanation:
+      fr: "Pour bénéficier de toutes les fonctions du plan Defender CSPM, dont l'agentless scanning, le Subscription Owner doit l'activer."
+      en: "To get all capabilities of the Defender CSPM plan, including agentless scanning, the Subscription Owner must enable it."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/tutorial-enable-cspm-plan
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/permissions
+    tags: [defender-cspm, permissions]
+    status: draft
+  - id: sc500-q-d1-2-6-04
+    certId: sc-500
+    skillIds: [D1.2.6]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Après un scan de secrets, où un analyste peut-il consulter des résultats de secrets exposés dans Defender for Cloud ? (Choisir deux réponses.)"
+      en: "After a secrets scan, where can an analyst review exposed-secrets findings in Defender for Cloud? (Choose two answers.)"
+    options:
+      - id: a
+        fr: "Les recommandations, dans le contrôle Remediate vulnerabilities"
+        en: "Recommendations, under the Remediate vulnerabilities control"
+        correct: true
+        why:
+          fr: "Quand des secrets sont trouvés, une recommandation est déclenchée dans le contrôle Remediate vulnerabilities de la page Recommendations."
+          en: "When secrets are found, a recommendation is triggered under the Remediate vulnerabilities control on the Recommendations page."
+      - id: b
+        fr: "Le cloud security explorer, avec des requêtes sur le cloud security graph"
+        en: "The cloud security explorer, with queries on the cloud security graph"
+        correct: true
+        why:
+          fr: "Le cloud security explorer interroge le cloud security graph et propose des modèles prédéfinis pour les secrets des VM."
+          en: "The cloud security explorer queries the cloud security graph and offers built-in templates for VM secrets."
+      - id: c
+        fr: "La page Security d'un coffre Key Vault"
+        en: "A key vault's Security page"
+        correct: false
+        why:
+          fr: "La page Security du coffre affiche les alertes de Defender for Key Vault, pas les secrets exposés trouvés par le scan de posture."
+          en: "The vault's Security page shows Defender for Key Vault alerts, not exposed secrets found by posture scanning."
+      - id: d
+        fr: "La page security alerts de Defender for Cloud, sous forme d'alertes de menace Key Vault"
+        en: "Defender for Cloud's security alerts page, as Key Vault threat alerts"
+        correct: false
+        why:
+          fr: "Les résultats de secrets sont présentés comme recommandations, inventaire, requêtes d'explorer et attack paths ; les alertes Key Vault relèvent d'un autre plan."
+          en: "Secrets findings are presented as recommendations, inventory, explorer queries and attack paths; Key Vault alerts come from a different plan."
+    explanation:
+      fr: "Les résultats de secrets se consultent dans l'asset inventory, les recommandations, le cloud security explorer et les attack paths, selon le type de secret."
+      en: "Secrets findings are reviewed in the asset inventory, recommendations, cloud security explorer and attack paths, depending on the secret type."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning-servers
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/how-to-manage-cloud-security-explorer
+    tags: [secrets-scanning, cloud-security-explorer]
+    status: draft
+  - id: sc500-q-d1-2-6-05
+    certId: sc-500
+    skillIds: [D1.2.6]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un auditeur doit seulement consulter les recommandations de secrets et interroger le cloud security explorer, sans rien modifier. Quelle affirmation est exacte ?"
+      en: "An auditor only needs to view secrets recommendations and query the cloud security explorer, without changing anything. Which statement is correct?"
+    options:
+      - id: a
+        fr: "Le rôle Security Reader suffit pour consulter ces résultats, mais il ne permet pas d'activer un plan Defender"
+        en: "The Security Reader role is enough to view these findings, but it does not allow enabling a Defender plan"
+        correct: true
+        why:
+          fr: "Security Reader figure parmi les rôles autorisés à utiliser le scan de secrets et le cloud security explorer, et n'a pas le droit d'activer ou désactiver un plan."
+          en: "Security Reader is among the roles allowed to use secrets scanning and the cloud security explorer, and it cannot enable or disable a plan."
+      - id: b
+        fr: "Seul Owner peut consulter les résultats de secrets"
+        en: "Only Owner can view secrets findings"
+        correct: false
+        why:
+          fr: "Plusieurs rôles suffisent : Security Reader, Security Admin, Reader, Contributor ou Owner."
+          en: "Several roles are enough: Security Reader, Security Admin, Reader, Contributor or Owner."
+      - id: c
+        fr: "Security Reader peut aussi activer le plan Defender CSPM sur l'abonnement"
+        en: "Security Reader can also enable the Defender CSPM plan on the subscription"
+        correct: false
+        why:
+          fr: "Activer ou désactiver un plan Defender demande Security Admin, Contributor (abonnement) ou Owner ; Security Reader est en lecture seule."
+          en: "Enabling or disabling a Defender plan takes Security Admin, Contributor (subscription level) or Owner; Security Reader is read-only."
+      - id: d
+        fr: "Un rôle Microsoft Entra Global Administrator est indispensable pour utiliser le cloud security explorer"
+        en: "A Microsoft Entra Global Administrator role is required to use the cloud security explorer"
+        correct: false
+        why:
+          fr: "La documentation liste des rôles Azure (Security Reader à Owner), pas un rôle Microsoft Entra, pour utiliser le cloud security explorer."
+          en: "The docs list Azure roles (Security Reader through Owner), not a Microsoft Entra role, for using the cloud security explorer."
+    explanation:
+      fr: "Utiliser le scan de secrets et le cloud security explorer demande l'un de ces rôles : Security Reader, Security Admin, Reader, Contributor ou Owner. Un rôle en lecture ne modifie pas les plans."
+      en: "Using secrets scanning and the cloud security explorer takes any one of: Security Reader, Security Admin, Reader, Contributor or Owner. A read role cannot change plans."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/how-to-manage-cloud-security-explorer
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/permissions
+    tags: [permissions, secrets-scanning]
+    status: draft
+  - id: sc500-q-d1-2-6-06
+    certId: sc-500
+    skillIds: [D1.2.6]
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Une organisation multicloud veut couvrir tous les types de scan de secrets de Defender for Cloud. Quelles affirmations sont exactes ? (Choisir deux réponses.)"
+      en: "A multicloud organization wants to cover every secrets-scanning type in Defender for Cloud. Which statements are correct? (Choose two answers.)"
+    options:
+      - id: a
+        fr: "Le scan de secrets des machines est disponible avec le plan Defender CSPM ou avec Defender for Servers Plan 2"
+        en: "Machine secrets scanning is available with the Defender CSPM plan or with Defender for Servers Plan 2"
+        correct: true
+        why:
+          fr: "C'est le seul type de scan qui accepte deux plans ; il couvre les VM Azure et les instances AWS/GCP connectées."
+          en: "It is the only scanning type that accepts two plans; it covers connected Azure VMs and AWS/GCP instances."
+      - id: b
+        fr: "Le scan des ressources de déploiement cloud couvre Azure Resource Manager et AWS CloudFormation"
+        en: "Cloud deployment resource scanning covers Azure Resource Manager and AWS CloudFormation"
+        correct: true
+        why:
+          fr: "Les déploiements Azure et AWS sont pris en charge, avec des recommandations dédiées pour les deux."
+          en: "Azure and AWS deployments are supported, with dedicated recommendations for both."
+      - id: c
+        fr: "Le scan des dépôts de code (Azure DevOps) est inclus dans Defender for Servers Plan 2"
+        en: "Code repository scanning (Azure DevOps) is included in Defender for Servers Plan 2"
+        correct: false
+        why:
+          fr: "Le scan des dépôts de code est associé au plan Defender CSPM ; Defender for Servers Plan 2 n'est cité que pour le scan de machines."
+          en: "Code repository scanning is tied to the Defender CSPM plan; Defender for Servers Plan 2 is cited only for machine scanning."
+      - id: d
+        fr: "Tous les types de scan de secrets sont couverts par le plan gratuit Foundational CSPM"
+        en: "All secrets-scanning types are covered by the free Foundational CSPM plan"
+        correct: false
+        why:
+          fr: "Les types de scan listés relèvent de Defender CSPM (ou Defender for Servers Plan 2 pour les machines) ; le scan de secrets des VM n'est pas dans Foundational CSPM."
+          en: "The listed scanning types belong to Defender CSPM (or Defender for Servers Plan 2 for machines); VM secrets scanning is not part of Foundational CSPM."
+    explanation:
+      fr: "Machine : Defender CSPM ou Defender for Servers Plan 2. Déploiements cloud (Azure et AWS) et dépôts de code : Defender CSPM."
+      en: "Machine: Defender CSPM or Defender for Servers Plan 2. Cloud deployments (Azure and AWS) and code repositories: Defender CSPM."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning-cloud-deployment
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-cloud-security-posture-management
+    tags: [secrets-scanning, plans]
+    status: draft

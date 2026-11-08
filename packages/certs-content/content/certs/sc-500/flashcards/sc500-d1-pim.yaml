@@ -1,0 +1,118 @@
+lessonId: sc500-d1-pim
+cards:
+  - id: eligible-vs-active
+    kind: comparison
+    front:
+      en: Eligible vs active PIM assignment?
+      fr: Attribution PIM éligible ou active ?
+    back:
+      en: "Eligible: the member must activate the role (MFA, justification, approval… as set) before using it. Active: privileges are usable immediately. Once activated, permissions are identical."
+      fr: "Éligible : le membre doit activer le rôle (MFA, justification, approbation… selon les paramètres) avant de l'utiliser. Active : privilèges utilisables immédiatement. Une fois le rôle activé, les permissions sont identiques."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+  - id: activation-max
+    kind: fact
+    front:
+      en: What range can PIM's Activation maximum duration take?
+      fr: Dans quelle plage se règle la durée maximale d'activation PIM ?
+    back:
+      en: 1 to 24 hours, set per role. The user picks a duration within that limit.
+      fr: De 1 à 24 heures, par rôle. L'utilisateur choisit sa durée dans cette limite.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+  - id: auth-context
+    kind: fact
+    front:
+      en: How do you force a specific authentication strength or a compliant device at PIM activation?
+      fr: Comment imposer une authentication strength précise ou un appareil conforme à l'activation PIM ?
+    back:
+      en: Use On activation, require Microsoft Entra Conditional Access authentication context, with a Conditional Access policy targeting that authentication context. Without such a policy, PIM falls back to requiring MFA.
+      fr: Utiliser On activation, require Microsoft Entra Conditional Access authentication context, avec une stratégie Conditional Access ciblant cet authentication context. Sans telle stratégie, PIM exige MFA par défaut.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+  - id: approval
+    kind: fact
+    front:
+      en: Who can approve a PIM activation, and what happens after 24 hours?
+      fr: Qui peut approuver une activation PIM, et que se passe-t-il après 24 heures ?
+    back:
+      en: Approvers need no admin role and cannot approve their own request. A request not approved within 24 hours (not configurable) must be resubmitted.
+      fr: Les approbateurs n'ont besoin d'aucun rôle d'administration et ne peuvent pas approuver leur propre demande. Une demande non approuvée sous 24 heures (non configurable) doit être soumise à nouveau.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-approval-workflow
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+  - id: ticket-info
+    kind: trap
+    front:
+      en: What does PIM do with the ticket number required on activation?
+      fr: Que fait PIM du numéro de ticket exigé à l'activation ?
+    back:
+      en: It records it only. It is an information field that PIM never matches against a ticketing system.
+      fr: Il l'enregistre seulement. C'est un champ informatif que PIM ne rapproche d'aucun outil de ticketing.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+  - id: who-manages
+    kind: fact
+    front:
+      en: Who manages PIM settings for Microsoft Entra roles vs Azure resource roles?
+      fr: Qui gère les paramètres PIM des rôles Microsoft Entra et des rôles de ressources Azure ?
+    back:
+      en: "Microsoft Entra roles: at least Privileged Role Administrator. Azure resource roles: Owner or User Access Administrator, defined per role and per resource."
+      fr: "Rôles Microsoft Entra : au minimum Privileged Role Administrator. Rôles de ressources Azure : Owner ou User Access Administrator, définis par rôle et par ressource."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-configure-role-settings
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+  - id: no-inheritance
+    kind: trap
+    front:
+      en: Do a subscription's PIM role settings apply to its resource groups?
+      fr: Les paramètres PIM d'un abonnement s'appliquent-ils à ses groupes de ressources ?
+    back:
+      en: No. Each resource has its own role settings, with no inheritance.
+      fr: Non. Chaque ressource a ses propres paramètres de rôle, sans héritage.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-resource-roles-configure-role-settings
+  - id: pim-for-groups
+    kind: definition
+    front:
+      en: What is PIM for Groups?
+      fr: Qu'est-ce que PIM for Groups ?
+    back:
+      en: "Just-in-time membership or ownership of a security group or Microsoft 365 group (not dynamic or on-premises-synchronized groups). Each group has two policies: member and owner."
+      fr: "Appartenance ou propriété just-in-time d'un groupe de sécurité ou Microsoft 365 (hors groupes dynamiques ou synchronisés depuis le site local). Chaque groupe a deux stratégies : membre et propriétaire."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/concept-pim-for-groups
+  - id: pim-license
+    kind: fact
+    front:
+      en: Which license does PIM require?
+      fr: Quelle licence PIM exige-t-il ?
+    back:
+      en: Microsoft Entra ID P2 or Microsoft Entra ID Governance, for eligible or time-bound users, approvers and reviewers. P1 does not include PIM.
+      fr: Microsoft Entra ID P2 ou Microsoft Entra ID Governance, pour les utilisateurs éligibles ou à durée limitée, les approbateurs et les réviseurs. P1 n'inclut pas PIM.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/licensing-fundamentals
+      - https://learn.microsoft.com/en-us/entra/fundamentals/licensing
+  - id: audit-retention
+    kind: fact
+    front:
+      en: How long does PIM audit history last, and how do you keep it longer?
+      fr: Combien de temps l'historique d'audit PIM est-il conservé, et comment le garder plus longtemps ?
+    back:
+      en: 30 days. Route the Microsoft Entra audit logs with Diagnostic Settings to Log Analytics or a storage account.
+      fr: 30 jours. Router les journaux d'audit Microsoft Entra avec les Diagnostic Settings vers Log Analytics ou un compte de stockage.
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-use-audit-log
+  - id: permanent-active
+    kind: trap
+    front:
+      en: Why is a permanent active assignment a weak choice in PIM?
+      fr: Pourquoi une attribution active permanente est-elle un mauvais choix dans PIM ?
+    back:
+      en: "It is a standing privilege: PIM can require MFA only when the assignment is created, never at use. Prefer eligible, or at least a time-bound active assignment."
+      fr: "C'est un privilège permanent : PIM ne peut exiger la MFA qu'à la création de l'attribution, jamais à l'usage. Préférer l'éligible, ou au moins une attribution active limitée dans le temps."
+    sources:
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure
+      - https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings
+      - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices

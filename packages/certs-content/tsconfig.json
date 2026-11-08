@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Les scripts tournent sous Node sans transpilation (type stripping) :
+    // pas d'enum ni de propriétés de paramètre.
+    "erasableSyntaxOnly": true,
+    "lib": ["ES2024"],
+    "types": ["node"]
+  },
+  "include": ["src", "scripts"]
+}
