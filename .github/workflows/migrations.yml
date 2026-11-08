@@ -1,0 +1,35 @@
+# Applique supabase/migrations/ sur le projet Supabase à chaque merge sur main
+# qui touche une migration. Inactif tant que la variable de dépôt
+# MIGRATIONS_AUTO n'est pas "true" (Settings > Secrets and variables > Actions),
+# pour ne pas échouer avant que les secrets existent.
+#
+# Secrets de dépôt à créer : SUPABASE_ACCESS_TOKEN (Account > Access Tokens)
+# et SUPABASE_DB_PASSWORD (mot de passe de la base du projet).
+name: migrations
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: migrations
+
+jobs:
+  db-push:
+    if: ${{ vars.MIGRATIONS_AUTO == 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: rdjikcfidcxfumwvdvyn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase link --project-ref "$PROJECT_REF"
+      - run: supabase db push --include-all

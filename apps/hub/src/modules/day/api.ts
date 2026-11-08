@@ -7,6 +7,7 @@ const keys = {
   tasks: (day: string) => ['day', 'tasks', day] as const,
   events: (day: string) => ['day', 'events', day] as const,
   plan: (day: string) => ['day', 'plan', day] as const,
+  week: (monday: string) => ['day', 'week', monday] as const,
 };
 
 // --------------------------------------------------------------- lectures
@@ -52,6 +53,33 @@ export function usePlan(day: string) {
       const { data, error } = await supabase.from('day_plans').select('*').eq('day', day).maybeSingle();
       if (error) throw error;
       return data ? dayPlans.row.parse(data) : null;
+    },
+  });
+}
+
+/** Semaine lundi-dimanche : rendez-vous, tâches de la semaine et tâches en retard non faites. */
+export function useWeek(monday: string) {
+  return useQuery({
+    queryKey: keys.week(monday),
+    queryFn: async () => {
+      const sunday = addDays(monday, 6);
+      const [start] = dayBounds(monday);
+      const [, end] = dayBounds(sunday);
+      const [ev, tk] = await Promise.all([
+        supabase
+          .from('day_events')
+          .select('*')
+          .lt('starts_at', end.toISOString())
+          .gt('ends_at', start.toISOString())
+          .order('starts_at'),
+        supabase
+          .from('day_tasks')
+          .select('*')
+          .or(`and(due_date.gte.${monday},due_date.lte.${sunday}),and(due_date.lt.${monday},done_at.is.null)`),
+      ]);
+      if (ev.error) throw ev.error;
+      if (tk.error) throw tk.error;
+      return { events: dayEvents.row.array().parse(ev.data), tasks: dayTasks.row.array().parse(tk.data) };
     },
   });
 }
