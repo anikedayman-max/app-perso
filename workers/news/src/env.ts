@@ -1,6 +1,6 @@
 import type { BaseEnv } from '@perso/workers-shared';
 
-/** ANTHROPIC_API_KEY (BaseEnv) inutilisée : le LLM est l'agent planifié. */
+/** ANTHROPIC_API_KEY (BaseEnv) : utilisée par le cron seulement, optionnelle. */
 export interface Env extends BaseEnv {
   TIMEZONE: string;
   RETENTION_DAYS?: string;

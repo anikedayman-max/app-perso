@@ -5,6 +5,7 @@ import {
   newsDigestInput,
   newsProfile,
   zonedToday,
+  type NewsDigestInput,
   type NewsProfileInput,
 } from '@perso/shared';
 import type { Env } from './env';
@@ -34,7 +35,7 @@ export function normalizeNewsUrl(raw: string): string {
   }
 }
 
-async function loadProfile(env: Env, db: SupabaseClient): Promise<NewsProfileInput> {
+export async function loadProfile(env: Env, db: SupabaseClient): Promise<NewsProfileInput> {
   const { data, error } = await db.from('news_profile').select('*').eq('user_id', env.OWNER_USER_ID).maybeSingle();
   if (error) throw new Error(`lecture news_profile: ${error.message}`);
   if (!data) return DEFAULT_NEWS_PROFILE;
@@ -90,7 +91,11 @@ export async function agentContext(env: Env, db: SupabaseClient) {
 export async function agentPutDigest(env: Env, db: SupabaseClient, body: unknown) {
   const parsed = newsDigestInput.safeParse(body);
   if (!parsed.success) throw new Error(`invalid: ${JSON.stringify(parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })))}`);
-  const input = parsed.data;
+  return persistDigest(env, db, parsed.data, 'agent:claude');
+}
+
+/** Écrit un digest validé (agent planifié ou cron). Rejouable sans effet de bord. */
+export async function persistDigest(env: Env, db: SupabaseClient, input: NewsDigestInput, model: string) {
   const day = input.day ?? zonedToday(env.TIMEZONE);
   const profile = await loadProfile(env, db);
 
@@ -104,7 +109,7 @@ export async function agentPutDigest(env: Env, db: SupabaseClient, body: unknown
   const { data: digest, error: e1 } = await db
     .from('news_digests')
     .upsert(
-      { user_id: env.OWNER_USER_ID, day, summary: input.summary, item_count: items.length, model: 'agent:claude' },
+      { user_id: env.OWNER_USER_ID, day, summary: input.summary, item_count: items.length, model },
       { onConflict: 'user_id,day' },
     )
     .select('id')

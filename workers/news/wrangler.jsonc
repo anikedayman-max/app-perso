@@ -5,11 +5,16 @@
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
 
-  // Pas de cron : la veille est préparée chaque matin par un agent planifié
-  // Claude (abonnement, aucun crédit API) qui appelle /agent/*. Budget crons
-  // inchangé : 2/5 (CLAUDE.md §8). Pas de route front : le hub lit la base.
+  // Deux façons de produire le digest (pas de route front : le hub lit la base) :
+  // - cron quotidien 05:37 UTC (6 h 37 l'hiver, 7 h 37 l'été à Paris) : le
+  //   worker lit les flux RSS/Atom du profil et appelle Haiku. Ne fait rien
+  //   sans le secret ANTHROPIC_API_KEY. Budget crons : 3/5 (CLAUDE.md §8).
+  // - agent planifié Claude (abonnement) via /agent/* (voir AGENT.md).
+  // Le premier qui dépose le digest du jour gagne ; le cron n'écrase jamais.
+  "triggers": { "crons": ["37 5 * * *"] },
 
-  // Valeurs NON secrètes. Secret via `wrangler secret put` : SUPABASE_SECRET_KEY
+  // Valeurs NON secrètes. Secrets via `wrangler secret put` :
+  // SUPABASE_SECRET_KEY, ANTHROPIC_API_KEY (cron uniquement)
   "vars": {
     "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
     "OWNER_USER_ID": "cb5820ce-bea8-4baf-8667-c5c0265ff81d",

@@ -78,7 +78,8 @@ export type NewsDigestInput = z.infer<typeof newsDigestInput>;
 
 /**
  * Profil servi tant qu'aucune ligne news_profile n'existe. Modifiable depuis
- * l'onglet Réglages du module.
+ * l'onglet Réglages du module. Préférer des flux RSS/Atom : le cron du worker
+ * ne lit que ceux-là (Anthropic n'en publie pas : seul l'agent planifié le lit).
  */
 export const DEFAULT_NEWS_PROFILE: NewsProfileInput = {
   topics: [
@@ -90,9 +91,9 @@ export const DEFAULT_NEWS_PROFILE: NewsProfileInput = {
   ],
   sources: [
     { name: 'Anthropic', url: 'https://www.anthropic.com/news' },
-    { name: 'OpenAI', url: 'https://openai.com/news/' },
-    { name: 'Google DeepMind', url: 'https://deepmind.google/discover/blog/' },
-    { name: 'Hugging Face', url: 'https://huggingface.co/blog' },
+    { name: 'OpenAI', url: 'https://openai.com/news/rss.xml' },
+    { name: 'Google DeepMind', url: 'https://deepmind.google/blog/rss.xml' },
+    { name: 'Hugging Face', url: 'https://huggingface.co/blog/feed.xml' },
     { name: 'Simon Willison', url: 'https://simonwillison.net/atom/everything/' },
     { name: 'Import AI', url: 'https://importai.substack.com/feed' },
     { name: 'Hacker News (IA)', url: 'https://hnrss.org/newest?q=LLM+OR+Claude+OR+OpenAI&points=150' },
