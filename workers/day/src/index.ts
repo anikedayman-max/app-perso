@@ -68,13 +68,7 @@ export default {
       const msg = String(err);
       console.error(JSON.stringify({ job: 'day:plan', event: 'error', error: msg }));
       // Code d'erreur lisible côté front, sans jamais renvoyer le détail brut.
-      const code = /credit balance/i.test(msg)
-        ? 'anthropic_credit'
-        : /Anthropic 401/.test(msg)
-          ? 'anthropic_key'
-          : /invalid_grant|invalid_client|Google token/.test(msg)
-            ? 'google_auth'
-            : 'plan_failed';
+      const code = /invalid_grant|invalid_client|Google token/.test(msg) ? 'google_auth' : 'plan_failed';
       return json({ error: code }, 502, cors);
     }
   },

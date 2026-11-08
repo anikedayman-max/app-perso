@@ -162,8 +162,6 @@ export const PLAN_ENDPOINT = import.meta.env.VITE_DAY_WORKER_URL
   : null;
 
 const PLAN_ERRORS: Record<string, string> = {
-  anthropic_credit: 'Crédit Anthropic épuisé : recharge sur platform.claude.com > Billing.',
-  anthropic_key: 'Clé Anthropic refusée : vérifie ANTHROPIC_API_KEY dans le worker.',
   google_auth: 'Accès Google Agenda refusé : refaire le refresh token (GOOGLE_REFRESH_TOKEN).',
   unauthorized: 'Session expirée : déconnecte-toi puis reconnecte-toi.',
 };
