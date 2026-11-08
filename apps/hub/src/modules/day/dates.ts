@@ -46,3 +46,16 @@ export function dayLabel(day: string): string {
   const s = LABEL.format(at(day, '12:00'));
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** Lundi de la semaine qui contient `day`. */
+export function mondayOf(day: string): string {
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+  const dow = (new Date(y, m - 1, d).getDay() + 6) % 7; // lundi = 0
+  return addDays(day, -dow);
+}
+
+const SHORT = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' });
+
+export function shortDayLabel(day: string): string {
+  return SHORT.format(at(day, '12:00'));
+}
