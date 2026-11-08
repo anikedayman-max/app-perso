@@ -1,0 +1,198 @@
+lessonId: sc500-d1-keyvault-defender
+cards:
+  - id: cspm-vs-kv-plan
+    kind: comparison
+    front:
+      en: Defender CSPM vs Defender for Key Vault, what does each do?
+      fr: Defender CSPM et Defender for Key Vault, quel rôle pour chacun ?
+    back:
+      en: "Defender CSPM (paid posture plan) finds exposed plaintext secrets in VMs, cloud deployments and code repositories. Defender for Key Vault is threat protection: it detects anomalous access to vaults and raises alerts."
+      fr: "Defender CSPM (plan de posture payant) trouve les secrets en clair exposés dans les VM, les déploiements cloud et les dépôts de code. Defender for Key Vault est une protection contre les menaces : il détecte les accès anormaux aux coffres et émet des alertes."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-key-vault-introduction
+  - id: secrets-scan-plans
+    kind: fact
+    front:
+      en: Which plans provide secrets scanning of machines, cloud deployments and code repositories?
+      fr: Quels plans fournissent le scan de secrets des machines, des déploiements cloud et des dépôts de code ?
+    back:
+      en: "Machines: Defender CSPM or Defender for Servers Plan 2. Cloud deployment resources: Defender CSPM. Code repositories (Azure DevOps): Defender CSPM."
+      fr: "Machines : Defender CSPM ou Defender for Servers Plan 2. Ressources de déploiement cloud : Defender CSPM. Dépôts de code (Azure DevOps) : Defender CSPM."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning
+  - id: foundational-no-secrets
+    kind: trap
+    front:
+      en: Does the free Foundational CSPM plan include agentless VM secrets scanning?
+      fr: Le plan gratuit Foundational CSPM inclut-il le scan de secrets agentless des VM ?
+    back:
+      en: "No. Agentless VM secrets scanning is a Defender CSPM (paid) capability. Foundational CSPM gives asset inventory, secure score, recommendations and the Microsoft Cloud Security Benchmark."
+      fr: "Non. Le scan de secrets agentless des VM est une capacité du plan Defender CSPM (payant). Foundational CSPM apporte l'asset inventory, le secure score, les recommandations et le Microsoft Cloud Security Benchmark."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-cloud-security-posture-management
+  - id: agentless-how
+    kind: definition
+    front:
+      en: How does agentless machine secrets scanning work?
+      fr: Comment fonctionne le scan de secrets agentless des machines ?
+    back:
+      en: "Defender for Cloud snapshots the VM disks and analyzes the copy out of band, then sends the metadata and deletes the snapshot. No agent, no network connectivity requirement, no VM performance impact. It covers Azure VMs and AWS/GCP instances."
+      fr: "Defender for Cloud fait un snapshot des disques de la VM et analyse la copie hors bande, puis envoie les métadonnées et supprime le snapshot. Aucun agent, aucune connectivité réseau requise, aucun impact sur les performances. Il couvre les VM Azure et les instances AWS/GCP."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-agentless-data-collection
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning-servers
+  - id: cloud-deployment-scan
+    kind: definition
+    front:
+      en: What is cloud deployment secrets scanning?
+      fr: Qu'est-ce que le scan de secrets des déploiements cloud ?
+    back:
+      en: "Agentless scan of infrastructure-as-code deployment resources (Azure Resource Manager, AWS CloudFormation) through the control plane API, looking at deployment metadata such as templates, parameters, outputs and tags. Defender CSPM plan required."
+      fr: "Scan agentless des ressources de déploiement d'infrastructure as code (Azure Resource Manager, AWS CloudFormation) via l'API du plan de contrôle, sur les métadonnées de déploiement : modèles, paramètres, sorties, tags. Plan Defender CSPM requis."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning-cloud-deployment
+  - id: secrets-where-findings
+    kind: fact
+    front:
+      en: Where do secrets findings appear in Defender for Cloud?
+      fr: Où voit-on les résultats de secrets dans Defender for Cloud ?
+    back:
+      en: "Asset inventory, recommendations (under the Remediate vulnerabilities control), cloud security explorer and attack paths. Not every method applies to every secret type."
+      fr: "Asset inventory, recommandations (dans le contrôle Remediate vulnerabilities), cloud security explorer et attack paths. Toutes les méthodes ne s'appliquent pas à tous les types de secrets."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning
+  - id: secrets-recommendations
+    kind: fact
+    front:
+      en: Name the Azure secrets recommendations raised for VMs and for deployments.
+      fr: Quelles recommandations Azure de secrets pour les VM et pour les déploiements ?
+    back:
+      en: "VMs: Machines should have secrets findings resolved. Deployments: Azure Resource Manager deployments should have secrets findings resolved."
+      fr: "VM : Machines should have secrets findings resolved. Déploiements : Azure Resource Manager deployments should have secrets findings resolved."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning-servers
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning-cloud-deployment
+  - id: cspm-enable-owner
+    kind: trap
+    front:
+      en: Why might attack paths show no vulnerabilities after Defender CSPM is enabled?
+      fr: Pourquoi les attack paths peuvent-ils ne montrer aucune vulnérabilité après l'activation de Defender CSPM ?
+    back:
+      en: "Agentless scanning needs the Subscription Owner to enable the plan. With a lower role the plan turns on but the agentless scanner does not, so attack path analysis and security explorer do not populate with vulnerabilities."
+      fr: "L'agentless scanning exige que le Subscription Owner active le plan. Avec un rôle inférieur, le plan s'active mais pas le scanner agentless : attack path analysis et security explorer ne se remplissent pas de vulnérabilités."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/tutorial-enable-cspm-plan
+  - id: cspm-enable-path
+    kind: fact
+    front:
+      en: How do you enable the Defender CSPM plan?
+      fr: Comment activer le plan Defender CSPM ?
+    back:
+      en: "Microsoft Defender for Cloud > Environment settings > select the subscription (or AWS account / GCP project) > toggle Defender CSPM to On > Save. Settings then opens the plan's components."
+      fr: "Microsoft Defender for Cloud > Environment settings > choisir l'abonnement (ou compte AWS / projet GCP) > basculer Defender CSPM sur On > Save. Settings ouvre ensuite les composants du plan."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/tutorial-enable-cspm-plan
+  - id: secrets-view-roles
+    kind: fact
+    front:
+      en: Which roles let a user use secrets scanning results and the cloud security explorer?
+      fr: Quels rôles permettent d'utiliser les résultats de secrets et le cloud security explorer ?
+    back:
+      en: Any one of Security Reader, Security Admin, Reader, Contributor or Owner.
+      fr: "L'un de ces rôles : Security Reader, Security Admin, Reader, Contributor ou Owner."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/how-to-manage-cloud-security-explorer
+  - id: plan-enable-roles
+    kind: fact
+    front:
+      en: Which roles can enable or disable a Defender plan on a subscription?
+      fr: Quels rôles peuvent activer ou désactiver un plan Defender sur un abonnement ?
+    back:
+      en: "Security Admin, Contributor (subscription level) and Owner. Security Reader and Reader cannot. Owner is required to enable all capabilities of a plan."
+      fr: "Security Admin, Contributor (niveau abonnement) et Owner. Security Reader et Reader ne le peuvent pas. Owner est requis pour activer toutes les capacités d'un plan."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/permissions
+  - id: kv-enable
+    kind: fact
+    front:
+      en: How do you enable Defender for Key Vault?
+      fr: Comment activer Defender for Key Vault ?
+    back:
+      en: "Prerequisite: Defender for Cloud enabled on the subscription. Then Microsoft Defender for Cloud > Environment settings > subscription > toggle the Key Vault plan to On > Save."
+      fr: "Prérequis : Defender for Cloud activé sur l'abonnement. Puis Microsoft Defender for Cloud > Environment settings > abonnement > basculer le plan Key Vault sur On > Save."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/tutorial-enable-key-vault-plan
+  - id: kv-detects
+    kind: definition
+    front:
+      en: What does Defender for Key Vault detect?
+      fr: Que détecte Defender for Key Vault ?
+    back:
+      en: "Unusual and potentially harmful attempts to access or exploit key vaults: suspicious or TOR IPs, unusual operation volume, unusual users or applications, unusual denied access, Secret List then Secret Get."
+      fr: "Les tentatives inhabituelles et potentiellement malveillantes d'accès ou d'exploitation des coffres : IP suspectes ou TOR, volume d'opérations inhabituel, utilisateurs ou applications inhabituels, accès refusés inhabituels, Secret List puis Secret Get."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-key-vault-introduction
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/alerts-azure-key-vault
+  - id: kv-secret-dump-alert
+    kind: fact
+    front:
+      en: Which Defender for Key Vault alert is typically associated with secret dumping?
+      fr: Quelle alerte Defender for Key Vault est typiquement associée au secret dumping ?
+    back:
+      en: "Suspicious secret listing and query in a key vault (KV_ListGetAnomaly): an anomalous Secret List operation followed by one or more Secret Get operations."
+      fr: "Suspicious secret listing and query in a key vault (KV_ListGetAnomaly) : une opération Secret List anormale suivie d'une ou plusieurs opérations Secret Get."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/alerts-azure-key-vault
+  - id: kv-alert-surfaces
+    kind: fact
+    front:
+      en: Where do Defender for Key Vault alerts appear?
+      fr: Où apparaissent les alertes Defender for Key Vault ?
+    back:
+      en: "On the key vault's Security page, in Workload protections and on Defender for Cloud's security alerts page. Email to relevant people is optional."
+      fr: "Sur la page Security du coffre, dans Workload protections et sur la page security alerts de Defender for Cloud. L'envoi d'e-mail aux personnes concernées est optionnel."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-key-vault-introduction
+  - id: kv-no-block
+    kind: trap
+    front:
+      en: When Defender for Key Vault flags suspicious access, who carries out the response steps?
+      fr: Quand Defender for Key Vault signale un accès suspect, qui applique les mesures de réponse ?
+    back:
+      en: "The administrator, manually: Defender for Key Vault detects and alerts with investigation guidance, but the documented steps (enable the vault firewall, remove or restrict the principal, review Entra roles, rotate affected secrets, keys and certificates) are carried out by hand, not automatically by the plan."
+      fr: "L'administrateur, manuellement : Defender for Key Vault détecte et alerte avec des conseils d'investigation, mais les étapes documentées (activer le pare-feu du coffre, retirer ou restreindre le principal, revoir les rôles Entra, faire tourner les secrets, clés et certificats touchés) sont exécutées à la main, pas automatiquement par le plan."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-key-vault-introduction
+  - id: kv-known-user-alert
+    kind: trap
+    front:
+      en: A Defender for Key Vault alert names a user your team knows. Can you dismiss it?
+      fr: Une alerte Defender for Key Vault désigne un utilisateur connu de l'équipe. Peut-on l'écarter ?
+    back:
+      en: "No. The plan is designed to spot suspicious activity caused by stolen credentials, so contact the user or application owner and confirm the activity was legitimate. A suppression rule can cut noise if needed."
+      fr: "Non. Le plan sert à repérer l'activité suspecte liée à des identifiants volés : contacter l'utilisateur ou le propriétaire de l'application et confirmer que l'activité était légitime. Une règle de suppression peut réduire le bruit."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-key-vault-introduction
+  - id: kv-licensing
+    kind: fact
+    front:
+      en: How is Defender for Key Vault billed?
+      fr: Comment Defender for Key Vault est-il facturé ?
+    back:
+      en: "As shown on the Defender for Cloud pricing page (estimate with the cost calculator). Per the docs, a subscription with no key vaults is not charged, and vaults created later are protected automatically, when charges begin."
+      fr: "Selon la page de tarification de Defender for Cloud (estimation avec le cost calculator). D'après la documentation, un abonnement sans coffre n'est pas facturé, et les coffres créés plus tard sont protégés automatiquement, la facturation commençant alors."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-key-vault-introduction
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/recommendations-reference-identity-access
+  - id: ssh-unverified
+    kind: fact
+    front:
+      en: What does "unverified" mean for an SSH key found by secrets scanning?
+      fr: Que signifie « unverified » pour une clé SSH trouvée par le scan de secrets ?
+    back:
+      en: "The scanning engine checks whether an SSH private key can be used to move laterally. Keys that are not successfully verified are categorized as unverified on the Recommendations page. Test-related directories are excluded."
+      fr: "Le moteur de scan vérifie si une clé privée SSH permet un déplacement latéral. Les clés dont la vérification échoue sont classées « unverified » sur la page Recommendations. Les répertoires liés aux tests sont exclus."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/secrets-scanning-servers

@@ -1,0 +1,470 @@
+id: ccarf-d1-subagent-context
+certId: ccar-f
+kind: skill
+skillIds: [D1.1.3]
+estMinutes: 14
+level: core
+prerequisites: [ccarf-d1-agentic-loop]
+title:
+  fr: "Invocation des sous-agents, passage de contexte et lancement"
+  en: "Subagent invocation, context passing, and spawning"
+tldr:
+  fr:
+    - "Claude invoque les sous-agents via l'outil Agent, que le guide d'examen appelle encore Task : Claude Code v2.1.63 l'a renommé, et les références Task(...) des paramètres et des définitions d'agents restent valides comme alias."
+    - "Dans l'Agent SDK, allowedTools pré-approuve des outils sans restreindre ceux qui existent ; lister Agent (ou Task) dans allowedTools du coordinateur, comme le font tous les exemples et le guide, est la configuration attendue."
+    - "Un sous-agent non forké démarre avec un contexte neuf : rien de la conversation du parent ne passe, seule la chaîne prompt de l'appel Agent transporte les constats dont il a besoin."
+    - "Un AgentDefinition n'exige que description et prompt ; tools, model et les autres champs sont optionnels."
+    - "Pour des sous-agents parallèles, le coordinateur émet plusieurs appels Agent dans une même réponse ; pour explorer une autre piste depuis une analyse commune, on forke la session (fork_session / forkSession)."
+  en:
+    - "Claude invokes subagents through the Agent tool, which the exam guide still calls Task: Claude Code v2.1.63 renamed it, and Task(...) references in settings and agent definitions still work as aliases."
+    - "In the Agent SDK, allowedTools pre-approves tools without restricting which tools exist; listing Agent (or Task) in the coordinator's allowedTools, as every example and the guide do, is the expected configuration."
+    - "A non-fork subagent starts with a fresh context: nothing from the parent conversation carries over, so the Agent call's prompt string must carry every finding it needs."
+    - "An AgentDefinition requires only description and prompt; tools, model, and the other fields are optional."
+    - "For parallel subagents, the coordinator emits several Agent calls in one response; to explore another direction from a shared analysis, you fork the session (fork_session / forkSession)."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: "Le coordinateur émet un ou plusieurs appels à l'outil Agent. Un sous-agent non forké (le cas par défaut dans l'Agent SDK) ne reçoit que son propre system prompt, les définitions d'outils, le CLAUDE.md chargé et la chaîne de prompt de l'appel ; il tourne dans sa propre boucle et seul son dernier message revient au parent."
+    en: "The coordinator emits one or more Agent tool calls. A non-fork subagent (the default in the Agent SDK) receives only its own system prompt, tool definitions, the loaded CLAUDE.md, and the call's prompt string; it runs its own loop and only its final message returns to the parent."
+  recall: true
+  nodes:
+    - id: coordinatorSetup
+      label: { fr: "Configuration du coordinateur", en: "Coordinator setup" }
+      shape: stadium
+      detail:
+        fr: "Les AgentDefinition sont passées dans agents ; Agent est listé dans allowedTools (pré-approbation) et n'est pas retiré par disallowedTools."
+        en: "AgentDefinitions are passed in agents; Agent is listed in allowedTools (pre-approval) and not removed by disallowedTools."
+    - id: emitAgentCalls
+      label: { fr: "Appels Agent dans une réponse", en: "Agent calls in one response" }
+      shape: box
+      detail:
+        fr: 'Claude émet un ou plusieurs blocs tool_use nommés "Agent" dans la même réponse, un par sous-tâche indépendante.'
+        en: 'Claude emits one or more tool_use blocks named "Agent" in the same response, one per independent subtask.'
+    - id: contextOrigin
+      label: { fr: "Sous-agent forké ?", en: "Fork subagent?" }
+      shape: decision
+      detail:
+        fr: "Un fork (type de sous-agent fork, possible seulement quand le fork mode est actif) hérite de toute la conversation ; le fork mode est désactivé par défaut dans l'Agent SDK."
+        en: "A fork (the fork subagent type, available only when fork mode is on) inherits the whole conversation; fork mode is off by default in the Agent SDK."
+    - id: freshStart
+      label: { fr: "Contexte neuf", en: "Fresh context" }
+      shape: box
+      detail:
+        fr: "Ni historique ni résultats d'outils du parent, ni system prompt du parent ; mais son propre prompt, ses définitions d'outils et le CLAUDE.md chargé."
+        en: "No parent history, tool results, or system prompt; but its own prompt, its tool definitions, and the loaded CLAUDE.md."
+    - id: explicitPrompt
+      label: { fr: "Prompt explicite", en: "Explicit prompt" }
+      shape: box
+      detail:
+        fr: "La chaîne prompt de l'appel Agent est le seul canal parent vers sous-agent : chemins, constats, sources et décisions doivent y être écrits."
+        en: "The Agent call's prompt string is the only parent-to-subagent channel: paths, findings, sources, and decisions must be written into it."
+    - id: forkedStart
+      label: { fr: "Conversation héritée", en: "Inherited conversation" }
+      shape: box
+      detail:
+        fr: "Même system prompt, mêmes outils, même modèle et même historique que la session principale."
+        en: "Same system prompt, tools, model, and message history as the main session."
+    - id: subagentLoop
+      label: { fr: "Boucle propre au sous-agent", en: "Subagent's own loop" }
+      shape: box
+      detail:
+        fr: "Ses appels d'outils intermédiaires restent dans son propre contexte."
+        en: "Its intermediate tool calls stay inside its own context."
+    - id: parentContinues
+      label: { fr: "Dernier message au parent", en: "Final message to parent" }
+      shape: round
+      detail:
+        fr: "Seul le dernier message revient comme résultat de l'outil Agent ; le coordinateur synthétise ensuite."
+        en: "Only the final message returns as the Agent tool result; the coordinator then synthesizes."
+  edges:
+    - { from: coordinatorSetup, to: emitAgentCalls }
+    - { from: emitAgentCalls, to: contextOrigin }
+    - {
+        from: contextOrigin,
+        to: freshStart,
+        label: { fr: "non (défaut SDK)", en: "no (SDK default)" },
+      }
+    - {
+        from: contextOrigin,
+        to: forkedStart,
+        label: { fr: "oui (fork mode)", en: "yes (fork mode)" },
+      }
+    - { from: freshStart, to: explicitPrompt }
+    - { from: explicitPrompt, to: subagentLoop }
+    - { from: forkedStart, to: subagentLoop }
+    - { from: subagentLoop, to: parentContinues }
+  recap:
+    - title:
+        fr: Déléguer
+        en: Delegate
+      nodeIds:
+        - coordinatorSetup
+        - emitAgentCalls
+    - title:
+        fr: Définir le contexte
+        en: Set context
+      nodeIds:
+        - contextOrigin
+        - freshStart
+        - explicitPrompt
+        - forkedStart
+    - title:
+        fr: Exécuter et rendre compte
+        en: Execute and report
+      nodeIds:
+        - subagentLoop
+        - parentContinues
+concepts:
+  - fr: >-
+      Claude lance un sous-agent en appelant un outil dédié. Le guide d'examen le nomme Task ; Claude
+      Code v2.1.63 l'a renommé Agent, et les références Task(...) existantes dans les paramètres et
+      les définitions d'agents fonctionnent toujours comme alias. Dans l'Agent SDK, les blocs
+      tool_use portent name: "Agent", mais la liste d'outils du message system:init l'appelle
+      encore "Task" ; la documentation conseille de tester les deux noms pour détecter une
+      invocation. Les deux termes désignent donc le même mécanisme.
+      Le guide d'examen exige que allowedTools du coordinateur contienne "Task". Dans la
+      documentation actuelle, allowedTools (allowed_tools en Python) est une liste de
+      pré-approbation : les outils listés s'exécutent sans demande d'autorisation, et un outil non
+      listé reste disponible, son appel passant par le permission mode puis canUseTool. L'outil
+      Agent ne demande pas d'autorisation par défaut, et c'est disallowedTools qui retire un outil
+      du contexte de Claude. Tous les exemples de la documentation mettent néanmoins "Agent" dans
+      allowedTools à côté des définitions agents : c'est la configuration à retenir pour
+      l'examen, qui convient aux deux lectures. Pour empêcher un coordinateur de lancer des
+      sous-agents, on retire Agent avec disallowedTools, pas en l'omettant de allowedTools.
+    en: >-
+      Claude launches a subagent by calling a dedicated tool. The exam guide names it Task; Claude
+      Code v2.1.63 renamed it Agent, and existing Task(...) references in settings and agent
+      definitions still work as aliases. In the Agent SDK, tool_use blocks carry name: "Agent", but
+      the system:init message's tools list still calls it "Task"; the docs advise matching both
+      names to detect an invocation. Both terms therefore name the same mechanism.
+      The exam guide requires the coordinator's allowedTools to include "Task". In the current
+      docs, allowedTools (allowed_tools in Python) is a pre-approval list: listed tools run without
+      a permission prompt, and an unlisted tool stays available, its calls falling through to the
+      permission mode and then canUseTool. The Agent tool does not ask for permission by default,
+      and disallowedTools is what removes a tool from Claude's context. Every docs example still
+      puts "Agent" in allowedTools next to the agents definitions: that is the configuration to
+      remember for the exam, and it fits both readings. To stop a coordinator from spawning
+      subagents, remove Agent with disallowedTools rather than leaving it out of allowedTools.
+  - fr: >-
+      Un sous-agent programmatique se définit avec un AgentDefinition, dans le paramètre agents de
+      query(). Seuls description (quand Claude doit l'utiliser) et prompt (son system prompt) sont
+      obligatoires. Parmi les champs optionnels : tools (liste restreinte ; omis, le sous-agent
+      hérite de tous les outils disponibles pour les sous-agents), disallowedTools, model (omis,
+      Claude Code suit l'ordre de choix du modèle des sous-agents), skills, memory, mcpServers,
+      maxTurns, background, effort et permissionMode. Les sous-agents peuvent aussi être des
+      fichiers markdown sous .claude/agents/ (frontmatter avec name et description obligatoires,
+      corps = system prompt) ; une définition programmatique de même nom l'emporte sur le fichier.
+    en: >-
+      A programmatic subagent is defined with an AgentDefinition, in the agents parameter of
+      query(). Only description (when Claude should use it) and prompt (its system prompt) are
+      required. Optional fields include tools (a restricted list; if omitted, the subagent inherits
+      every tool available to subagents), disallowedTools, model (if omitted, Claude Code follows
+      the subagent model order), skills, memory, mcpServers, maxTurns, background, effort, and
+      permissionMode. Subagents can also be markdown files under .claude/agents/ (frontmatter with
+      required name and description, body as the system prompt); a programmatic definition with
+      the same name wins over the file.
+  - fr: >-
+      Sauf pour un fork, le contexte d'un sous-agent démarre neuf mais pas vide : il contient son
+      propre system prompt, la chaîne prompt de l'appel Agent, les définitions d'outils et le
+      CLAUDE.md du projet (sauf omitClaudeMd). Il ne reçoit ni l'historique de conversation du
+      parent, ni ses résultats d'outils, ni son system prompt. Chaque invocation crée une nouvelle
+      instance : rien n'est partagé automatiquement entre deux sous-agents, sauf si l'on reprend
+      explicitement un sous-agent ou qu'on lui donne un répertoire memory persistant. Le seul
+      canal du parent vers le sous-agent est donc la chaîne prompt : les résultats de recherche web
+      et les analyses de documents qu'un sous-agent de synthèse doit exploiter doivent y figurer en
+      entier. Un fork est l'exception : ce type de sous-agent hérite de toute la conversation, mais
+      il n'est disponible que si le fork mode est actif, ce qui n'est pas le cas par défaut dans
+      l'Agent SDK.
+      Quand des constats de plusieurs sources passent d'un agent à l'autre, le guide d'examen
+      recommande un format structuré qui sépare le contenu de ses métadonnées (URL source, nom du
+      document, numéro de page) : chaque constat reste lié à sa source et le sous-agent de
+      synthèse peut citer correctement. Dans l'article d'Anthropic sur son système de recherche
+      multi-agents, un CitationAgent dédié rattache ensuite chaque affirmation du rapport à sa
+      source.
+    en: >-
+      Except for a fork, a subagent's context starts fresh but not empty: it holds its own system
+      prompt, the Agent call's prompt string, tool definitions, and the project CLAUDE.md (unless
+      omitClaudeMd is set). It gets neither the parent's conversation history, nor its tool
+      results, nor its system prompt. Each invocation creates a new instance: nothing is shared
+      automatically between two subagents unless you explicitly resume a subagent or give it a
+      persistent memory directory. The prompt string is therefore the only parent-to-subagent
+      channel: the web search results and document analyses a synthesis subagent must use have to
+      be written into it in full. A fork is the exception: that subagent type inherits the whole
+      conversation, but it is only available when fork mode is on, which it is not by default in
+      the Agent SDK.
+      When findings from several sources pass from one agent to another, the exam guide recommends
+      a structured format that separates content from its metadata (source URL, document name, page
+      number): each finding stays tied to its source and the synthesis subagent can cite correctly.
+      In Anthropic's article on its multi-agent research system, a dedicated CitationAgent then ties
+      each claim in the report to its source.
+  - fr: >-
+      Pour lancer des sous-agents en parallèle, le coordinateur émet plusieurs appels Agent dans une
+      seule réponse plutôt qu'un appel par tour : c'est la pratique du guide, et la boucle de l'Agent
+      SDK peut exécuter en parallèle plusieurs appels d'outils demandés dans un même tour. Dans
+      l'article d'Anthropic, l'agent principal lance 3 à 5 sous-agents en parallèle plutôt qu'en
+      série, ce qui a réduit le temps de recherche jusqu'à 90 % sur les requêtes complexes. Le même
+      article décrit ce que doit contenir chaque tâche déléguée : un objectif, un format de sortie,
+      des indications sur les outils et sources à utiliser, et des limites claires. Des consignes
+      trop vagues provoquent doublons et lacunes, mais la stratégie de prompt privilégie de bonnes
+      heuristiques plutôt que des règles rigides, pour que le sous-agent adapte sa démarche à ce
+      qu'il découvre.
+    en: >-
+      To launch subagents in parallel, the coordinator emits several Agent calls in a single
+      response instead of one call per turn: that is the guide's practice, and the Agent SDK loop
+      can run several tool calls requested in the same turn concurrently. In Anthropic's article,
+      the lead agent spins up 3 to 5 subagents in parallel rather than serially, which cut research
+      time by up to 90% on complex queries. The same article lists what each delegated task needs:
+      an objective, an output format, guidance on the tools and sources to use, and clear
+      boundaries. Instructions that are too vague cause duplicated work and gaps, yet the prompting
+      strategy favors good heuristics over rigid rules, so the subagent can adapt its approach to
+      what it finds.
+  - fr: >-
+      La gestion de sessions par fork sert à explorer des approches divergentes depuis une même base
+      d'analyse. Dans l'Agent SDK, on reprend une session avec resume et fork_session=True (Python)
+      ou forkSession: true (TypeScript) : une nouvelle session démarre avec une copie de
+      l'historique de l'originale, reçoit son propre session_id et diverge ; la session d'origine et
+      son historique restent inchangés et peuvent être repris séparément. Le fork copie
+      l'historique de conversation, pas le système de fichiers. À ne pas confondre avec resume seul
+      (qui poursuit la même session) ni avec un sous-agent fork (qui hérite de la conversation
+      courante à l'intérieur d'une session).
+    en: >-
+      Fork-based session management lets you explore divergent approaches from a shared analysis
+      baseline. In the Agent SDK, you resume a session with resume plus fork_session=True (Python)
+      or forkSession: true (TypeScript): a new session starts with a copy of the original's
+      history, gets its own session_id, and diverges; the original session and its history stay
+      unchanged and can be resumed separately. The fork copies the conversation history, not the
+      filesystem. Do not confuse it with resume alone (which continues the same session) or with a
+      fork subagent (which inherits the current conversation inside one session).
+keyPoints:
+  - id: kp-agent-tool-name
+    fr: >-
+      Claude lance les sous-agents avec l'outil Agent, que le guide d'examen appelle Task : Claude
+      Code v2.1.63 l'a renommé, et les blocs tool_use le nomment désormais "Agent".
+    en: >-
+      Claude spawns subagents with the Agent tool, which the exam guide calls Task: Claude Code
+      v2.1.63 renamed it, and tool_use blocks now name it "Agent".
+    examWeight: high
+  - id: kp-task-alias
+    fr: >-
+      Les références Task(...) dans les paramètres et les définitions d'agents fonctionnent toujours
+      comme alias, et la liste d'outils du message system:init appelle encore l'outil "Task".
+    en: >-
+      Task(...) references in settings and agent definitions still work as aliases, and the
+      system:init message's tools list still calls the tool "Task".
+    examWeight: high
+  - id: kp-allowedtools-agent
+    fr: >-
+      Selon le guide, allowedTools du coordinateur doit inclure Task (aujourd'hui Agent). Dans la
+      documentation, allowedTools pré-approuve les outils sans limiter ceux qui existent, et Agent
+      ne demande pas d'autorisation par défaut ; tous les exemples listent néanmoins "Agent" dans
+      allowedTools, ce qui satisfait les deux lectures.
+    en: >-
+      Per the guide, the coordinator's allowedTools must include Task (now Agent). In the docs,
+      allowedTools pre-approves tools without limiting which ones exist, and Agent does not ask for
+      permission by default; every example still lists "Agent" in allowedTools, which satisfies
+      both readings.
+    examWeight: high
+  # review: the exam guide says allowedTools "must include Task" for a coordinator to invoke
+  # subagents; current docs (agent-sdk/permissions, tools-reference) say allowedTools only
+  # auto-approves, unlisted tools stay available, and Agent needs no permission. Confirm the exam
+  # still expects "include Agent/Task in allowedTools" as the right answer.
+  - id: kp-context-not-inherited
+    fr: >-
+      Sauf pour un fork, un sous-agent démarre avec un contexte neuf, sans l'historique, les
+      résultats d'outils ni le system prompt du parent, et rien n'est partagé automatiquement entre
+      deux invocations de sous-agents.
+    en: >-
+      Except for a fork, a subagent starts with a fresh context, without the parent's history, tool
+      results, or system prompt, and nothing is shared automatically between two subagent
+      invocations.
+    examWeight: high
+  - id: kp-explicit-prompt
+    fr: >-
+      La chaîne prompt de l'appel Agent est le seul canal du parent vers le sous-agent : les
+      constats complets des agents précédents, chemins de fichiers et décisions doivent y être
+      écrits.
+    en: >-
+      The Agent call's prompt string is the only parent-to-subagent channel: complete findings from
+      earlier agents, file paths, and decisions must be written into it.
+    examWeight: high
+  - id: kp-agentdefinition-required
+    fr: >-
+      Un AgentDefinition n'exige que description (quand l'utiliser) et prompt (son system prompt) ;
+      tools restreint ses outils et, omis, il hérite de tous les outils disponibles pour les
+      sous-agents.
+    en: >-
+      An AgentDefinition requires only description (when to use it) and prompt (its system prompt);
+      tools restricts its tools and, if omitted, it inherits every tool available to subagents.
+    examWeight: medium
+  - id: kp-structured-attribution
+    fr: >-
+      Pour transmettre des constats à un sous-agent de synthèse, séparer le contenu de ses
+      métadonnées (URL, document, page) dans un format structuré, pour préserver l'attribution des
+      sources.
+    en: >-
+      When passing findings to a synthesis subagent, separate content from its metadata (URL,
+      document, page) in a structured format, to preserve source attribution.
+    examWeight: medium
+  - id: kp-parallel-launch
+    fr: >-
+      Des sous-agents parallèles s'obtiennent en émettant plusieurs appels Agent dans une seule
+      réponse du coordinateur, pas en les répartissant sur des tours successifs.
+    en: >-
+      Parallel subagents come from emitting several Agent calls in a single coordinator response,
+      not from spreading them across successive turns.
+    examWeight: high
+  - id: kp-goal-oriented-prompt
+    fr: >-
+      Une tâche déléguée précise l'objectif, le format de sortie, les outils et sources utiles et les
+      limites, puis laisse le sous-agent adapter sa démarche : des heuristiques plutôt qu'une
+      procédure rigide.
+    en: >-
+      A delegated task states the objective, the output format, useful tools and sources, and the
+      boundaries, then lets the subagent adapt its approach: heuristics rather than a rigid
+      procedure.
+    examWeight: medium
+  - id: kp-fork-session
+    fr: >-
+      resume avec fork_session / forkSession crée une nouvelle session qui part d'une copie de
+      l'historique puis diverge sous son propre session_id ; la session d'origine reste intacte.
+    en: >-
+      resume with fork_session / forkSession creates a new session that starts from a copy of the
+      history and diverges under its own session_id; the original session stays intact.
+    examWeight: medium
+comparison:
+  title:
+    fr: "Sous-agent standard, sous-agent fork et session forkée"
+    en: "Standard subagent, fork subagent, and forked session"
+  columns:
+    - { fr: "Sous-agent standard", en: "Standard subagent" }
+    - { fr: "Sous-agent fork", en: "Fork subagent" }
+    - { fr: "Session forkée (fork_session)", en: "Forked session (fork_session)" }
+  rows:
+    - label: { fr: "Déclenchement", en: "Triggered by" }
+      cells:
+        - fr: "Appel à l'outil Agent (type défini ou general-purpose)"
+          en: "Agent tool call (defined type or general-purpose)"
+        - fr: "Appel Agent demandant le type fork, si le fork mode est actif"
+          en: "Agent call requesting the fork type, when fork mode is on"
+        - fr: "Option de query() : resume + fork_session / forkSession"
+          en: "query() option: resume + fork_session / forkSession"
+    - label: { fr: "Contexte de départ", en: "Starting context" }
+      cells:
+        - fr: "Neuf : son prompt, ses outils, CLAUDE.md et la chaîne prompt de l'appel"
+          en: "Fresh: its prompt, its tools, CLAUDE.md, and the call's prompt string"
+        - fr: "Toute la conversation courante, même system prompt, outils et modèle"
+          en: "The whole current conversation, same system prompt, tools, and model"
+        - fr: "Copie de l'historique de la session reprise"
+          en: "Copy of the resumed session's history"
+    - label: { fr: "Ce qui revient", en: "What comes back" }
+      cells:
+        - fr: "Son dernier message, comme résultat de l'outil Agent"
+          en: "Its final message, as the Agent tool result"
+        - fr: "Son dernier message, comme résultat de l'outil Agent"
+          en: "Its final message, as the Agent tool result"
+        - fr: "Une session indépendante avec son propre session_id ; l'originale est inchangée"
+          en: "An independent session with its own session_id; the original is unchanged"
+    - label: { fr: "Usage typique", en: "Typical use" }
+      cells:
+        - fr: "Isoler et paralléliser des sous-tâches indépendantes"
+          en: "Isolating and parallelizing independent subtasks"
+        - fr: "Tâche annexe qui aurait besoin de tout le contexte"
+          en: "Side task that would need all the context"
+        - fr: "Explorer une autre approche depuis une base d'analyse commune"
+          en: "Exploring another approach from a shared analysis baseline"
+decisionRules:
+  - fr: "Si un sous-agent a besoin d'informations déjà rassemblées par le coordinateur ou d'autres agents → les écrire en entier dans la chaîne prompt de l'appel Agent, car un sous-agent non forké n'hérite pas de la conversation du parent."
+    en: "If a subagent needs information the coordinator or other agents already gathered → write it in full into the Agent call's prompt string, since a non-fork subagent does not inherit the parent's conversation."
+  - fr: "Si des constats de plusieurs sources doivent atteindre le sous-agent de synthèse avec leurs citations → les passer dans un format structuré qui sépare contenu et métadonnées (URL, document, page)."
+    en: "If findings from several sources must reach the synthesis subagent with their citations → pass them in a structured format that separates content from metadata (URL, document, page)."
+  - fr: "Si plusieurs sous-tâches indépendantes peuvent avancer en même temps → faire émettre par le coordinateur plusieurs appels Agent dans une seule réponse, pas un par tour."
+    en: "If several independent subtasks can progress at once → have the coordinator emit several Agent calls in a single response, not one per turn."
+  - fr: "Si un coordinateur Agent SDK doit lancer des sous-agents sans demande d'autorisation → définir les sous-agents dans agents et lister Agent (Task dans le guide) dans allowedTools ; pour l'en empêcher, mettre Agent dans disallowedTools."
+    en: "If an Agent SDK coordinator must spawn subagents without permission prompts → define the subagents in agents and list Agent (Task in the guide) in allowedTools; to prevent spawning, put Agent in disallowedTools."
+  - fr: "Si un sous-agent ne doit accéder qu'à certains outils → les lister dans AgentDefinition.tools, car un champ tools omis hérite de tous les outils disponibles pour les sous-agents."
+    en: "If a subagent must reach only some tools → list them in AgentDefinition.tools, since an omitted tools field inherits every tool available to subagents."
+  - fr: "Si le coordinateur délègue une recherche ouverte → donner l'objectif, le format de sortie, les critères de qualité et les limites plutôt qu'une procédure pas à pas."
+    en: "If the coordinator delegates open-ended research → give the objective, output format, quality criteria, and boundaries rather than a step-by-step procedure."
+  - fr: "Si l'on veut tester une autre approche sans perdre une analyse en cours → reprendre la session avec fork_session / forkSession plutôt qu'avec resume seul."
+    en: "If you want to try another approach without losing an ongoing analysis → resume the session with fork_session / forkSession rather than resume alone."
+examTraps:
+  - fr: "Croire qu'un sous-agent voit l'historique ou les résultats d'outils du coordinateur : un sous-agent non forké ne reçoit que la chaîne prompt de l'appel Agent."
+    en: "Believing a subagent sees the coordinator's history or tool results: a non-fork subagent only receives the Agent call's prompt string."
+  - fr: 'Traiter "Task" et "Agent" comme deux outils différents : c''est le même outil, renommé en v2.1.63, et Task(...) reste un alias.'
+    en: 'Treating "Task" and "Agent" as two different tools: it is the same tool, renamed in v2.1.63, and Task(...) remains an alias.'
+  - fr: "Croire que allowedTools restreint l'agent aux outils listés : il pré-approuve ces outils ; pour retirer un outil, on utilise disallowedTools."
+    en: "Believing allowedTools restricts the agent to the listed tools: it pre-approves them; to remove a tool, use disallowedTools."
+  - fr: "Supposer que des sous-agents parallèles demandent des tours successifs du coordinateur : on émet plusieurs appels Agent dans la même réponse."
+    en: "Assuming parallel subagents need successive coordinator turns: you emit several Agent calls in the same response."
+  - fr: "Confondre fork_session (nouvelle session copiée qui diverge) et resume seul (qui ajoute à la même session), ou encore avec un sous-agent fork."
+    en: "Confusing fork_session (a new copied session that diverges) with resume alone (which adds to the same session), or with a fork subagent."
+  - fr: "Résumer les constats en une phrase vague ou mêler texte et sources en un seul bloc : le sous-agent de synthèse perd les détails ou l'attribution."
+    en: "Summarizing findings in one vague sentence or merging text and sources into one block: the synthesis subagent loses the details or the attribution."
+miniLab:
+  goal:
+    fr: "Configurer un coordinateur Agent SDK qui délègue à un sous-agent de synthèse en lui passant des constats structurés, chacun avec ses métadonnées de source."
+    en: "Configure an Agent SDK coordinator that delegates to a synthesis subagent, passing structured findings that each keep their source metadata."
+  language: python
+  code: |
+    import asyncio
+    import json
+    from claude_agent_sdk import query, ClaudeAgentOptions, AgentDefinition
+
+    # Findings gathered earlier in the run. Content and source metadata stay in
+    # separate fields so attribution survives the handoff.
+    findings = [
+        {
+            "claim": "Example claim extracted from the report.",
+            "source_url": "https://example.com/report",
+            "document": "report.pdf",
+            "page": 12,
+        },
+    ]
+
+    async def main():
+        async for message in query(
+            # A non-fork subagent does not see this conversation: the findings
+            # must travel inside the prompt Claude writes for the Agent call.
+            prompt=(
+                "Use the synthesis agent to write a cited report section. "
+                "Pass it these findings unchanged, as JSON:\n"
+                + json.dumps(findings, indent=2)
+            ),
+            options=ClaudeAgentOptions(
+                # Pre-approves these tools. "Agent" is the current name of the
+                # tool the exam guide calls "Task".
+                allowed_tools=["Read", "Agent"],
+                agents={
+                    "synthesis": AgentDefinition(
+                        description="Writes report sections from cited findings.",
+                        prompt=(
+                            "You write report sections. Keep every claim tied to "
+                            "its source_url, document, and page."
+                        ),
+                        tools=["Read"],
+                        model="sonnet",
+                    ),
+                },
+            ),
+        ):
+            if hasattr(message, "result"):
+                print(message.result)
+
+    asyncio.run(main())
+  notes:
+    fr: "Claude rédige lui-même le prompt de l'appel Agent : demander explicitement de transmettre les constats tels quels réduit le risque qu'il les résume. Omis pour rester court : plusieurs sous-agents en parallèle et la capture de session_id pour forker la session ensuite."
+    en: "Claude writes the Agent call's prompt itself: asking explicitly to pass the findings unchanged reduces the risk that it summarizes them. Left out to stay short: several subagents in parallel and capturing session_id to fork the session later."
+sources:
+  - https://code.claude.com/docs/en/agent-sdk/subagents
+  - https://code.claude.com/docs/en/sub-agents
+  - https://code.claude.com/docs/en/agent-sdk/permissions
+  - https://code.claude.com/docs/en/agent-sdk/agent-loop
+  - https://code.claude.com/docs/en/tools-reference
+  - https://code.claude.com/docs/en/agent-sdk/sessions
+  - https://www.anthropic.com/engineering/multi-agent-research-system
+  - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+status: verified
+verifiedAt: "2026-09-27"
+previewFeature: false
+needsHumanReview: true

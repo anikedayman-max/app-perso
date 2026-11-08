@@ -1,0 +1,451 @@
+id: sc500-d1-authentication-methods
+certId: sc-500
+kind: skill
+skillIds: [D1.1.3]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-entra-foundations]
+title:
+  fr: "Méthodes d'authentification : MFA et sans mot de passe (passwordless)"
+  en: "Authentication methods: MFA and passwordless"
+tldr:
+  fr:
+    - "La MFA exige deux facteurs ou plus (ce que l'on sait, ce que l'on possède, ce que l'on est) ; les invites font partie de la connexion Microsoft Entra, sans modifier les applications."
+    - "L'Authentication methods policy est la façon recommandée d'activer les méthodes pour tous les utilisateurs ou des groupes ; les anciennes stratégies MFA et SSPR ne gèrent plus les méthodes depuis le 30 septembre 2025."
+    - "Les méthodes phishing-resistant sont Windows Hello for Business, Platform Credential for macOS, les passkeys (synchronisées, clés de sécurité FIDO2, Microsoft Authenticator) et la certificate-based authentication."
+    - "Un Temporary Access Pass permet d'enregistrer les premières méthodes passwordless ; l'authentication strength de Conditional Access impose ensuite des combinaisons de méthodes."
+    - "Security defaults offre une MFA de base sans licence ; Conditional Access (au moins Microsoft Entra ID P1) offre le réglage fin."
+  en:
+    - "MFA requires two or more factors (something you know, have or are); the prompts are part of the Microsoft Entra sign-in, so apps do not change."
+    - "The Authentication methods policy is the recommended way to enable methods for all users or for groups; the legacy MFA and SSPR policies can no longer manage methods since September 30, 2025."
+    - "Phishing-resistant methods are Windows Hello for Business, Platform Credential for macOS, passkeys (synced, FIDO2 security keys, Microsoft Authenticator) and certificate-based authentication."
+    - "A Temporary Access Pass lets users register their first passwordless methods; a Conditional Access authentication strength then enforces combinations of methods."
+    - "Security defaults gives baseline MFA with no license; Conditional Access (at least Microsoft Entra ID P1) gives fine-grained control."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: "Du réglage des méthodes à l'accès : la politique active les méthodes, l'utilisateur les enregistre (avec un Temporary Access Pass au départ), puis Conditional Access impose une authentication strength."
+    en: "From configuring methods to access: the policy enables methods, the user registers them (starting from a Temporary Access Pass), then Conditional Access enforces an authentication strength."
+  recall: true
+  nodes:
+    - id: methodsPolicy
+      label: Authentication methods policy
+      shape: box
+      detail:
+        fr: "Politique recommandée, modifiable par un Authentication Policy Administrator au minimum. Elle active chaque méthode pour tous les utilisateurs ou des groupes, avec des paramètres propres à la méthode (par exemple le contexte affiché dans une demande Authenticator)."
+        en: "The recommended policy, editable by at least an Authentication Policy Administrator. It enables each method for all users or for groups, with method-specific parameters (for example the context shown in an Authenticator request)."
+    - id: legacy
+      label: { fr: "Anciennes politiques MFA/SSPR", en: "Legacy MFA/SSPR policies" }
+      shape: round
+      detail:
+        fr: "Anciennes stratégies qui ne gèrent plus les méthodes depuis le 30 septembre 2025. Un utilisateur activé pour une méthode dans une seule stratégie peut l'enregistrer et l'utiliser : pour l'interdire, il faut la désactiver partout."
+        en: "Older policies that can no longer manage methods since September 30, 2025. A user enabled for a method in any one policy can register and use it: to block it, disable it everywhere."
+    - id: defaults
+      label: Security defaults
+      shape: round
+      detail:
+        fr: "Base de sécurité gratuite, activée ou désactivée d'un bloc : MFA pour tous les utilisateurs à l'enregistrement, MFA pour les administrateurs, blocage de l'authentification héritée. Elle s'appuie sur les notifications Microsoft Authenticator."
+        en: "A free security baseline that is either on or off: MFA registration for all users, MFA for administrators, legacy authentication blocked. It relies on Microsoft Authenticator notifications."
+    - id: tap
+      label: Temporary Access Pass
+      shape: stadium
+      detail:
+        fr: "Code temporaire créé par un administrateur pour un utilisateur, à usage unique ou multiple. Il sert à amorcer l'enregistrement d'une méthode passwordless, ou à récupérer l'accès après la perte d'une méthode forte."
+        en: "A time-limited passcode an admin creates for a user, single-use or multi-use. It bootstraps the registration of a passwordless method, or restores access after a strong method is lost."
+    - id: register
+      label: { fr: "Enregistrement des méthodes", en: "Method registration" }
+      shape: box
+      detail:
+        fr: "L'utilisateur enregistre ses méthodes dans Security info, via l'expérience d'enregistrement combiné (converged registration), la seule à connaître l'Authentication methods policy. L'enregistrement d'une passkey exige une MFA datant de moins de cinq minutes."
+        en: "The user registers methods in Security info, through the converged registration experience, the only one aware of the Authentication methods policy. Registering a passkey requires an MFA completed within the past five minutes."
+    - id: signin
+      label: { fr: "Connexion ou MFA", en: "Sign-in or MFA" }
+      shape: box
+      detail:
+        fr: "Chaque méthode sert de premier facteur, de second facteur, ou des deux (voir le tableau comparatif). Les invites MFA font partie de la connexion Microsoft Entra."
+        en: "Each method serves as first factor, second factor, or both (see the comparison table). MFA prompts are part of the Microsoft Entra sign-in."
+    - id: ca
+      label: Conditional Access
+      shape: box
+      detail:
+        fr: "Stratégie qui exige la MFA (Require multifactor authentication) ou une authentication strength pour une ressource donnée. Nécessite au moins Microsoft Entra ID P1."
+        en: "A policy that requires MFA (Require multifactor authentication) or an authentication strength for a given resource. Needs at least Microsoft Entra ID P1."
+    - id: strength
+      label: Authentication strength
+      shape: box
+      detail:
+        fr: "Contrôle d'octroi qui liste les combinaisons de méthodes acceptées : MFA strength, Passwordless MFA strength, Phishing-resistant MFA strength, ou une combinaison personnalisée. Il ne restreint pas l'authentification initiale."
+        en: "A grant control listing the accepted method combinations: MFA strength, Passwordless MFA strength, Phishing-resistant MFA strength, or a custom combination. It does not restrict the initial authentication."
+    - id: access
+      label: { fr: "Accès accordé", en: "Access granted" }
+      shape: round
+      detail:
+        fr: "Si la méthode utilisée figure dans une combinaison exigée, l'accès est accordé ; sinon l'utilisateur doit s'authentifier avec une méthode acceptée."
+        en: "If the method used is part of a required combination, access is granted; otherwise the user must authenticate with an accepted method."
+  edges:
+    - {
+        from: methodsPolicy,
+        to: register,
+        label: { fr: "active les méthodes", en: "enables methods" },
+      }
+    - { from: legacy, to: register, label: { fr: "une seule suffit", en: "any one is enough" } }
+    - { from: tap, to: register, label: { fr: "amorce", en: "bootstraps" } }
+    - { from: register, to: signin }
+    - { from: defaults, to: signin, label: { fr: "MFA de base", en: "baseline MFA" } }
+    - { from: signin, to: ca }
+    - { from: ca, to: strength, label: { fr: "exige", en: "requires" } }
+    - { from: strength, to: access, label: { fr: "combinaison valide", en: "valid combination" } }
+  recap:
+    - title:
+        fr: Activer les méthodes
+        en: Enable methods
+      nodeIds:
+        - methodsPolicy
+        - legacy
+        - defaults
+    - title:
+        fr: Enregistrer
+        en: Register
+      nodeIds:
+        - tap
+        - register
+    - title:
+        fr: Se connecter
+        en: Sign in
+      nodeIds:
+        - signin
+        - ca
+    - title:
+        fr: Vérifier la méthode
+        en: Check the method
+      nodeIds:
+        - strength
+        - access
+concepts:
+  - fr: >-
+      La MFA Microsoft Entra exige au moins deux éléments parmi ce que l'on sait (typiquement un mot de
+      passe), ce que l'on possède (un téléphone ou une clé matérielle difficile à dupliquer) et ce que
+      l'on est (biométrie). Un mot de passe faible ou exposé ailleurs ouvre une porte à l'attaquant ; un
+      second facteur difficile à obtenir la referme. Les invites font partie de la connexion Microsoft
+      Entra : les applications et services n'ont pas à changer. Deux moyens de l'imposer : les
+      security defaults pour aller vite, Conditional Access pour un contrôle fin.
+    en: >-
+      Microsoft Entra MFA requires at least two of these: something you know (typically a password),
+      something you have (a phone or hardware key that is hard to duplicate) and something you are
+      (biometrics). A weak or leaked password opens a door for an attacker; a second factor that is hard
+      to obtain closes it. The prompts are part of the Microsoft Entra sign-in, so apps and services do
+      not change. Two ways to require it: security defaults for speed, Conditional Access for fine
+      control.
+  - fr: >-
+      L'Authentication methods policy est la façon recommandée de gérer les méthodes, y compris les
+      méthodes modernes passwordless. Un Authentication Policy Administrator active chaque méthode pour
+      tous les utilisateurs ou des groupes (Entra ID > Authentication methods > Policies) et règle ses
+      paramètres. Certaines méthodes ne servent qu'à l'authentification (FIDO2, Windows Hello for
+      Business), d'autres seulement à la réinitialisation de mot de passe (security questions). Les
+      stratégies héritées MFA et SSPR ne gèrent plus les méthodes depuis le 30 septembre 2025, mais un
+      utilisateur activé dans une seule stratégie peut encore utiliser la méthode.
+    en: >-
+      The Authentication methods policy is the recommended way to manage methods, including modern
+      passwordless ones. An Authentication Policy Administrator enables each method for all users or for
+      groups (Entra ID > Authentication methods > Policies) and tunes its parameters. Some methods only
+      serve authentication (FIDO2, Windows Hello for Business), others only password reset (security
+      questions). The legacy MFA and SSPR policies can no longer manage methods since September 30, 2025,
+      but a user enabled in any single policy can still use the method.
+  - fr: >-
+      Les méthodes passwordless remplacent le mot de passe par une clé liée à l'appareil, déverrouillée
+      par PIN ou biométrie. Microsoft Authenticator propose la connexion par téléphone (on saisit dans
+      l'application le nombre affiché à l'écran, puis PIN ou biométrie) et les passkeys ; Windows Hello
+      for Business suit une technologie voisine. Les passkeys FIDO2 reposent sur une cryptographie à clé
+      publique liée à l'origine du site : la clé privée reste sur l'appareil et ne fonctionne que pour le
+      site ou l'application concernés, d'où leur résistance au phishing.
+    en: >-
+      Passwordless methods replace the password with a key tied to the device, unlocked by a PIN or
+      biometrics. Microsoft Authenticator offers phone sign-in (the user enters the number shown on the
+      sign-in screen into the app, then a PIN or biometric) and passkeys; Windows Hello for Business uses
+      similar technology. FIDO2 passkeys rely on origin-bound public-key cryptography: the private key
+      stays on the device and only works for the site or app it was created for, which is why they resist
+      phishing.
+  - fr: >-
+      Une MFA classique par SMS, code de courriel ou application d'authentification améliore la sécurité
+      par rapport au seul mot de passe, mais reste exposée au phishing à distance. Microsoft recommande
+      les méthodes phishing-resistant ; celles disponibles dans Microsoft Entra ID sont Windows Hello for
+      Business, Platform Credential for macOS, les passkeys synchronisées, les clés de sécurité FIDO2,
+      les passkeys dans Microsoft Authenticator et la certificate-based authentication (CBA). Les
+      passkeys FIDO2 sont disponibles dans toutes les éditions de Microsoft Entra ID, Free comprise, sans
+      licence supplémentaire.
+    en: >-
+      Traditional MFA with SMS, email codes or authenticator apps raises security over a password alone,
+      but stays exposed to remote phishing. Microsoft recommends phishing-resistant methods; those
+      available in Microsoft Entra ID are Windows Hello for Business, Platform Credential for macOS,
+      synced passkeys, FIDO2 security keys, passkeys in Microsoft Authenticator and certificate-based
+      authentication (CBA). FIDO2 passkeys are available in every Microsoft Entra ID edition, including
+      Free, with no extra license.
+  - fr: >-
+      Deux dispositifs encadrent l'usage. Une authentication strength Conditional Access précise quelles
+      combinaisons de méthodes ouvrent une ressource sensible ; elle s'appuie sur l'Authentication
+      methods policy et exige au moins Microsoft Entra ID P1. Les security defaults, eux, n'exigent aucune
+      licence mais ne se règlent pas (activées ou non) : elles imposent la MFA aux administrateurs et à
+      l'enregistrement, bloquent l'authentification héritée et protègent l'accès à Azure Resource
+      Manager. Il faut les désactiver avant de les remplacer par des stratégies Conditional Access.
+    en: >-
+      Two mechanisms govern usage. A Conditional Access authentication strength states which method
+      combinations open a sensitive resource; it builds on the Authentication methods policy and needs at
+      least Microsoft Entra ID P1. Security defaults need no license but cannot be tuned (on or off): they
+      require MFA for administrators and at registration, block legacy authentication and protect access
+      to Azure Resource Manager. They must be disabled before replacing them with Conditional Access
+      policies.
+keyPoints:
+  - id: kp-methods-policy
+    fr: >-
+      L'Authentication methods policy (Entra ID > Authentication methods > Policies) est la façon
+      recommandée de gérer les méthodes ; un Authentication Policy Administrator au minimum l'édite et
+      active chaque méthode pour tous les utilisateurs ou des groupes. Le ciblage d'utilisateurs
+      individuels a été supprimé : cibler des groupes, et limiter leur nombre (la politique ne peut
+      dépasser 20 KB).
+    en: >-
+      The Authentication methods policy (Entra ID > Authentication methods > Policies) is the recommended
+      way to manage methods; at least an Authentication Policy Administrator edits it and enables each
+      method for all users or for groups. Targeting individual users was removed: target groups, and keep
+      their number small (the policy cannot exceed 20 KB).
+    examWeight: high
+  - id: kp-legacy-policies
+    fr: >-
+      Les anciennes stratégies MFA (service settings) et SSPR ne gèrent plus les méthodes depuis le 30
+      septembre 2025, mais leurs réglages restent respectés jusqu'à la migration complète : un utilisateur
+      activé pour une méthode dans n'importe quelle stratégie peut l'utiliser, et il faut la désactiver
+      dans toutes pour l'interdire. Trois états de migration : Pre-migration, Migration in Progress,
+      Migration Complete. Les security questions ne s'activent que dans la stratégie SSPR héritée.
+    en: >-
+      The legacy MFA (service settings) and SSPR policies can no longer manage methods since September
+      30, 2025, but their settings are still respected until migration is complete: a user enabled for a
+      method in any policy can use it, and it must be disabled in all of them to block it. Three
+      migration states: Pre-migration, Migration in Progress, Migration Complete. Security questions can
+      only be enabled in the legacy SSPR policy.
+    examWeight: high
+  - id: kp-primary-vs-mfa
+    fr: >-
+      Selon le tableau de Microsoft : Password, QR code et Microsoft Authenticator passwordless servent
+      seulement de premier facteur ; notifications push Authenticator, Authenticator Lite, OATH, voice
+      call servent seulement de second facteur (MFA) ; passkey (FIDO2), passkey dans Authenticator,
+      Windows Hello for Business, certificate-based authentication, SMS sign-in et Temporary Access Pass
+      servent aux deux usages.
+    en: >-
+      Per Microsoft's table: Password, QR code and Microsoft Authenticator passwordless serve only as
+      first factor; Authenticator push notifications, Authenticator Lite, OATH and voice call serve only
+      as second factor (MFA); passkey (FIDO2), passkey in Authenticator, Windows Hello for Business,
+      certificate-based authentication, SMS sign-in and Temporary Access Pass serve both.
+    examWeight: high
+  - id: kp-phishing-resistant
+    fr: >-
+      Méthodes phishing-resistant listées par Microsoft : Windows Hello for Business, Platform Credential
+      for macOS, passkeys synchronisées (FIDO2), clés de sécurité FIDO2, passkeys dans Microsoft
+      Authenticator, certificate-based authentication (CBA). SMS, code par courriel et applications
+      d'authentification restent exposés au phishing à distance.
+    en: >-
+      Phishing-resistant methods listed by Microsoft: Windows Hello for Business, Platform Credential for
+      macOS, synced passkeys (FIDO2), FIDO2 security keys, passkeys in Microsoft Authenticator,
+      certificate-based authentication (CBA). SMS, email codes and authenticator apps remain exposed to
+      remote phishing.
+    examWeight: high
+  - id: kp-passkey-types
+    fr: >-
+      Passkey liée à l'appareil (device-bound) : la clé privée reste sur un seul appareil (clé de
+      sécurité FIDO2, Microsoft Authenticator). Passkey synchronisée : clé chiffrée synchronisée par un
+      fournisseur cloud (Apple iCloud Keychain, Google Password Manager) ; elle ne prend pas en charge
+      l'attestation. Si l'attestation est imposée, seules les passkeys device-bound sont autorisées.
+    en: >-
+      Device-bound passkey: the private key stays on a single device (FIDO2 security key, Microsoft
+      Authenticator). Synced passkey: an encrypted key synced by a cloud provider (Apple iCloud Keychain,
+      Google Password Manager); it does not support attestation. If attestation is enforced, only
+      device-bound passkeys are allowed.
+    examWeight: high
+  - id: kp-passkey-profiles
+    fr: >-
+      Un passkey profile règle pour des groupes l'attestation, le type de passkey (device-bound ou
+      synced) et les restrictions par AAGUID (128 bits, identifie marque et modèle). Trois profils au
+      maximum, Default compris ; l'activation des profils est irréversible. Un groupe exclu de la
+      politique Passkey (FIDO2) est bloqué même s'il figure dans un groupe inclus. Enforce attestation
+      ne s'applique qu'à l'enregistrement.
+    en: >-
+      A passkey profile sets, for groups, attestation, the passkey type (device-bound or synced) and
+      AAGUID restrictions (128 bits, identifies make and model). At most three profiles, Default
+      included; opting in to profiles cannot be undone. A group excluded in the Passkey (FIDO2) policy is
+      blocked even if it also sits in an included group. Enforce attestation applies only at
+      registration.
+    examWeight: high
+  - id: kp-authenticator-modes
+    fr: >-
+      Microsoft Authenticator couvre passkey, connexion par téléphone (passwordless), notification push et
+      code OATH. Par défaut chaque groupe est en mode Any (push ou passwordless). L'enregistrement
+      combiné n'est possible que si le mode est Any ou Push. Passwordless exige que l'appareil soit
+      inscrit auprès de chaque tenant utilisé ; un utilisateur peut avoir au plus cinq jetons OATH
+      matériels (en préversion) ou applications d'authentification, en combinaison.
+    en: >-
+      Microsoft Authenticator covers passkey, phone sign-in (passwordless), push notification and OATH
+      code. By default each group is in Any mode (push or passwordless). Combined registration is possible
+      only if the mode is Any or Push. Passwordless requires the device to be registered with each tenant
+      it signs in to; a user can have up to five OATH hardware tokens (preview) or authenticator apps, combined.
+    examWeight: medium
+  - id: kp-tap
+    fr: >-
+      Temporary Access Pass (TAP) : durée par défaut 1 heure (minimum 1 h, maximum 8 h par défaut ; plage
+      de 10 à 43 200 minutes), longueur 8 caractères (8 à 48), usage unique non imposé par défaut (One-time use = False). Créé par un
+      Authentication Administrator (membres) ou un Privileged Authentication Administrator
+      (administrateurs et membres), jamais pour soi-même. Seuls les utilisateurs inclus dans la politique
+      TAP peuvent s'en servir. Un TAP à usage unique impose de finir l'enregistrement passwordless en 10
+      minutes.
+    en: >-
+      Temporary Access Pass (TAP): default lifetime 1 hour (minimum 1 h, maximum 8 h by default; allowed
+      range 10 to 43,200 minutes), length 8 characters (8 to 48), one-time use not enforced by default (One-time use = False). Created by an
+      Authentication Administrator (members) or a Privileged Authentication Administrator (admins and
+      members), never for oneself. Only users in the TAP policy can sign in with it. A one-time TAP means
+      the passwordless registration must finish within 10 minutes.
+    examWeight: high
+  - id: kp-authentication-strength
+    fr: >-
+      Trois authentication strengths intégrées et non modifiables : Multifactor authentication strength,
+      Passwordless MFA strength, Phishing-resistant MFA strength (Windows Hello for Business ou platform
+      credential, clé FIDO2, CBA multifacteur). Elles exigent au moins Microsoft Entra ID P1, ne se
+      combinent pas avec Require multifactor authentication dans une même stratégie et ne restreignent
+      pas l'authentification initiale.
+    en: >-
+      Three built-in, non-editable authentication strengths: Multifactor authentication strength,
+      Passwordless MFA strength, Phishing-resistant MFA strength (Windows Hello for Business or platform
+      credential, FIDO2 security key, multifactor CBA). They need at least Microsoft Entra ID P1, cannot
+      be combined with Require multifactor authentication in the same policy and do not restrict the
+      initial authentication.
+    examWeight: high
+  - id: kp-security-defaults
+    fr: >-
+      Security defaults : aucune licence, aucun réglage (activées ou désactivées). Imposent la MFA à
+      l'enregistrement de tous les utilisateurs et à chaque connexion des administrateurs, bloquent
+      l'authentification héritée et le device code flow, et exigent la MFA pour Azure Resource Manager
+      (portail Azure, CLI, PowerShell). Enregistrement via les notifications Microsoft Authenticator.
+      Pour passer à Conditional Access, les désactiver d'abord.
+    en: >-
+      Security defaults: no license, no tuning (on or off). They require MFA registration for all users
+      and MFA at every sign-in for administrators, block legacy authentication and device code flow, and
+      require MFA for Azure Resource Manager (Azure portal, CLI, PowerShell). Registration is through
+      Microsoft Authenticator notifications. To move to Conditional Access, disable them first.
+    examWeight: high
+comparison:
+  title:
+    { fr: "Rôle des méthodes courantes à la connexion", en: "Role of common methods at sign-in" }
+  columns:
+    - { fr: "Premier facteur", en: "First factor" }
+    - { fr: "Second facteur (MFA)", en: "Second factor (MFA)" }
+    - { fr: "Phishing-resistant (liste Microsoft)", en: "Phishing-resistant (Microsoft list)" }
+  rows:
+    - label: Password
+      cells:
+        - { fr: "Oui", en: "Yes" }
+        - { fr: "Non", en: "No" }
+        - { fr: "Non", en: "No" }
+    - label: Microsoft Authenticator push
+      cells:
+        - { fr: "Non", en: "No" }
+        - { fr: "Oui", en: "Yes" }
+        - { fr: "Non", en: "No" }
+    - label: Microsoft Authenticator passwordless
+      cells:
+        - { fr: "Oui", en: "Yes" }
+        - { fr: "Non", en: "No" }
+        - { fr: "Absente de la liste", en: "Not on the list" }
+    - label: Passkey (FIDO2) / passkey Authenticator
+      cells:
+        - { fr: "Oui", en: "Yes" }
+        - { fr: "Oui", en: "Yes" }
+        - { fr: "Oui", en: "Yes" }
+    - label: Windows Hello for Business
+      cells:
+        - { fr: "Oui", en: "Yes" }
+        - {
+            fr: "Oui (relais MFA si une passkey FIDO2 est activée et enregistrée)",
+            en: "Yes (step-up MFA if a FIDO2 passkey is enabled and registered)",
+          }
+        - { fr: "Oui", en: "Yes" }
+    - label: Certificate-based authentication
+      cells:
+        - { fr: "Oui", en: "Yes" }
+        - { fr: "Oui", en: "Yes" }
+        - { fr: "Oui", en: "Yes" }
+    - label: Temporary Access Pass
+      cells:
+        - { fr: "Oui", en: "Yes" }
+        - { fr: "Oui", en: "Yes" }
+        - { fr: "Absente de la liste", en: "Not on the list" }
+    - label: SMS
+      cells:
+        - { fr: "Oui (SMS sign-in)", en: "Yes (SMS sign-in)" }
+        - { fr: "Oui", en: "Yes" }
+        - { fr: "Non", en: "No" }
+decisionRules:
+  - fr: "Si l'on doit activer une méthode pour certains utilisateurs seulement → Authentication methods policy, ciblée sur un groupe (un Authentication Policy Administrator au minimum)."
+    en: "If a method must be enabled for some users only → Authentication methods policy, targeted at a group (at least an Authentication Policy Administrator)."
+  - fr: "Si un utilisateur peut encore employer une méthode désactivée dans l'Authentication methods policy → chercher le même réglage activé dans la stratégie MFA ou SSPR héritée, et la désactiver aussi."
+    en: "If a user can still use a method disabled in the Authentication methods policy → look for the same setting still enabled in the legacy MFA or SSPR policy, and disable it there too."
+  - fr: "Si un nouvel utilisateur n'a encore aucune méthode forte (ou l'a perdue) → l'administrateur crée un Temporary Access Pass, à usage unique ou multiple selon la politique."
+    en: "If a new user has no strong method yet (or lost it) → an admin creates a Temporary Access Pass, single-use or multi-use as the policy allows."
+  - fr: "Si une ressource sensible doit n'accepter que des méthodes phishing-resistant → Conditional Access avec Require authentication strength = Phishing-resistant MFA strength."
+    en: "If a sensitive resource must accept only phishing-resistant methods → Conditional Access with Require authentication strength = Phishing-resistant MFA strength."
+  - fr: "Si l'on veut n'autoriser qu'un modèle de clé ou un fournisseur de passkey précis → authentication strength personnalisée avec un AAGUID (Advanced options), ou passkey profile avec restrictions AAGUID."
+    en: "If only a specific key model or passkey provider should be allowed → custom authentication strength with an AAGUID (Advanced options), or a passkey profile with AAGUID restrictions."
+  - fr: "Si des comptes à privilèges exigent la preuve de l'origine de la passkey → passkey profile ciblant ces groupes avec Enforce attestation = Yes (passkeys device-bound uniquement)."
+    en: "If privileged accounts need proof of a passkey's provenance → a passkey profile targeting those groups with Enforce attestation = Yes (device-bound passkeys only)."
+  - fr: "Si la MFA doit être imposée sans licence Microsoft Entra ID P1 → security defaults."
+    en: "If MFA must be enforced without a Microsoft Entra ID P1 license → security defaults."
+  - fr: "Si des exigences de sécurité plus fines que 'tout ou rien' sont nécessaires → désactiver les security defaults et créer des stratégies Conditional Access (les stratégies gérées par Microsoft reproduisent la protection)."
+    en: "If security requirements go beyond all-or-nothing → disable security defaults and create Conditional Access policies (Microsoft-managed policies reproduce the same protection)."
+examTraps:
+  - fr: "Croire qu'une méthode désactivée dans l'Authentication methods policy est interdite : si elle reste activée dans la stratégie MFA ou SSPR héritée, l'utilisateur peut encore l'employer. Le réglage Mobile phone de la SSPR héritée autorise aussi les appels vocaux."
+    en: "Assuming a method disabled in the Authentication methods policy is blocked: if it stays enabled in the legacy MFA or SSPR policy, the user can still use it. The legacy SSPR Mobile phone setting also allows voice calls."
+  - fr: "Confondre Require multifactor authentication et Require authentication strength : l'authentication strength MFA équivaut à la première, et les deux contrôles ne se combinent pas dans une même stratégie."
+    en: "Mixing up Require multifactor authentication and Require authentication strength: the MFA authentication strength is equivalent to the former, and the two controls cannot be combined in one policy."
+  - fr: "Prendre Passwordless MFA strength pour phishing-resistant : elle inclut la connexion par téléphone Authenticator, absente de Phishing-resistant MFA strength."
+    en: "Treating Passwordless MFA strength as phishing-resistant: it includes Authenticator phone sign-in, which is not in Phishing-resistant MFA strength."
+  - fr: "Croire que l'authentication strength empêche la connexion initiale avec un mot de passe : Conditional Access est évalué après l'authentification initiale ; l'utilisateur doit ensuite fournir une méthode de la combinaison exigée."
+    en: "Believing an authentication strength blocks the initial password sign-in: Conditional Access is evaluated after the initial authentication; the user must then provide a method from the required combination."
+  - fr: "Attendre l'attestation d'une passkey synchronisée : elle n'est pas prise en charge, et imposer l'attestation exclut les passkeys synchronisées."
+    en: "Expecting attestation from a synced passkey: it is not supported, and enforcing attestation excludes synced passkeys."
+  - fr: "Penser que retirer un AAGUID de la liste autorisée n'affecte que les nouveaux enregistrements : les utilisateurs qui avaient enregistré cette méthode ne peuvent plus s'en servir pour se connecter. Et sans attestation, la liste AAGUID n'est qu'un guide de politique, pas un contrôle strict."
+    en: "Thinking that removing an AAGUID from the allow list affects only new registrations: users who registered that method can no longer sign in with it. And without attestation, the AAGUID list is a policy guide, not a strict control."
+  - fr: "Créer un Temporary Access Pass pour un invité externe : impossible (seuls les invités internes en reçoivent) ; un TAP ne fonctionne pas non plus avec l'extension NPS ni l'adaptateur AD FS, et ne remplace pas le mot de passe."
+    en: "Creating a Temporary Access Pass for an external guest: not possible (only internal guests can get one); a TAP also does not work with the NPS extension or the AD FS adapter, and does not replace the password."
+  - fr: "Désactiver des méthodes alors que les security defaults sont actives : risque de se verrouiller hors du tenant. Les security defaults ne conviennent probablement pas non plus à un tenant avec Microsoft Entra ID P1 ou P2 ; en cas d'exigences complexes, envisager Conditional Access."
+    en: "Disabling methods while security defaults are on: risk of locking yourself out of the tenant. Security defaults are also probably not right for a tenant with Microsoft Entra ID P1 or P2; with complex requirements, consider Conditional Access."
+miniLab:
+  goal:
+    fr: "Créer un Temporary Access Pass à usage unique pour un utilisateur (démarrage planifié), puis le consulter, avec le SDK Microsoft Graph PowerShell."
+    en: "Create a one-time Temporary Access Pass for a user (scheduled start), then read it back, with the Microsoft Graph PowerShell SDK."
+  language: powershell
+  code: |
+    # Create a Temporary Access Pass for a user
+    $properties = @{}
+    $properties.isUsableOnce = $True
+    $properties.startDateTime = '2022-05-23 06:00:00'
+    $propertiesJSON = $properties | ConvertTo-Json
+
+    New-MgUserAuthenticationTemporaryAccessPassMethod -UserId user2@contoso.com -BodyParameter $propertiesJSON
+
+    # Get a user's Temporary Access Pass
+    Get-MgUserAuthenticationTemporaryAccessPassMethod -UserId user3@contoso.com
+  notes:
+    fr: "Adapter la date de début au futur. La valeur du TAP n'est affichée qu'à la création : la transmettre à l'utilisateur, on ne pourra plus la consulter ensuite. La politique TAP doit être activée au préalable dans l'Authentication methods policy."
+    en: "Adapt the start date to a future date. The TAP value is shown only at creation: hand it to the user, it cannot be viewed afterwards. The TAP policy must be enabled first in the Authentication methods policy."
+sources:
+  - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods-manage
+  - https://learn.microsoft.com/en-us/entra/identity/authentication/overview-authentication
+  - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passwordless
+  - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-mfa-howitworks
+  - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-authenticator-app
+  - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-temporary-access-pass
+  - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths
+  - https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults
+  - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-passwordless-phone
+  - https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-passkeys-fido2
+  - https://learn.microsoft.com/en-us/entra/fundamentals/whats-new
+status: verified
+verifiedAt: 2026-09-27
+previewFeature: true
+needsHumanReview: false

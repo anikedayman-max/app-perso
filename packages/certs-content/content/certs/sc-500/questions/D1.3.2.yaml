@@ -1,0 +1,233 @@
+questions:
+  - id: sc500-q-d1-3-2-01
+    certId: sc-500
+    skillIds: [D1.3.2]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Vous activez Defender for Cloud sur un nouvel abonnement Azure. Quel standard de sécurité est automatiquement assigné ?"
+      en: "You enable Defender for Cloud on a new Azure subscription. Which security standard is automatically assigned?"
+    options:
+      - id: a
+        fr: "Microsoft Cloud Security Benchmark (MCSB)"
+        en: "Microsoft Cloud Security Benchmark (MCSB)"
+        correct: true
+        why:
+          fr: "MCSB est le standard par défaut, activé automatiquement sans frais supplémentaires sur tout abonnement Azure, compte AWS ou projet GCP dès l'activation de Defender for Cloud."
+          en: "MCSB is the default standard, automatically enabled at no extra cost on every Azure subscription, AWS account, or GCP project when Defender for Cloud is enabled."
+      - id: b
+        fr: "PCI-DSS v4.0.1"
+        en: "PCI-DSS v4.0.1"
+        correct: false
+        why:
+          fr: "PCI-DSS est un standard réglementaire supplémentaire qui nécessite un plan payant de Defender for Cloud."
+          en: "PCI-DSS is an additional regulatory standard that requires a Defender for Cloud paid plan."
+      - id: c
+        fr: "ISO 27001:2022"
+        en: "ISO 27001:2022"
+        correct: false
+        why:
+          fr: "ISO 27001 est un standard réglementaire supplémentaire que vous devez ajouter explicitement avec un plan payant."
+          en: "ISO 27001 is an additional regulatory standard that you must explicitly add with a paid plan."
+      - id: d
+        fr: "CIS Azure Foundations Benchmark"
+        en: "CIS Azure Foundations Benchmark"
+        correct: false
+        why:
+          fr: "CIS Benchmark est un standard indépendant proposé en complément du MCSB, pas activé par défaut."
+          en: "CIS Benchmark is an independent standard offered in addition to MCSB, not enabled by default."
+    explanation:
+      fr: "Le Microsoft Cloud Security Benchmark est le standard par défaut de Defender for Cloud, fourni sans frais supplémentaires. Les autres standards réglementaires doivent être ajoutés explicitement via le tableau de bord une fois un plan payant activé."
+      en: "The Microsoft Cloud Security Benchmark is Defender for Cloud's default standard, provided at no extra cost. Other regulatory standards must be explicitly added via the dashboard once a paid plan is enabled."
+    lessonId: sc500-d1-3-2-defender-compliance
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-regulatory-compliance
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/regulatory-compliance-dashboard
+    tags: [compliance, mcsb, standards]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-3-2-02
+    certId: sc-500
+    skillIds: [D1.3.2]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Vous consultez le tableau de bord de conformité réglementaire. Un contrôle de conformité PCI-DSS s'affiche en gris. Que signifie cet état grisé ?"
+      en: "You view the regulatory compliance dashboard. A PCI-DSS compliance control appears greyed out. What does this greyed-out state mean?"
+    options:
+      - id: a
+        fr: "Le contrôle a échoué et requiert une remédiation immédiate."
+        en: "The control has failed and requires immediate remediation."
+        correct: false
+        why:
+          fr: "Un contrôle échoué s'affiche en rouge, pas en gris. Le gris signifie qu'il ne peut pas être évalué automatiquement."
+          en: "A failed control appears in red, not greyed out. Grey means it cannot be automatically assessed."
+      - id: b
+        fr: "Aucune évaluation automatique n'existe pour ce contrôle, ou il n'y a pas de ressources pertinentes en étendue."
+        en: "No automatic assessment exists for this control, or there are no relevant resources in scope."
+        correct: true
+        why:
+          fr: "Les contrôles grisés indiquent que Defender for Cloud ne peut pas évaluer automatiquement ce contrôle spécifique, soit parce que l'évaluation n'existe pas, soit parce qu'il n'y a pas de ressources pertinentes."
+          en: "Greyed-out controls indicate that Defender for Cloud cannot automatically assess this specific control, either because the assessment does not exist or there are no relevant resources."
+      - id: c
+        fr: "Le standard PCI-DSS n'est pas assigné à votre abonnement."
+        en: "The PCI-DSS standard is not assigned to your subscription."
+        correct: false
+        why:
+          fr: "Si un standard n'était pas assigné, il n'apparaîtrait pas du tout au tableau de bord, pas en gris."
+          en: "If a standard were not assigned, it would not appear on the dashboard at all, not greyed out."
+      - id: d
+        fr: "La rémunération du contrôle est en attente d'approbation par un auditeur."
+        en: "Remediation of the control is pending approval by an auditor."
+        correct: false
+        why:
+          fr: "Defender for Cloud n'a pas de workflow d'approbation d'audit. Le gris indique une limitation technique, pas un processus d'approbation."
+          en: "Defender for Cloud has no audit approval workflow. Grey indicates a technical limitation, not an approval process."
+    explanation:
+      fr: "Les contrôles grisés demandent une attention manuelle : vous pouvez attester manuellement le contrôle en joignant des preuves, ou chercher si une évaluation alternative existe pour cette ressource."
+      en: "Greyed-out controls require manual attention: you can manually attest the control by providing evidence, or look for an alternative assessment for that resource."
+    lessonId: sc500-d1-3-2-defender-compliance
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-regulatory-compliance-standards
+    tags: [compliance, controls, assessment]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-3-2-03
+    certId: sc-500
+    skillIds: [D1.3.2]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Vous devez assigner le standard HIPAA à votre abonnement Azure pour auditer la conformité des données sensibles. Sélectionnez toutes les prérequis correctes."
+      en: "You must assign the HIPAA standard to your Azure subscription to audit sensitive data compliance. Select all correct prerequisites."
+    options:
+      - id: a
+        fr: "Un plan payant de Defender for Cloud doit être activé sur la subscription."
+        en: "A Defender for Cloud paid plan must be enabled on the subscription."
+        correct: true
+        why:
+          fr: "HIPAA, comme les autres standards réglementaires, n'est disponible que si au moins un plan payant (Defender CSPM, Defender for Servers, etc.) est activé."
+          en: "HIPAA, like other regulatory standards, is available only if at least one Defender for Cloud paid plan is enabled."
+      - id: b
+        fr: "Vous devez avoir les rôles Resource Policy Contributor et Security Admin."
+        en: "You must have Resource Policy Contributor and Security Admin roles."
+        correct: true
+        why:
+          fr: "Ce sont les permissions minimales pour gérer et assigner des standards de conformité au tableau de bord."
+          en: "These are the minimum permissions to manage and assign compliance standards on the dashboard."
+      - id: c
+        fr: "Il doit y avoir au moins une ressource pertinente (p. ex. une VM, une base de données) en étendue."
+        en: "There must be at least one relevant resource (e.g., a VM, a database) in scope."
+        correct: true
+        why:
+          fr: "Un standard n'apparaît au tableau de bord que s'il y a des ressources pertinentes que Defender for Cloud peut évaluer. Sans ressources, le standard reste masqué."
+          en: "A standard appears on the dashboard only if there are relevant resources that Defender for Cloud can assess. Without resources, the standard remains hidden."
+      - id: d
+        fr: "L'abonnement doit être dans une région Azure qui supporte HIPAA (US Government Cloud)."
+        en: "The subscription must be in an Azure region that supports HIPAA (US Government Cloud)."
+        correct: false
+        why:
+          fr: "HIPAA est disponible sur les clouds commerciaux et gouvernementaux d'Azure, pas limité à une région spécifique."
+          en: "HIPAA is available on Azure's commercial and government clouds, not limited to a specific region."
+    explanation:
+      fr: "Pour assigner HIPAA : activez un plan payant, disposez des bonnes permissions, et assurez-vous qu'il y a des ressources pertinentes. L'assignation se fait au niveau de l'abonnement ou du management group via Manage compliance policies."
+      en: "To assign HIPAA: enable a paid plan, have the right permissions, and ensure there are relevant resources. Assignment is done at the subscription or management group level via Manage compliance policies."
+    lessonId: sc500-d1-3-2-defender-compliance
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/regulatory-compliance-dashboard
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/assign-regulatory-compliance-standards
+    tags: [compliance, hipaa, prerequisites]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-3-2-04
+    certId: sc-500
+    skillIds: [D1.3.2]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un contrôle de conformité reçoit l'étiquette « shared responsibility ». Qu'est-ce que cela implique pour l'évaluation ?"
+      en: "A compliance control is labelled 'shared responsibility'. What does this mean for assessment?"
+    options:
+      - id: a
+        fr: "Microsoft gère une partie du contrôle, vous en gérez une autre. Defender for Cloud n'évalue que votre part."
+        en: "Microsoft manages part of the control, you manage part of it. Defender for Cloud assesses only your part."
+        correct: true
+        why:
+          fr: "Les contrôles « shared responsibility » reflètent une séparation des responsabilités : Microsoft assure l'infrastructure physique, la sécurité des datacenters, etc., tandis que vous configurez vos ressources. Defender for Cloud évalue uniquement votre part."
+          en: "Shared responsibility controls reflect a separation of duties: Microsoft ensures physical infrastructure, datacenter security, etc., while you configure your resources. Defender for Cloud assesses only your part."
+      - id: b
+        fr: "Microsoft et vous devez approuver ensemble toute remédiation."
+        en: "Microsoft and you must jointly approve any remediation."
+        correct: false
+        why:
+          fr: "Il n'y a pas de workflow d'approbation conjointe. « Shared responsibility » signifie seulement une séparation des domaines de responsabilité."
+          en: "There is no joint approval workflow. 'Shared responsibility' simply means a separation of responsibility domains."
+      - id: c
+        fr: "Le contrôle ne peut pas être automatisé et doit toujours être attesté manuellement."
+        en: "The control cannot be automated and must always be manually attested."
+        correct: false
+        why:
+          fr: "Certains contrôles « shared responsibility » peuvent avoir des évaluations automatiques pour votre part (p. ex. paramètres de sécurité d'une ressource), tandis que d'autres demandent une attestation manuelle."
+          en: "Some shared responsibility controls may have automatic assessments for your part (e.g., resource security settings), while others require manual attestation."
+      - id: d
+        fr: "Vous devez donner accès à Microsoft pour évaluer le contrôle."
+        en: "You must grant Microsoft access to assess the control."
+        correct: false
+        why:
+          fr: "Defender for Cloud utilise déjà des APIs pour accéder à vos ressources via RBAC. Aucun accès supplémentaire n'est nécessaire."
+          en: "Defender for Cloud already uses APIs to access your resources via RBAC. No additional access is needed."
+    explanation:
+      fr: "« Shared responsibility » reconnaît que la sécurité d'une ressource dépend de actions de Microsoft (sécurité physique, hyperviseur, mise à jour OS) et de vos actions (configuration, gestion d'accès, chiffrement). Defender for Cloud se concentre sur ce que vous contrôlez."
+      en: "'Shared responsibility' acknowledges that resource security depends on Microsoft's actions (physical security, hypervisor, OS updates) and your actions (configuration, access management, encryption). Defender for Cloud focuses on what you control."
+    lessonId: sc500-d1-3-2-defender-compliance
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-regulatory-compliance-standards
+    tags: [compliance, shared-responsibility]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-3-2-05
+    certId: sc-500
+    skillIds: [D1.3.2]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Quel rôle Azure accorderiez-vous à l'équipe d'audit pour consulter les données de conformité sans pouvoir modifier les standards ?"
+      en: "Which Azure role would you assign to the audit team to view compliance data without being able to modify standards?"
+    options:
+      - id: a
+        fr: "Security Reader"
+        en: "Security Reader"
+        correct: false
+        why:
+          fr: "Security Reader ne donne pas accès aux données de conformité, bien qu'il donne accès à d'autres données de sécurité de Defender for Cloud."
+          en: "Security Reader does not grant access to compliance data, even though it grants access to other Defender for Cloud security data."
+      - id: b
+        fr: "Reader"
+        en: "Reader"
+        correct: true
+        why:
+          fr: "Reader donne l'accès en lecture à toutes les données, y compris les données de conformité du tableau de bord, sans permettre de modifications."
+          en: "Reader grants read-only access to all data, including dashboard compliance data, without allowing modifications."
+      - id: c
+        fr: "Resource Policy Contributor"
+        en: "Resource Policy Contributor"
+        correct: false
+        why:
+          fr: "Resource Policy Contributor est nécessaire pour gérer les standards ; ce rôle permet la modification, ce qui n'est pas désiré pour l'audit."
+          en: "Resource Policy Contributor is needed to manage standards; this role allows modifications, which is not desired for audit."
+      - id: d
+        fr: "Security Admin"
+        en: "Security Admin"
+        correct: false
+        why:
+          fr: "Security Admin est un rôle d'administration qui permet de modifier les politiques de sécurité, trop permissif pour l'audit seul."
+          en: "Security Admin is an administration role that allows modifying security policies, too permissive for audit only."
+    explanation:
+      fr: "Toujours utiliser le rôle le moins privilégié : Reader pour la lecture de conformité, Resource Policy Contributor + Security Admin pour la gestion des standards. Security Reader ne donne pas d'accès aux données de conformité, c'est une confusion courante."
+      en: "Always use the least privileged role: Reader for compliance viewing, Resource Policy Contributor + Security Admin for standards management. Security Reader does not grant access to compliance data—a common confusion."
+    lessonId: sc500-d1-3-2-defender-compliance
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/regulatory-compliance-dashboard
+    tags: [compliance, rbac, permissions]
+    status: verified
+    verifiedAt: 2026-09-27

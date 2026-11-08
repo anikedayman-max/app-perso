@@ -1,0 +1,342 @@
+id: sc500-d1-entra-foundations
+certId: sc-500
+kind: foundation
+sectionIds: [D1.1]
+estMinutes: 15
+level: core
+prerequisites: []
+title:
+  fr: "Briques de sécurité de Microsoft Entra ID"
+  en: "Microsoft Entra ID security building blocks"
+tldr:
+  fr:
+    - "Un locataire (tenant) Microsoft Entra contient les identités ; chaque abonnement Azure fait confiance à un seul locataire."
+    - "Principaux : utilisateurs (membres ou invités B2B), groupes, service principals et managed identities, qui sont un type particulier de service principal."
+    - "Deux systèmes de rôles distincts : les rôles Microsoft Entra gèrent l'annuaire (Microsoft Graph), les rôles Azure gèrent les ressources Azure (Azure Resource Manager)."
+    - "Security defaults : base gratuite, activée ou non. Conditional Access : stratégies personnalisées, au moins P1. PIM et stratégies basées sur le risque : P2 (PIM aussi avec Microsoft Entra ID Governance)."
+    - "Journaux de connexion et d'audit dans Microsoft Entra (7 jours en Free, 30 jours en P1/P2) ; les changements de rôles Azure vont dans l'Azure Activity Log."
+  en:
+    - "A Microsoft Entra tenant holds the identities; each Azure subscription trusts exactly one tenant."
+    - "Principals: users (members or B2B guests), groups, service principals, and managed identities, which are a special type of service principal."
+    - "Two separate role systems: Microsoft Entra roles manage the directory (Microsoft Graph), Azure roles manage Azure resources (Azure Resource Manager)."
+    - "Security defaults: free baseline, on or off. Conditional Access: custom policies, at least P1. PIM and risk-based policies: P2 (PIM also with Microsoft Entra ID Governance)."
+    - "Sign-in and audit logs live in Microsoft Entra (7 days on Free, 30 days on P1/P2); Azure role changes go to the Azure Activity Log."
+visual:
+  kind: architecture
+  direction: LR
+  caption:
+    fr: "Les mêmes principaux reçoivent deux familles de rôles distinctes : les rôles Microsoft Entra agissent sur l'annuaire, les rôles Azure sur les ressources Azure."
+    en: "The same principals receive two separate families of roles: Microsoft Entra roles act on the directory, Azure roles act on Azure resources."
+  recall: true
+  groups:
+    - id: gPrincipals
+      label: { fr: "Principaux du locataire", en: "Tenant principals" }
+    - id: gDirectory
+      label: { fr: "Plan annuaire", en: "Directory plane" }
+    - id: gAzure
+      label: { fr: "Plan Azure", en: "Azure plane" }
+  nodes:
+    - id: usrMember
+      label: { fr: "Utilisateurs membres", en: "Member users" }
+      shape: box
+      group: gPrincipals
+      detail:
+        fr: "Comptes de l'organisation dont le UserType vaut Member ; ils s'authentifient auprès de Microsoft Entra ID."
+        en: "Organization accounts whose UserType is Member; they authenticate with Microsoft Entra ID."
+    - id: usrGuest
+      label: { fr: "Invités B2B", en: "B2B guests" }
+      shape: box
+      group: gPrincipals
+      detail:
+        fr: "Objets utilisateur créés par B2B collaboration, UserType Guest par défaut, UPN contenant #EXT#. L'invité se connecte avec son propre fournisseur d'identité."
+        en: "User objects created by B2B collaboration, UserType Guest by default, UPN containing #EXT#. The guest signs in with their own identity provider."
+    - id: grp
+      label: { fr: "Groupes", en: "Groups" }
+      shape: box
+      group: gPrincipals
+      detail:
+        fr: "Groupes de sécurité (utilisateurs, appareils, service principals) ou groupes Microsoft 365 (utilisateurs seulement). Seul un groupe créé role-assignable peut recevoir un rôle Microsoft Entra."
+        en: "Security groups (users, devices, service principals) or Microsoft 365 groups (users only). Only a group created as role-assignable can receive a Microsoft Entra role."
+    - id: spApp
+      label: "Service principal"
+      shape: box
+      group: gPrincipals
+      detail:
+        fr: "Instance locale d'une application dans un locataire, créée à partir de l'application object (le modèle global de l'app registration). Elle définit ce que l'application peut faire dans ce locataire."
+        en: "Local instance of an application in one tenant, created from the application object (the global template behind the app registration). It defines what the app can do in that tenant."
+    - id: miId
+      label: "Managed identity"
+      shape: box
+      group: gPrincipals
+      detail:
+        fr: "Type particulier de service principal, sans application object, dont Azure gère les identifiants. System-assigned : liée à une seule ressource ; user-assigned : ressource autonome et partageable."
+        en: "A special type of service principal with no application object, whose credentials Azure manages. System-assigned: tied to one resource; user-assigned: standalone and shareable."
+    - id: roleEntra
+      label: { fr: "Rôles Microsoft Entra", en: "Microsoft Entra roles" }
+      shape: round
+      group: gDirectory
+      detail:
+        fr: "Par exemple Global Administrator ou User Administrator. Attribués dans le Microsoft Entra admin center ou via Microsoft Graph, avec une portée locataire, unité administrative ou objet."
+        en: "For example Global Administrator or User Administrator. Assigned in the Microsoft Entra admin center or through Microsoft Graph, scoped to the tenant, an administrative unit or one object."
+    - id: dirObjects
+      label: { fr: "Objets de l'annuaire", en: "Directory objects" }
+      shape: database
+      group: gDirectory
+      detail:
+        fr: "Utilisateurs, groupes, applications, domaines, licences : ce que les rôles Microsoft Entra permettent de gérer, via l'API Microsoft Graph."
+        en: "Users, groups, applications, domains, licenses: what Microsoft Entra roles let you manage, through the Microsoft Graph API."
+    - id: roleAzure
+      label: { fr: "Rôles Azure", en: "Azure roles" }
+      shape: round
+      group: gAzure
+      detail:
+        fr: "Par exemple Owner, Contributor, Reader ou User Access Administrator. Attribués sur la page Access control (IAM) à un utilisateur, un groupe, un service principal ou une managed identity."
+        en: "For example Owner, Contributor, Reader or User Access Administrator. Assigned on the Access control (IAM) page to a user, group, service principal or managed identity."
+    - id: azResources
+      label: { fr: "Ressources Azure", en: "Azure resources" }
+      shape: database
+      group: gAzure
+      detail:
+        fr: "Calcul, stockage et autres ressources gérées via Azure Resource Manager. Portées : groupe d'administration, abonnement, groupe de ressources ou ressource."
+        en: "Compute, storage and other resources managed through Azure Resource Manager. Scopes: management group, subscription, resource group or resource."
+  edges:
+    - { from: usrMember, to: grp, label: { fr: "membre de", en: "member of" } }
+    - { from: usrGuest, to: grp, label: { fr: "membre de", en: "member of" } }
+    - { from: miId, to: spApp, label: { fr: "type particulier de", en: "special type of" } }
+    - { from: usrMember, to: roleEntra, label: { fr: "attribution", en: "assignment" } }
+    - { from: grp, to: roleEntra, label: { fr: "si role-assignable", en: "if role-assignable" } }
+    - { from: spApp, to: roleEntra, label: { fr: "attribution", en: "assignment" } }
+    - { from: grp, to: roleAzure, label: { fr: "attribution", en: "assignment" } }
+    - { from: miId, to: roleAzure, label: { fr: "attribution", en: "assignment" } }
+    - { from: roleEntra, to: dirObjects, label: "Microsoft Graph" }
+    - { from: roleAzure, to: azResources, label: "Azure Resource Manager" }
+    - {
+        from: roleEntra,
+        to: roleAzure,
+        label: { fr: "élévation GA (exception)", en: "GA elevation (exception)" },
+      }
+  recap:
+    - title:
+        fr: Identités
+        en: Identities
+      nodeIds:
+        - usrMember
+        - usrGuest
+        - grp
+        - spApp
+        - miId
+    - title:
+        fr: Annuaire
+        en: Directory
+      nodeIds:
+        - roleEntra
+        - dirObjects
+    - title:
+        fr: Ressources Azure
+        en: Azure resources
+      nodeIds:
+        - roleAzure
+        - azResources
+concepts:
+  - fr: "Un locataire (tenant) Microsoft Entra est l'annuaire qui contient les identités et sur lequel Azure s'appuie pour les authentifier et les autoriser. Chaque abonnement Azure fait confiance à un seul locataire, alors qu'un locataire peut être approuvé par plusieurs abonnements. Les identités humaines sont des objets utilisateur : membres (UserType Member) et invités B2B collaboration (UserType Guest par défaut), qui se connectent avec leur propre fournisseur d'identité et ont par défaut des droits restreints sur l'annuaire. Les groupes de sécurité regroupent utilisateurs, appareils et service principals ; les groupes Microsoft 365, uniquement des utilisateurs."
+    en: "A Microsoft Entra tenant is the directory that holds identities and that Azure relies on to authenticate and authorize them. Every Azure subscription trusts exactly one tenant, while one tenant can be trusted by many subscriptions. Human identities are user objects: members (UserType Member) and B2B collaboration guests (UserType Guest by default), who sign in with their own identity provider and get restricted directory permissions by default. Security groups can hold users, devices and service principals; Microsoft 365 groups hold only users."
+  - fr: "Les identités de charge de travail (workload identities) couvrent le non-humain : applications, service principals et managed identities. Une app registration crée l'application object, modèle global stocké dans le locataire d'origine ; chaque locataire qui utilise l'application reçoit son propre service principal, l'instance locale qui porte réellement les autorisations (page Enterprise applications). Une managed identity est un type particulier de service principal, sans application object : Azure gère ses identifiants. La variante system-assigned vit et disparaît avec une seule ressource ; la variante user-assigned est une ressource autonome, partageable entre plusieurs ressources."
+    en: "Workload identities are the non-human side: applications, service principals and managed identities. An app registration creates the application object, a global template kept in the home tenant; each tenant that uses the app gets its own service principal, the local instance that actually holds permissions (Enterprise applications page). A managed identity is a special type of service principal with no application object: Azure handles its credentials. A system-assigned identity lives and dies with one resource; a user-assigned identity is a standalone resource that several resources can share."
+  - fr: "L'authentification (AuthN) prouve l'identité d'un principal, par exemple avec OpenID Connect ; l'autorisation (AuthZ) décide ensuite de ce qu'il peut faire, par exemple avec OAuth 2.0 ou des rôles. Pour administrer Azure et l'annuaire, deux systèmes de rôles distincts coexistent. Les rôles Microsoft Entra portent sur les ressources de l'annuaire via Microsoft Graph, avec une portée locataire, unité administrative ou objet. Les rôles Azure portent sur les ressources Azure via Azure Resource Manager, avec une portée groupe d'administration, abonnement, groupe de ressources ou ressource. Par défaut, aucun ne donne de droit dans l'autre."
+    en: "Authentication (AuthN) proves who a principal is, for example with OpenID Connect; authorization (AuthZ) then decides what it may do, for example with OAuth 2.0 or roles. For Azure and directory administration, two separate role-based systems coexist. Microsoft Entra roles govern directory resources through Microsoft Graph, scoped to the tenant, an administrative unit or one object. Azure roles govern Azure resources through Azure Resource Manager, scoped to a management group, subscription, resource group or resource. By default, neither grants anything in the other."
+  - fr: "Le moindre privilège consiste à accorder exactement les autorisations nécessaires, sur la portée la plus étroite, pendant la durée la plus courte. Choisir le rôle intégré le moins privilégié, ou un rôle personnalisé ; restreindre la portée ; préférer l'activation juste-à-temps de Privileged Identity Management (PIM) à un accès permanent ; attribuer Global Administrator à moins de cinq personnes et prévoir deux comptes d'accès d'urgence exclusivement cloud. Côté licences : les rôles Microsoft Entra intégrés sont gratuits ; les rôles personnalisés et les groupes role-assignable exigent Microsoft Entra ID P1 ; PIM exige Microsoft Entra ID P2 ou Microsoft Entra ID Governance."
+    en: "Least privilege means granting exactly the permissions needed, over the narrowest scope, for the shortest time. Pick the least privileged built-in role, or a custom role; narrow the scope; prefer Privileged Identity Management (PIM) just-in-time activation over standing access; assign Global Administrator to fewer than five people and keep two cloud-only emergency access accounts. Licensing: built-in Microsoft Entra roles are free; custom roles and role-assignable groups need Microsoft Entra ID P1; PIM needs Microsoft Entra ID P2 or Microsoft Entra ID Governance."
+  - fr: "Les security defaults forment une base gratuite, tout ou rien, qui impose notamment : inscription MFA de tous les utilisateurs, MFA pour les administrateurs et pour la gestion d'Azure, blocage de l'authentification héritée. Conditional Access les remplace par des stratégies « si… alors » personnalisables ; il exige au moins Microsoft Entra ID P1 et impose de désactiver les security defaults. Les stratégies basées sur le risque exigent en plus Microsoft Entra ID P2. Connexions (utilisateurs, service principals, managed identities) et modifications de l'annuaire alimentent les journaux de connexion et d'audit : 7 jours en Free, 30 jours en P1/P2 ; les diagnostic settings permettent de les conserver plus longtemps."
+    en: "Security defaults are a free, all-or-nothing baseline that enforces, among other things: MFA registration for all users, MFA for administrators and for Azure management, legacy authentication blocked. Conditional Access replaces them with customizable if-then policies; it needs at least Microsoft Entra ID P1 and requires disabling security defaults. Risk-based policies additionally need Microsoft Entra ID P2. Sign-ins (users, service principals, managed identities) and directory changes feed the sign-in and audit logs: 7 days on Free, 30 days on P1/P2; diagnostic settings let you keep them longer."
+keyPoints:
+  - id: kp-two-rbac
+    fr: "Rôles Microsoft Entra et rôles Azure sont deux systèmes séparés : une attribution de rôle Microsoft Entra ne donne aucun accès aux ressources Azure, une attribution de rôle Azure ne donne aucun accès à Microsoft Entra ID, et leurs autorisations ne se combinent pas dans un même rôle personnalisé."
+    en: "Microsoft Entra roles and Azure roles are separate systems: a Microsoft Entra role assignment grants no access to Azure resources, an Azure role assignment grants no access to Microsoft Entra ID, and their permissions can't be combined in one custom role."
+    examWeight: high
+  - id: kp-scopes
+    fr: "Portées des rôles Microsoft Entra : locataire, unité administrative ou objet unique (groupe, enterprise application, app registration). Portées des rôles Azure : groupe d'administration, abonnement, groupe de ressources ou ressource."
+    en: "Microsoft Entra role scopes: tenant, administrative unit or a single object (group, enterprise application, app registration). Azure role scopes: management group, subscription, resource group or resource."
+    examWeight: high
+  - id: kp-ga-elevate
+    fr: "Un Global Administrator n'a aucun accès aux ressources Azure par défaut. Le bouton Access management for Azure resources (propriétés de Microsoft Entra ID) lui attribue User Access Administrator à la racine (/) sur tous les abonnements et groupes d'administration ; le réglage est propre à chaque utilisateur et doit être retiré après usage."
+    en: "A Global Administrator has no access to Azure resources by default. The Access management for Azure resources toggle (Microsoft Entra ID properties) grants User Access Administrator at root scope (/) over all subscriptions and management groups; the setting is per user and should be turned off afterwards."
+    examWeight: high
+  - id: kp-managed-identity
+    fr: "Une managed identity est un type particulier de service principal, sans application object ni identifiant à gérer. System-assigned : une seule ressource, supprimée avec elle. User-assigned : ressource Azure autonome, partageable, à supprimer explicitement."
+    en: "A managed identity is a special type of service principal, with no application object and no credential to manage. System-assigned: one resource, deleted with it. User-assigned: standalone Azure resource, shareable, deleted explicitly."
+    examWeight: high
+  - id: kp-app-vs-sp
+    fr: "L'application object (page App registrations) est le modèle global de l'application dans son locataire d'origine ; le service principal (page Enterprise applications) est son instance locale dans chaque locataire qui l'utilise et définit ce qu'elle peut y faire."
+    en: "The application object (App registrations page) is the app's global template in its home tenant; the service principal (Enterprise applications page) is its local instance in each tenant that uses it and defines what the app can do there."
+    examWeight: medium
+  - id: kp-guest
+    fr: "Un invité B2B collaboration est un objet utilisateur de UserType Guest (UPN contenant #EXT#) qui se connecte avec son fournisseur d'identité d'origine. Le UserType ne détermine pas les rôles d'annuaire qu'il peut recevoir."
+    en: "A B2B collaboration guest is a user object with UserType Guest (UPN containing #EXT#) that signs in with its home identity provider. UserType doesn't determine which directory roles the user can hold."
+    examWeight: medium
+  - id: kp-secdefaults-vs-ca
+    fr: "Les security defaults sont gratuits et tout ou rien ; Conditional Access exige au moins Microsoft Entra ID P1, et les security defaults doivent être désactivés pour passer à Conditional Access. À l'expiration des licences, les stratégies Conditional Access ne sont ni désactivées ni supprimées automatiquement : on peut encore les consulter et les supprimer, mais plus les modifier."
+    en: "Security defaults are free and all-or-nothing; Conditional Access needs at least Microsoft Entra ID P1, and security defaults must be disabled when moving to Conditional Access. When the licenses expire, Conditional Access policies aren't automatically disabled or deleted: they can still be viewed and deleted, but no longer updated."
+    examWeight: high
+  - id: kp-license-map
+    fr: "Licences : Conditional Access, rôles Microsoft Entra personnalisés et groupes role-assignable → P1 ; Conditional Access basé sur le risque (Microsoft Entra ID Protection) → P2 ; PIM → P2 ou Microsoft Entra ID Governance ; managed identities → aucune licence."
+    en: "Licensing: Conditional Access, custom Microsoft Entra roles and role-assignable groups → P1; risk-based Conditional Access (Microsoft Entra ID Protection) → P2; PIM → P2 or Microsoft Entra ID Governance; managed identities → no license."
+    examWeight: high
+  - id: kp-logs
+    fr: "Journaux de connexion et d'audit : Entra ID > Monitoring & health, conservés 7 jours en Free et 30 jours en P1/P2 ; les diagnostic settings (au moins Security Administrator) les envoient vers Log Analytics, un event hub ou un compte de stockage. Les changements d'attributions de rôles Azure sont dans l'Azure Activity Log."
+    en: "Sign-in and audit logs: Entra ID > Monitoring & health, kept 7 days on Free and 30 days on P1/P2; diagnostic settings (at least Security Administrator) send them to Log Analytics, an event hub or a storage account. Azure role assignment changes are in the Azure Activity Log."
+    examWeight: high
+  - id: kp-least-privilege
+    fr: "Le moindre privilège combine trois dimensions : autorisations, portée et durée. Microsoft recommande moins de cinq Global Administrators, moins de dix attributions de rôles privilégiés et deux comptes d'accès d'urgence exclusivement cloud."
+    en: "Least privilege combines three dimensions: permissions, scope and duration. Microsoft recommends fewer than five Global Administrators, fewer than ten privileged role assignments and two cloud-only emergency access accounts."
+    examWeight: medium
+comparison:
+  title: { fr: "Rôles Microsoft Entra ou rôles Azure", en: "Microsoft Entra roles vs Azure roles" }
+  columns:
+    - { fr: "Rôles Microsoft Entra", en: "Microsoft Entra roles" }
+    - { fr: "Rôles Azure", en: "Azure roles" }
+  rows:
+    - label: { fr: "Contrôlent", en: "Control" }
+      cells:
+        - {
+            fr: "Ressources de l'annuaire : utilisateurs, groupes, applications, domaines",
+            en: "Directory resources: users, groups, applications, domains",
+          }
+        - {
+            fr: "Ressources Azure : calcul, stockage, etc.",
+            en: "Azure resources: compute, storage, and so on",
+          }
+    - label: { fr: "API", en: "API" }
+      cells: ["Microsoft Graph", "Azure Resource Manager"]
+    - label: { fr: "Portées", en: "Scopes" }
+      cells:
+        - {
+            fr: "Locataire, unité administrative, objet (groupe, application)",
+            en: "Tenant, administrative unit, object (group, application)",
+          }
+        - {
+            fr: "Groupe d'administration, abonnement, groupe de ressources, ressource",
+            en: "Management group, subscription, resource group, resource",
+          }
+    - label: { fr: "Où attribuer", en: "Where to assign" }
+      cells:
+        - {
+            fr: "Microsoft Entra admin center (Roles & admins), Microsoft Graph, Microsoft Graph PowerShell ; pas Azure CLI",
+            en: "Microsoft Entra admin center (Roles & admins), Microsoft Graph, Microsoft Graph PowerShell; not Azure CLI",
+          }
+        - {
+            fr: "Page Access control (IAM), Azure CLI, Azure PowerShell, SDK Azure, API REST",
+            en: "Access control (IAM) page, Azure CLI, Azure PowerShell, Azure SDKs, REST API",
+          }
+    - label: { fr: "Principaux", en: "Principals" }
+      cells:
+        - {
+            fr: "Utilisateur, groupe role-assignable, service principal (managed identities comprises)",
+            en: "User, role-assignable group, service principal (managed identities included)",
+          }
+        - {
+            fr: "Utilisateur, groupe, service principal, managed identity",
+            en: "User, group, service principal, managed identity",
+          }
+    - label: { fr: "Exemples", en: "Examples" }
+      cells:
+        - "Global Administrator, User Administrator, Billing Administrator"
+        - "Owner, Contributor, Reader, User Access Administrator"
+    - label: { fr: "Rôles personnalisés", en: "Custom roles" }
+      cells:
+        - {
+            fr: "Oui ; Microsoft Entra ID P1 pour chaque utilisateur attributaire",
+            en: "Yes; Microsoft Entra ID P1 for each assigned user",
+          }
+        - {
+            fr: "Oui, sans licence supplémentaire : Azure RBAC est gratuit et inclus dans l'abonnement Azure",
+            en: "Yes, no extra license: Azure RBAC is free and included in the Azure subscription",
+          }
+    - label: { fr: "Trace des changements", en: "Change tracking" }
+      cells:
+        - { fr: "Journaux d'audit Microsoft Entra", en: "Microsoft Entra audit logs" }
+        - "Azure Activity Log"
+decisionRules:
+  - fr: "Si la tâche consiste à créer des utilisateurs, réinitialiser des mots de passe ou gérer des groupes → rôle Microsoft Entra (par exemple User Administrator), attribué dans le Microsoft Entra admin center."
+    en: "If the task is creating users, resetting passwords or managing groups → Microsoft Entra role (for example User Administrator), assigned in the Microsoft Entra admin center."
+  - fr: "Si la tâche consiste à créer ou gérer des VM, du stockage ou d'autres ressources Azure → rôle Azure (par exemple Virtual Machine Contributor) sur Access control (IAM), à la portée la plus étroite possible."
+    en: "If the task is creating or managing VMs, storage or other Azure resources → Azure role (for example Virtual Machine Contributor) on Access control (IAM), at the narrowest workable scope."
+  - fr: "Si plus personne ne peut gérer un abonnement et qu'un Global Administrator doit reprendre la main → élévation d'accès (User Access Administrator à la racine), correction des attributions, puis retrait de l'élévation."
+    en: "If nobody can manage a subscription any more and a Global Administrator must take over → elevate access (User Access Administrator at root scope), fix the assignments, then remove the elevation."
+  - fr: "Si une charge de travail hébergée dans Azure doit accéder à Key Vault ou Storage sans secret → managed identity ; partagée entre plusieurs ressources ou préautorisée dans un flux de provisionnement → user-assigned ; limitée à une seule ressource → system-assigned."
+    en: "If an Azure-hosted workload must reach Key Vault or Storage without secrets → managed identity; shared by several resources or preauthorized as part of a provisioning flow → user-assigned; confined to a single resource → system-assigned."
+  - fr: "Si le locataire n'a que Microsoft Entra ID Free et doit imposer une MFA de base et bloquer l'authentification héritée → security defaults."
+    en: "If the tenant only has Microsoft Entra ID Free and needs baseline MFA and legacy authentication blocked → security defaults."
+  - fr: "Si des exclusions ou des conditions (emplacement, appareil, application) sont nécessaires → Conditional Access (au moins P1) et désactivation des security defaults ; si la stratégie doit réagir au risque utilisateur ou de connexion → P2."
+    en: "If exclusions or conditions (location, device, application) are needed → Conditional Access (at least P1) and security defaults disabled; if the policy must react to user or sign-in risk → P2."
+  - fr: "Si des administrateurs doivent activer un rôle juste-à-temps, pour une durée limitée → PIM (Microsoft Entra ID P2 ou Microsoft Entra ID Governance)."
+    en: "If administrators must activate a role just-in-time, for a limited period → PIM (Microsoft Entra ID P2 or Microsoft Entra ID Governance)."
+  - fr: "Si l'attribution d'un rôle Microsoft Entra doit suivre l'appartenance à un groupe → créer un nouveau groupe role-assignable (appartenance attribuée, P1) ; un groupe existant ne peut pas être converti."
+    en: "If a Microsoft Entra role should follow group membership → create a new role-assignable group (assigned membership, P1); an existing group can't be converted."
+  - fr: "Si les journaux de connexion ou d'audit doivent être conservés au-delà de 30 jours ou corrélés avec d'autres journaux → diagnostic settings vers un espace de travail Log Analytics ou un compte de stockage."
+    en: "If sign-in or audit logs must be kept beyond 30 days or correlated with other logs → diagnostic settings to a Log Analytics workspace or a storage account."
+examTraps:
+  - fr: "Croire qu'un Global Administrator est Owner de tous les abonnements : par défaut il n'a aucun accès aux ressources Azure ; seule l'élévation d'accès lui donne User Access Administrator à la racine."
+    en: "Assuming a Global Administrator is Owner of every subscription: by default it has no access to Azure resources; only elevated access gives it User Access Administrator at root scope."
+  - fr: "Croire que l'Owner d'un abonnement peut gérer les utilisateurs : un rôle Azure ne donne rien dans l'annuaire, et associer un abonnement à un locataire ne rend pas son Owner Global Administrator."
+    en: "Assuming a subscription Owner can manage users: an Azure role grants nothing in the directory, and associating a subscription with a tenant doesn't make its Owner a Global Administrator."
+  - fr: "Vouloir attribuer un rôle Microsoft Entra avec Azure CLI (az role assignment create) : Azure CLI ne prend pas en charge ces attributions ; utiliser le Microsoft Entra admin center, Microsoft Graph PowerShell ou Microsoft Graph."
+    en: "Trying to assign a Microsoft Entra role with Azure CLI (az role assignment create): Azure CLI doesn't support those assignments; use the Microsoft Entra admin center, Microsoft Graph PowerShell or Microsoft Graph."
+  - fr: "Vouloir rendre role-assignable un groupe existant : la propriété isAssignableToRole se définit uniquement à la création et est immuable ; l'appartenance dynamique et l'imbrication de groupes sont interdites."
+    en: "Trying to make an existing group role-assignable: isAssignableToRole is set only at creation and is immutable; dynamic membership and nested groups aren't allowed."
+  - fr: "Garder les security defaults actifs en ajoutant des stratégies Conditional Access : l'organisation qui passe à Conditional Access doit désactiver les security defaults."
+    en: "Keeping security defaults on while adding Conditional Access policies: an organization that moves to Conditional Access must disable security defaults."
+  - fr: "Passer de Free à P1 pour relire les connexions du mois dernier : la nouvelle rétention n'est pas rétroactive ; seules les données encore dans la fenêtre de 7 jours restent visibles."
+    en: "Upgrading from Free to P1 to read last month's sign-ins: the new retention isn't retroactive; only data still inside the 7-day window remains visible."
+  - fr: "Croire qu'une identité system-assigned survit à la suppression de sa VM : elle est supprimée avec la ressource ; seule une identité user-assigned subsiste et doit être supprimée explicitement."
+    en: "Assuming a system-assigned identity survives its VM's deletion: it is deleted with the resource; only a user-assigned identity remains and must be deleted explicitly."
+  - fr: "Chercher les changements d'attributions de rôles Azure dans les journaux d'audit Microsoft Entra : ils figurent dans l'Azure Activity Log (catégorie Administrative)."
+    en: "Looking for Azure role assignment changes in the Microsoft Entra audit logs: they are in the Azure Activity Log (Administrative category)."
+  - fr: "Croire que déplacer un abonnement vers un autre locataire conserve ses accès : les attributions de rôles Azure sont perdues et les managed identities doivent être réactivées ou recréées."
+    en: "Assuming that moving a subscription to another tenant keeps its access: Azure role assignments are lost and managed identities must be re-enabled or re-created."
+  - fr: "Croire que Conditional Access for workload identities couvre les managed identities : il ne s'applique qu'aux service principals mono-locataires enregistrés dans le locataire et exige des licences Workload Identities Premium."
+    en: "Assuming Conditional Access for workload identities covers managed identities: it applies only to single-tenant service principals registered in the tenant and requires Workload Identities Premium licenses."
+miniLab:
+  goal:
+    fr: "Repérer une élévation d'accès à la racine, passer en revue les changements de rôles Azure, puis retirer l'élévation."
+    en: "Spot elevated access at root scope, review Azure role changes, then remove the elevation."
+  language: azcli
+  code: |
+    az role assignment list --role "User Access Administrator" --scope "/"
+
+    az monitor activity-log list --namespace "Microsoft.Authorization" --offset 7d
+
+    az role assignment delete --assignee username@example.com --role "User Access Administrator" --scope "/"
+  notes:
+    fr: "Dans la procédure Microsoft Learn, la liste et la suppression de l'attribution à la racine (/) se font avec un accès déjà élevé. Sans --start-time, --offset 7d couvre les sept derniers jours (l'heure de fin vaut maintenant par défaut) ; l'Azure Activity Log garde les changements Azure RBAC 90 jours, sous Microsoft.Authorization/roleAssignments/write et /delete. L'élévation elle-même se retrouve dans l'Activity log, vue Directory Activity. Dans le portail, le retrait passe par le bouton Access management for Azure resources remis sur No."
+    en: "In the Microsoft Learn procedure, the root scope (/) assignment is listed and deleted with access already elevated. Without --start-time, --offset 7d covers the last seven days (the end time defaults to now); the Azure Activity Log keeps Azure RBAC changes for 90 days, under Microsoft.Authorization/roleAssignments/write and /delete. The elevation itself shows up in the Activity log under the Directory Activity view. In the portal, removal goes through setting the Access management for Azure resources toggle back to No."
+sources:
+  - https://learn.microsoft.com/en-us/entra/fundamentals/how-subscriptions-associated-directory
+  - https://learn.microsoft.com/en-us/entra/external-id/what-is-b2b
+  - https://learn.microsoft.com/en-us/entra/external-id/user-properties
+  - https://learn.microsoft.com/en-us/entra/fundamentals/concept-learn-about-groups
+  - https://learn.microsoft.com/en-us/entra/identity-platform/app-objects-and-service-principals
+  - https://learn.microsoft.com/en-us/entra/workload-id/workload-identities-overview
+  - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview
+  - https://learn.microsoft.com/en-us/entra/identity-platform/authentication-vs-authorization
+  - https://learn.microsoft.com/en-us/azure/role-based-access-control/rbac-and-directory-admin-roles
+  - https://learn.microsoft.com/en-us/azure/role-based-access-control/overview
+  - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/custom-overview
+  - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/groups-concept
+  - https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices
+  - https://learn.microsoft.com/en-us/azure/role-based-access-control/elevate-access-global-admin
+  - https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview
+  - https://learn.microsoft.com/en-us/entra/fundamentals/licensing
+  - https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-sign-ins
+  - https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-audit-logs
+  - https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention
+  - https://learn.microsoft.com/en-us/entra/identity/monitoring-health/howto-configure-diagnostic-settings
+  - https://learn.microsoft.com/en-us/azure/role-based-access-control/change-history-report
+  - https://learn.microsoft.com/en-us/azure/role-based-access-control/custom-roles
+  - https://learn.microsoft.com/en-us/entra/identity/conditional-access/workload-identity
+  - https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-directory-readers-role
+  - https://learn.microsoft.com/en-us/cli/azure/monitor/activity-log?view=azure-cli-latest
+status: verified
+verifiedAt: 2026-09-26
+previewFeature: false
+needsHumanReview: false

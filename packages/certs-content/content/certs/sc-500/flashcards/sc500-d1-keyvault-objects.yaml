@@ -1,0 +1,190 @@
+lessonId: sc500-d1-keyvault-objects
+cards:
+  - id: kv-object-versions
+    kind: fact
+    front:
+      en: What happens when you create a Key Vault object with a name that already exists?
+      fr: Que se passe-t-il quand on crée un objet Key Vault avec un nom déjà utilisé ?
+    back:
+      en: A new version (32-character identifier) is created and becomes the current one. Omitting the version in the identifier returns the latest version. Previous versions cannot be deleted.
+      fr: Une nouvelle version (identifiant de 32 caractères) est créée et devient la version courante. Sans version dans l'identifiant, on obtient la dernière. Les versions précédentes ne peuvent pas être supprimées.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/about-keys-secrets-certificates
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/backup
+  - id: kv-key-types
+    kind: fact
+    front:
+      en: Which key types and sizes does a Key Vault vault support, and which need Premium?
+      fr: Quels types et tailles de clés un vault Key Vault accepte-t-il, et lesquels exigent Premium ?
+    back:
+      en: "RSA 2048/3072/4096 bits and EC P-256, P-384, P-521, P-256K as software keys (Standard and Premium). HSM-protected RSA-HSM and EC-HSM need Premium. Symmetric oct-HSM (AES) keys are Premium only and in preview."
+      fr: "RSA 2048/3072/4096 bits et EC P-256, P-384, P-521, P-256K en clés logicielles (Standard et Premium). Les clés protégées par HSM RSA-HSM et EC-HSM exigent Premium. Les clés symétriques oct-HSM (AES) sont Premium uniquement et en préversion."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys
+  - id: kv-key-no-export
+    kind: trap
+    front:
+      en: Can you export a key from Key Vault?
+      fr: Peut-on exporter une clé depuis Key Vault ?
+    back:
+      en: No. There is no export operation; get returns only the public part of an asymmetric key. To move a key use backup and restore, and a backup cannot be used outside the service.
+      fr: Non. Il n'existe pas d'opération d'export ; get ne rend que la partie publique d'une clé asymétrique. Pour déplacer une clé, on utilise backup et restore, et un backup n'est pas utilisable hors du service.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys-details
+  - id: kv-key-expiry-behavior
+    kind: fact
+    front:
+      en: Outside a key's nbf/exp window, which operations still work?
+      fr: Hors de la fenêtre nbf/exp d'une clé, quelles opérations fonctionnent encore ?
+    back:
+      en: Only decrypt, release, unwrap and verify (to test before production and to recover data created while the key was valid). Setting enabled to false disables access to the key.
+      fr: Seulement decrypt, release, unwrap et verify (pour tester avant la production et récupérer des données créées quand la clé était valide). Mettre enabled à false coupe l'accès à la clé.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys-details
+  - id: kv-rotation-policy-settings
+    kind: definition
+    front:
+      en: What can a key rotation policy configure?
+      fr: Que permet de configurer une key rotation policy ?
+    back:
+      en: "Defined per key: Expiry time (of the newly rotated key), Enabled, rotation type (after creation, the default, or before expiry), Rotation time (minimum seven days) and Notification time for the Event Grid near-expiry event."
+      fr: "Définie clé par clé : Expiry time (de la nouvelle version), Enabled, type de rotation (après la création, par défaut, ou avant l'expiration), Rotation time (minimum sept jours) et Notification time pour l'événement Event Grid de quasi-expiration."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/how-to-configure-key-rotation
+  - id: kv-rotation-requirements
+    kind: trap
+    front:
+      en: What must be set for a key to rotate before expiry or send a near-expiry notification?
+      fr: Que faut-il définir pour qu'une clé tourne avant expiration ou envoie une notification de quasi-expiration ?
+    back:
+      en: Both an Expiry time in the rotation policy and an Expiration Date on the key. The policy's Expiry time sets the expiry of the new version and does not affect the current key.
+      fr: Un Expiry time dans la rotation policy et une Expiration Date sur la clé. L'Expiry time de la policy fixe l'expiration de la nouvelle version, sans toucher la clé courante.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/how-to-configure-key-rotation
+  - id: kv-rotation-effect
+    kind: fact
+    front:
+      en: What does rotating a key do to the data it protects?
+      fr: Que fait la rotation d'une clé aux données qu'elle protège ?
+    back:
+      en: It creates a new version with new key material and re-wraps the data encryption keys; it does not re-encrypt the data. Old and new versions must stay enabled until re-wrapping is complete, and services should use the versionless key URI.
+      fr: Elle crée une nouvelle version avec un nouveau matériau et ré-enveloppe les clés de chiffrement de données ; elle ne rechiffre pas les données. Ancienne et nouvelle versions doivent rester activées jusqu'à la fin, et les services doivent utiliser l'URI de clé sans version.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/how-to-configure-key-rotation
+  - id: kv-secret-expiry
+    kind: trap
+    front:
+      en: Can an expired secret still be read?
+      fr: Un secret expiré peut-il encore être lu ?
+    back:
+      en: Yes. The exp and nbf attributes of a secret are informational and the get operation works on expired or not-yet-valid secrets (useful for recovery). Setting enabled to false is what blocks retrieval.
+      fr: Oui. Les attributs exp et nbf d'un secret sont informatifs et l'opération get fonctionne sur un secret expiré ou pas encore valide (utile pour la récupération). C'est enabled à false qui bloque la lecture.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/secrets/about-secrets
+  - id: kv-secret-rotation
+    kind: fact
+    front:
+      en: How do you automate the rotation of a secret such as a SQL password?
+      fr: Comment automatiser la rotation d'un secret comme un mot de passe SQL ?
+    back:
+      en: "Subscribe an Azure Function to the Event Grid SecretNearExpiry event (published 30 days before expiry). The function generates a new password, creates a new secret version in Key Vault and updates the target service."
+      fr: "Abonner une Azure Function à l'événement Event Grid SecretNearExpiry (publié 30 jours avant l'expiration). La fonction génère un nouveau mot de passe, crée une nouvelle version du secret dans Key Vault et met à jour le service cible."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/secrets/tutorial-rotation
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/autorotation
+  - id: kv-app-service-reference
+    kind: fact
+    front:
+      en: How does an App Service Key Vault reference follow secret rotation?
+      fr: Comment une Key Vault reference App Service suit-elle la rotation d'un secret ?
+    back:
+      en: "Without a version in the reference, the app uses the latest version and picks up new ones within 24 hours (values are cached and refetched every 24 hours; a configuration change refetches at once). The managed identity needs the Key Vault Secrets User role or the Get secrets permission."
+      fr: "Sans version dans la référence, l'application utilise la dernière version et récupère les nouvelles sous 24 heures (valeurs mises en cache et relues toutes les 24 heures ; une modification de configuration force une relecture immédiate). La managed identity a besoin du rôle Key Vault Secrets User ou de la permission Get sur les secrets."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references
+  - id: kv-cert-composition
+    kind: definition
+    front:
+      en: What is created when you create a Key Vault certificate?
+      fr: Que crée-t-on quand on crée un certificat Key Vault ?
+    back:
+      en: The certificate (X.509 metadata) plus an addressable key and an addressable secret with the same name, managed by Key Vault and read-only. The key allows key operations; the secret returns the certificate value. If the certificate expires or is disabled, the key and secret become inoperable.
+      fr: Le certificat (métadonnées X.509) plus une clé adressable et un secret adressable du même nom, gérés par Key Vault et en lecture seule. La clé permet les opérations sur clé ; le secret restitue la valeur du certificat. Si le certificat expire ou est désactivé, la clé et le secret deviennent inutilisables.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/about-certificates
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/create-certificate
+  - id: kv-cert-exportable
+    kind: trap
+    front:
+      en: You read the secret of a certificate whose policy says non-exportable. Does it contain the private key?
+      fr: On lit le secret d'un certificat dont la stratégie est non exportable. Contient-il la clé privée ?
+    back:
+      en: No. The private key is part of the value only when the policy marks the key exportable (PFX or PEM). Exportable keys are allowed only with RSA and EC; HSM keys are non-exportable.
+      fr: Non. La clé privée n'est incluse que si la stratégie déclare la clé exportable (PFX ou PEM). Les clés exportables ne sont permises qu'avec RSA et EC ; les clés HSM sont non exportables.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/about-certificates
+  - id: kv-cert-lifetime-actions
+    kind: fact
+    front:
+      en: What do certificate lifetime actions contain, and what are the defaults?
+      fr: Que contiennent les lifetime actions d'un certificat, et quelles sont les valeurs par défaut ?
+    back:
+      en: "A trigger (days before expiry or percentage of lifetime) and an action (autoRenew or emailContacts). In the portal a new certificate has a 12-month validity and autorenewal at 80% of its lifetime. Changing the lifetime action applies to the existing certificate immediately."
+      fr: "Un déclencheur (jours avant l'expiration ou pourcentage de la durée de vie) et une action (autoRenew ou emailContacts). Dans le portail, un nouveau certificat a une validité de 12 mois et un renouvellement à 80 % de sa durée de vie. Modifier la lifetime action s'applique tout de suite au certificat existant."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/tutorial-rotate-certificates
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/about-certificates
+  - id: kv-cert-issuers-renewal
+    kind: comparison
+    front:
+      en: Which certificates does Key Vault renew automatically?
+      fr: Quels certificats Key Vault renouvelle-t-il automatiquement ?
+    back:
+      en: 'Self-signed certificates and certificates from integrated CAs (DigiCert, GlobalSign, via an issuer object in the vault). Not certificates from non-integrated CAs: their policy issuer stays "Unknown" (or is left unspecified), and Key Vault only sends near-expiry email, then a new version with a CSR that you have signed and merge.'
+      fr: "Les certificats auto-signés et ceux d'autorités intégrées (DigiCert, GlobalSign, via un issuer object du vault). Pas ceux d'autorités non intégrées : leur stratégie garde l'issuer « Unknown » (ou non précisé), et Key Vault se contente d'un e-mail de quasi-expiration, puis d'une nouvelle version avec une CSR à faire signer et à fusionner."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/overview-renew-certificate
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/tutorial-rotate-certificates
+  - id: kv-cert-contacts
+    kind: fact
+    front:
+      en: How are certificate contacts scoped?
+      fr: Quelle est la portée des certificate contacts ?
+    back:
+      en: They are shared by all certificates in the key vault; every contact is notified of the lifecycle events of any certificate in that vault.
+      fr: Ils sont partagés par tous les certificats du vault ; chaque contact est notifié des événements de cycle de vie de n'importe quel certificat du vault.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/about-certificates
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/overview-renew-certificate
+  - id: kv-cert-import
+    kind: fact
+    front:
+      en: How does importing a certificate into Key Vault work?
+      fr: Comment fonctionne l'importation d'un certificat dans Key Vault ?
+    back:
+      en: "Key Vault supports PFX and PEM files (a PEM must contain the key and the X.509 certificates). Imported certificates have exportable private keys by default, and Key Vault builds a default policy by reading the certificate. Needs the certificates/import permission or the Key Vault Certificates Officer role."
+      fr: "Key Vault accepte les fichiers PFX et PEM (un PEM doit contenir la clé et les certificats X.509). Les certificats importés ont par défaut une clé privée exportable, et Key Vault crée une stratégie par défaut en lisant le certificat. Exige la permission certificates/import ou le rôle Key Vault Certificates Officer."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/tutorial-import-certificate
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/about-certificates
+  - id: kv-backup-restore
+    kind: fact
+    front:
+      en: What are the rules for Key Vault backup and restore?
+      fr: Quelles sont les règles de backup et restore Key Vault ?
+    back:
+      en: "Per object only (no whole-vault backup), at most 500 past versions. The encrypted blob can be restored only into a vault in the same Azure subscription and geography. A restored key is independent of the original: disabling or deleting the original does not affect it."
+      fr: "Objet par objet uniquement (pas de backup du vault entier), 500 versions passées au plus. Le blob chiffré n'est restaurable que dans un vault de la même subscription et de la même géographie Azure. Une clé restaurée est indépendante de l'original : le désactiver ou le supprimer ne l'affecte pas."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/backup
+  - id: kv-event-grid-events
+    kind: fact
+    front:
+      en: Which Event Grid events does Key Vault publish for its objects, and when do they fire?
+      fr: Quels événements Event Grid Key Vault publie-t-il pour ses objets, et quand ?
+    back:
+      en: "NewVersionCreated, NearExpiry and Expired for keys, secrets and certificates. Secret and certificate near-expiry fire 30 days before expiry; for keys the timing comes from the key rotation policy. You must subscribe on the vault first."
+      fr: "NewVersionCreated, NearExpiry et Expired pour les clés, secrets et certificats. La quasi-expiration des secrets et certificats se déclenche 30 jours avant l'expiration ; pour les clés, le délai vient de la key rotation policy. Il faut d'abord s'abonner sur le vault."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/event-grid/event-schema-key-vault
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/event-grid-overview

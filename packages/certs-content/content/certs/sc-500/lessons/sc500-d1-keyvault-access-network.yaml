@@ -1,0 +1,513 @@
+id: sc500-d1-keyvault-access-network
+certId: sc-500
+kind: skill
+skillIds: [D1.2.3, D1.2.4]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-keyvault-foundations]
+title:
+  fr: "Key Vault : accès (Azure RBAC ou access policies) et pare-feu réseau"
+  en: "Key Vault: access (Azure RBAC or access policies) and network firewall"
+tldr:
+  fr:
+    - "Deux plans indépendants : le control plane (gérer le coffre) et le data plane (keys, secrets, certificates). Un rôle qui gère le coffre ne donne pas accès aux données, sauf via le piège de l'access policy."
+    - "Le data plane s'autorise par Azure RBAC (recommandé, défaut des nouveaux coffres avec l'API 2026-02-01) ou par access policies (héritées). Basculer vers RBAC invalide toutes les access policies : créer d'abord les attributions de rôle."
+    - "Avec le modèle access policy, tout rôle qui inclut Microsoft.KeyVault/vaults/write (Contributor, Key Vault Contributor) permet de s'octroyer l'accès aux données."
+    - "Le pare-feu Key Vault (désactivé par défaut) ne filtre que le data plane : règles IPv4 publiques, règles de virtual network via service endpoint, bypass des services Microsoft de confiance, ou private endpoint avec accès public désactivé."
+    - "Un appelant hors du réseau autorisé reçoit un refus, y compris depuis le portail Azure : on voit le coffre mais on ne peut pas lister keys, secrets ou certificates."
+  en:
+    - "Two independent planes: the control plane (manage the vault) and the data plane (keys, secrets, certificates). A role that manages the vault does not grant data access, except through the access policy trap."
+    - "The data plane is authorized by Azure RBAC (recommended, default for new vaults with API 2026-02-01) or by legacy access policies. Switching to RBAC invalidates every access policy: create the role assignments first."
+    - "With the access policy model, any role that includes Microsoft.KeyVault/vaults/write (Contributor, Key Vault Contributor) lets its holder grant themselves data access."
+    - "The Key Vault firewall (disabled by default) filters the data plane only: public IPv4 rules, virtual network rules through service endpoints, the trusted Microsoft services bypass, or a private endpoint with public access disabled."
+    - "A caller outside the allowed network is denied, the Azure portal included: you can open the vault but cannot list keys, secrets or certificates."
+visual:
+  kind: flow
+  direction: TB
+  caption:
+    fr: "Le chemin d'une requête data plane : jeton Microsoft Entra ID, contrôle du pare-feu, puis contrôle des permissions. Un refus à l'une des deux barrières donne une réponse forbidden."
+    en: "The path of a data plane request: Microsoft Entra ID token, firewall check, then permission check. A refusal at either gate returns a forbidden response."
+  recall: true
+  nodes:
+    - id: caller
+      label: { fr: "Appelant", en: "Caller" }
+      shape: stadium
+      detail:
+        fr: "Utilisateur, groupe, service principal ou managed identity. L'application obtient un jeton pour la ressource Key Vault puis appelle le point de terminaison du coffre."
+        en: "User, group, service principal or managed identity. The caller gets a token for the Key Vault resource, then calls the vault endpoint."
+    - id: entra
+      label: "Microsoft Entra ID"
+      shape: box
+      detail:
+        fr: "Authentifie l'identité et délivre un jeton OAuth. C'est le seul mécanisme d'authentification, pour les deux plans."
+        en: "Authenticates the identity and issues an OAuth token. It is the single authentication mechanism for both planes."
+    - id: firewall
+      label: { fr: "Le pare-feu autorise ?", en: "Firewall allows?" }
+      shape: decision
+      detail:
+        fr: "Passe si le pare-feu est désactivé, si l'appelant est un service de confiance avec bypass, s'il figure dans une règle IP ou de virtual network, ou s'il arrive par un private endpoint. Ne s'applique qu'au data plane."
+        en: "Passes if the firewall is disabled, the caller is a trusted service with bypass on, it is listed by IP or virtual network rule, or it arrives over a private endpoint. Applies to the data plane only."
+    - id: blocked
+      label: { fr: "Bloqué : forbidden", en: "Blocked: forbidden" }
+      shape: round
+      detail:
+        fr: "Requête refusée avant tout contrôle de permission, même avec le bon rôle. Depuis le portail, le coffre s'ouvre mais les listes de keys, secrets et certificates échouent."
+        en: "Request refused before any permission check, even with the right role. From the portal the vault opens but key, secret and certificate lists fail."
+    - id: rbac
+      label: "Azure RBAC"
+      shape: database
+      detail:
+        fr: "Rôles data plane (Key Vault Secrets User, Crypto Officer…) attribués à une étendue : groupe d'administration, abonnement, groupe de ressources, coffre, ou clé, secret, certificat."
+        en: "Data plane roles (Key Vault Secrets User, Crypto Officer…) assigned at a scope: management group, subscription, resource group, vault, or individual key, secret, certificate."
+    - id: policy
+      label: { fr: "Access policy (héritée)", en: "Access policy (legacy)" }
+      shape: database
+      detail:
+        fr: "Permissions saisies par principal, à l'étendue du coffre uniquement, jusqu'à 1024 entrées. Un coffre utilise un seul des deux modèles à la fois."
+        en: "Permissions entered per principal, at vault scope only, up to 1024 entries. A vault uses only one of the two models at a time."
+    - id: authz
+      label: { fr: "Permission accordée ?", en: "Permission granted?" }
+      shape: decision
+      detail:
+        fr: "Key Vault valide le jeton auprès de Microsoft Entra ID puis compare l'opération demandée (get, set, wrapKey, sign…) au modèle de permissions actif du coffre."
+        en: "Key Vault validates the token with Microsoft Entra ID, then compares the requested operation (get, set, wrapKey, sign…) with the vault's active permission model."
+    - id: denied
+      label: { fr: "Refusé : forbidden", en: "Denied: forbidden" }
+      shape: round
+      detail:
+        fr: "L'identité est authentifiée mais n'a pas la permission pour cette opération : Key Vault renvoie une réponse forbidden."
+        en: "The identity is authenticated but lacks permission for this operation: Key Vault returns a forbidden response."
+    - id: op
+      label: { fr: "Opération exécutée", en: "Operation performed" }
+      shape: box
+      detail:
+        fr: "Key Vault exécute l'opération demandée sur la key, le secret ou le certificate et renvoie le résultat."
+        en: "Key Vault carries out the requested operation on the key, secret or certificate and returns the result."
+  edges:
+    - { from: caller, to: entra, label: { fr: "demande un jeton", en: "requests a token" } }
+    - { from: entra, to: firewall, label: { fr: "appel avec jeton", en: "call with token" } }
+    - { from: firewall, to: blocked, label: { fr: "non", en: "no" } }
+    - { from: firewall, to: authz, label: { fr: "oui", en: "yes" } }
+    - { from: rbac, to: authz, label: { fr: "si modèle RBAC", en: "if RBAC model" } }
+    - {
+        from: policy,
+        to: authz,
+        label: { fr: "si modèle access policy", en: "if access policy model" },
+      }
+    - { from: authz, to: denied, label: { fr: "non", en: "no" } }
+    - { from: authz, to: op, label: { fr: "oui", en: "yes" } }
+  recap:
+    - title:
+        fr: S’authentifier
+        en: Authenticate
+      nodeIds:
+        - caller
+        - entra
+    - title:
+        fr: Franchir le réseau
+        en: Pass the network check
+      nodeIds:
+        - firewall
+        - blocked
+    - title:
+        fr: Vérifier les permissions
+        en: Check permissions
+      nodeIds:
+        - rbac
+        - policy
+        - authz
+    - title:
+        fr: Exécuter ou refuser
+        en: Execute or deny
+      nodeIds:
+        - denied
+        - op
+concepts:
+  - fr: >-
+      L'accès à un coffre passe par deux plans indépendants. Le control plane (management.azure.com)
+      sert à gérer le coffre lui-même : créer, supprimer, lire ses propriétés et ses tags, définir
+      ses access policies. Il est autorisé par Azure RBAC. Le data plane (nom-du-coffre.vault.azure.net)
+      sert à travailler sur les keys, secrets et certificates ; il est autorisé par Azure RBAC ou par
+      une access policy (héritée). Les deux plans authentifient avec Microsoft Entra ID mais autorisent
+      séparément : voir les propriétés d'un coffre n'ouvre pas ses secrets.
+    en: >-
+      Access to a vault goes through two independent planes. The control plane (management.azure.com)
+      manages the vault itself: create, delete, read its properties and tags, set its access policies.
+      It is authorized by Azure RBAC. The data plane (vault-name.vault.azure.net) works with keys,
+      secrets and certificates; it is authorized by Azure RBAC or by a legacy access policy. Both
+      planes authenticate with Microsoft Entra ID but authorize separately: seeing a vault's
+      properties does not open its secrets.
+  - fr: >-
+      Avec Azure RBAC, une attribution relie un principal (utilisateur, groupe, service principal ou
+      managed identity, recommandée pour les applications), un rôle et une étendue. Key Vault Secrets
+      User lit le contenu des secrets ; Secrets Officer fait tout sur les secrets sauf gérer les
+      permissions ; Crypto User exécute les opérations cryptographiques ; Crypto Officer fait tout sur
+      les keys ; Certificates Officer fait tout sur les certificats ; Key Vault Reader ne lit que les
+      métadonnées ; Key Vault Administrator fait tout sur le data plane. Key Vault Contributor, lui,
+      ne couvre que le control plane.
+    en: >-
+      With Azure RBAC, an assignment links a principal (user, group, service principal or managed
+      identity, recommended for applications), a role and a scope. Key Vault Secrets User reads secret
+      contents; Secrets Officer does anything on secrets except manage permissions; Crypto User runs
+      cryptographic operations; Crypto Officer does anything on keys; Certificates Officer does
+      anything on certificates; Key Vault Reader reads metadata only; Key Vault Administrator does
+      everything on the data plane. Key Vault Contributor covers the control plane only.
+  - fr: >-
+      Les access policies sont l'ancien modèle : permissions saisies par principal, à l'étendue du
+      coffre uniquement, limitées à 1024 entrées. Elles ont un piège : tout rôle qui inclut
+      Microsoft.KeyVault/vaults/write (Contributor, Key Vault Contributor) permet de s'octroyer une
+      access policy, donc l'accès aux données. Azure RBAC réserve l'octroi d'accès aux détenteurs de
+      rôles comme Owner ou User Access Administrator, supporte PIM et les deny assignments. Depuis
+      l'API 2026-02-01, RBAC est le modèle par défaut des nouveaux coffres ; les coffres existants ne changent pas.
+    en: >-
+      Access policies are the old model: permissions entered per principal, at vault scope only,
+      capped at 1024 entries. They carry a trap: any role that includes Microsoft.KeyVault/vaults/write
+      (Contributor, Key Vault Contributor) lets its holder add an access policy for themselves, hence
+      data access. Azure RBAC reserves the right to grant access to roles such as Owner or User Access
+      Administrator, and supports PIM and deny assignments. Since API 2026-02-01, RBAC is the default
+      for new vaults; existing vaults do not change.
+  - fr: >-
+      Le pare-feu Key Vault est désactivé par défaut : tout le monde atteint le point de terminaison
+      public, mais Microsoft Entra ID et les permissions restent exigés. Une fois activé, seuls passent
+      les règles IPv4 publiques (jusqu'à 1000, jamais de plages privées RFC 1918), les règles de virtual
+      network (jusqu'à 200, service endpoint Microsoft.KeyVault sur le subnet) et, si l'option est
+      cochée, les services Microsoft de confiance. Les règles ne filtrent que le data plane : le control
+      plane, dont les déploiements ARM de secrets, reste joignable.
+    en: >-
+      The Key Vault firewall is disabled by default: everyone reaches the public endpoint, but
+      Microsoft Entra ID and permissions are still required. Once enabled, only these get through:
+      public IPv4 rules (up to 1000, never private RFC 1918 ranges), virtual network rules (up to 200,
+      Microsoft.KeyVault service endpoint on the subnet) and, if the option is ticked, trusted
+      Microsoft services. Rules filter the data plane only: the control plane, ARM deployments of
+      secrets included, stays reachable.
+  - fr: >-
+      Le niveau le plus strict : un private endpoint (sous-ressource vault) avec l'accès public
+      désactivé. Le nom du coffre doit alors se résoudre en IP privée grâce à la zone DNS privée
+      privatelink.vaultcore.azure.net, liée au virtual network, avec un enregistrement A. Sans lien de
+      zone, l'IP publique revient et l'appel est refusé. Le bypass des services de confiance survit à
+      l'accès public désactivé, mais pas à Secure by perimeter (Network Security Perimeter).
+    en: >-
+      The strictest level: a private endpoint (vault sub-resource) with public access disabled. The
+      vault name must then resolve to a private IP through the private DNS zone
+      privatelink.vaultcore.azure.net, linked to the virtual network, with an A record. Without the
+      zone link, the public IP comes back and the call is refused. The trusted services bypass survives
+      disabled public access, but not Secure by perimeter (Network Security Perimeter).
+keyPoints:
+  - id: kp-two-planes
+    fr: >-
+      Control plane : management.azure.com, autorisé par Azure RBAC (créer, supprimer, propriétés,
+      tags, access policies). Data plane : nom-du-coffre.vault.azure.net, autorisé par Azure RBAC ou
+      access policy (opérations sur keys, secrets, certificates). Les deux plans s'autorisent
+      indépendamment, et le pare-feu Key Vault ne s'applique qu'au data plane.
+    en: >-
+      Control plane: management.azure.com, authorized by Azure RBAC (create, delete, properties, tags,
+      access policies). Data plane: vault-name.vault.azure.net, authorized by Azure RBAC or access
+      policy (operations on keys, secrets, certificates). The planes authorize independently, and the
+      Key Vault firewall applies to the data plane only.
+    examWeight: high
+  - id: kp-contributor-trap
+    fr: >-
+      Modèle access policy : Contributor, Key Vault Contributor ou tout rôle avec
+      Microsoft.KeyVault/vaults/write permet de s'octroyer l'accès au data plane en définissant une
+      access policy. Key Vault Contributor ne donne lui-même aucun accès aux keys, secrets ou
+      certificates ; avec Azure RBAC, l'octroi d'accès exige Owner ou User Access Administrator.
+    en: >-
+      Access policy model: Contributor, Key Vault Contributor or any role with
+      Microsoft.KeyVault/vaults/write can grant itself data plane access by setting an access policy.
+      Key Vault Contributor itself gives no access to keys, secrets or certificates; with Azure RBAC,
+      granting access requires Owner or User Access Administrator.
+    examWeight: high
+  - id: kp-secrets-keys-roles
+    fr: >-
+      Secrets User : lit le contenu des secrets. Secrets Officer : toute action sur les secrets sauf
+      gérer les permissions. Crypto User : opérations cryptographiques avec les keys. Crypto Officer :
+      toute action sur les keys sauf gérer les permissions. Certificates Officer : toute action sur les
+      certificats. Certificate User : lit le certificat entier, partie secret et clé comprises.
+    en: >-
+      Secrets User: reads secret contents. Secrets Officer: any action on secrets except managing
+      permissions. Crypto User: cryptographic operations with keys. Crypto Officer: any action on keys
+      except managing permissions. Certificates Officer: any action on certificates. Certificate User:
+      reads the whole certificate, secret and key portions included.
+    examWeight: high
+  - id: kp-admin-reader-roles
+    fr: >-
+      Key Vault Administrator : toutes les opérations data plane, mais ni gérer le coffre ni les
+      attributions de rôle. Key Vault Reader : métadonnées seulement, ni contenu des secrets ni
+      matériel de clé. Crypto Service Encryption User : métadonnées des keys et wrap/unwrap. Purge
+      Operator : suppression définitive de coffres soft-deleted. Data Access Administrator : gère
+      certaines attributions de rôle Key Vault, avec une condition ABAC.
+    en: >-
+      Key Vault Administrator: all data plane operations, but cannot manage the vault or role
+      assignments. Key Vault Reader: metadata only, no secret contents or key material. Crypto Service
+      Encryption User: key metadata and wrap/unwrap. Purge Operator: permanent deletion of
+      soft-deleted vaults. Data Access Administrator: manages some Key Vault role assignments, with an
+      ABAC condition.
+    examWeight: medium
+  - id: kp-scopes
+    fr: >-
+      Azure RBAC s'attribue au niveau groupe d'administration, abonnement, groupe de ressources, coffre
+      ou clé/secret/certificat individuel ; les access policies, seulement au niveau coffre. Bonne
+      pratique : un coffre par application et par environnement, rôles au niveau coffre. Les
+      attributions par objet ne donnent pas d'isolation entre équipes, car réseau, supervision et gestion
+      des objets exigent des droits au niveau coffre.
+    en: >-
+      Azure RBAC can be assigned at management group, subscription, resource group, vault or individual
+      key/secret/certificate; access policies only at vault level. Best practice: one vault per
+      application per environment, roles at vault scope. Object-scope assignments do not isolate teams,
+      because network, monitoring and object management need vault-level rights.
+    examWeight: high
+  - id: kp-switch-model
+    fr: >-
+      Activer le modèle Azure RBAC invalide toutes les permissions des access policies : risque de
+      panne si les rôles équivalents ne sont pas déjà attribués. Ordre de migration : inventaire, création
+      des attributions de rôle, activation de RBAC, validation, supervision. Changer la propriété
+      enableRbacAuthorization exige Microsoft.KeyVault/vaults/write (Contributor ou Owner) ; dans le
+      portail Azure, il faut en plus roleAssignments/write sans restriction (Owner ou User Access
+      Administrator) pour pouvoir attribuer des rôles RBAC juste après et éviter de se retrouver
+      bloqué hors du coffre. Les rôles classiques d'abonnement et Key Vault Data Access Administrator
+      (restreint) ne suffisent jamais.
+    en: >-
+      Turning on the Azure RBAC model invalidates every access policy permission: outages are possible
+      if equivalent roles are not assigned first. Migration order: inventory, create role assignments,
+      enable RBAC, validate, monitor. Changing the enableRbacAuthorization property requires
+      Microsoft.KeyVault/vaults/write (Contributor or Owner); the Azure portal additionally requires
+      unrestricted roleAssignments/write (Owner or User Access Administrator) so you can assign RBAC
+      roles right afterward and avoid locking yourself out of the vault. Classic subscription
+      administrator roles and the restricted Key Vault Data Access Administrator are never enough.
+    examWeight: high
+  - id: kp-default-model
+    fr: >-
+      Avec l'API 2026-02-01 et suivantes, un nouveau coffre utilise Azure RBAC par défaut
+      (enableRbacAuthorization = true) ; pour des access policies, il faut le mettre à false à la
+      création. Un coffre existant garde son modèle ; enableRbacAuthorization à false ou null signifie
+      access policies. Les attributions de rôle ne sont pas conservées quand un coffre est récupéré
+      après soft-delete.
+    en: >-
+      With API 2026-02-01 and later, a new vault uses Azure RBAC by default (enableRbacAuthorization =
+      true); for access policies you must set it to false at creation. An existing vault keeps its
+      model; enableRbacAuthorization false or null means access policies. Role assignments are not
+      preserved when a vault is recovered after soft-delete.
+    examWeight: medium
+  - id: kp-identities
+    fr: >-
+      Pour une application, la managed identity est recommandée : on lui attribue un rôle data plane
+      (ou une access policy sur son objectId, avec applicationId absent ou null). L'accès application
+      plus utilisateur (applicationId et objectId, flux on-behalf-of) n'existe qu'avec les access
+      policies : il n'est pas disponible avec le RBAC data plane.
+    en: >-
+      For an application, managed identity is recommended: give it a data plane role (or an access
+      policy on its objectId, with applicationId absent or null). Application-plus-user access
+      (applicationId and objectId, on-behalf-of flow) exists only with access policies: it is not
+      available with data plane RBAC.
+    examWeight: high
+  - id: kp-firewall-rules
+    fr: >-
+      Pare-feu Key Vault désactivé par défaut : les appelants passent, Microsoft Entra ID et les
+      permissions restent exigés. Activé : IPv4 publiques et CIDR seulement (jusqu'à 1000, pas de
+      RFC 1918, pas d'IPv6) ; règles de virtual network jusqu'à 200, avec service endpoint
+      Microsoft.KeyVault sur le subnet (portail : jusqu'à 15 minutes). Pour des ressources à IP
+      dynamiques, les placer dans un virtual network plutôt que d'ouvrir des plages IP.
+    en: >-
+      Key Vault firewall is disabled by default: callers pass, Microsoft Entra ID and permissions are
+      still required. Enabled: public IPv4 addresses and CIDR ranges only (up to 1000, no RFC 1918,
+      no IPv6); virtual network rules up to 200, with the Microsoft.KeyVault service endpoint on the
+      subnet (portal: up to 15 minutes). For resources with dynamic IPs, put them in a virtual
+      network instead of opening IP ranges.
+    examWeight: high
+  - id: kp-firewall-effects
+    fr: >-
+      Les règles ne s'appliquent qu'aux opérations data plane. Le control plane reste joignable, y
+      compris le déploiement de secrets ou keys par modèles ARM via management.azure.com. Depuis un poste
+      hors du réseau autorisé, le portail affiche le coffre mais pas la liste des keys, secrets ou
+      certificates ; le sélecteur de coffre d'autres services montre les coffres mais pas leur contenu.
+    en: >-
+      Rules apply to data plane operations only. The control plane stays reachable, including deploying
+      secrets or keys through ARM templates over management.azure.com. From a machine outside the
+      allowed network, the portal shows the vault but not its keys, secrets or certificates; other
+      services' Key Vault picker lists vaults but not their contents.
+    examWeight: high
+  - id: kp-trusted-services
+    fr: >-
+      Allow trusted Microsoft services to bypass this firewall admet uniquement les services du tableau
+      officiel des services de confiance ; Azure DevOps n'y figure pas. Les autres services ont besoin
+      d'une règle IP, d'une règle de virtual network ou d'un private endpoint. Les services de confiance
+      doivent quand même présenter un jeton Microsoft Entra valide et avoir des permissions RBAC ou
+      access policy.
+    en: >-
+      Allow trusted Microsoft services to bypass this firewall admits only services in the official
+      trusted services table; Azure DevOps is not in it. Other services need an IP rule, a virtual
+      network rule or a private endpoint. Trusted services must still present a valid Microsoft Entra
+      token and hold RBAC or access policy permissions.
+    examWeight: high
+  - id: kp-private-endpoint
+    fr: >-
+      Accès public désactivé (Disable public access, ou publicNetworkAccess à Disabled) : seuls les
+      private endpoints acceptent le trafic, et le bypass des services de confiance continue de
+      s'appliquer. Le private endpoint doit être dans la même région que le virtual network (le coffre peut
+      être ailleurs) et sa connexion doit être approuvée. Zone DNS privée : privatelink.vaultcore.azure.net,
+      liée au virtual network. Le nom public du coffre se résout toujours en DNS public.
+    en: >-
+      Public access disabled (Disable public access, or publicNetworkAccess set to Disabled): only
+      private endpoints accept traffic, and the trusted services bypass still applies. The private
+      endpoint must be in the same region as the virtual network (the vault can be elsewhere) and its
+      connection must be approved. Private DNS zone: privatelink.vaultcore.azure.net, linked to the
+      virtual network. The vault's public name still resolves in public DNS.
+    examWeight: high
+  - id: kp-nsp
+    fr: >-
+      Network Security Perimeter : régler publicNetworkAccess sur Secure by perimeter (association à un
+      perimeter) écrase le bypass des services de confiance, qui sont alors bloqués sans règle d'accès
+      explicite du perimeter, alors que Disable public access laisse ce bypass actif. En mode Enforced
+      du perimeter, ses règles remplacent en plus le réglage publicNetworkAccess lui-même. Le trafic par
+      private endpoint n'est pas soumis aux règles du perimeter.
+    en: >-
+      Network Security Perimeter: setting publicNetworkAccess to Secure by perimeter (association with
+      a perimeter) overrides the trusted services bypass, blocking them without an explicit perimeter
+      access rule, while Disable public access leaves that bypass active. In the perimeter's Enforced
+      mode, its rules also override the publicNetworkAccess setting itself. Private endpoint traffic is
+      not subject to perimeter rules.
+    examWeight: medium
+comparison:
+  title: { fr: "Azure RBAC ou access policies", en: "Azure RBAC vs access policies" }
+  columns:
+    - "Azure RBAC"
+    - { fr: "Access policies (héritées)", en: "Access policies (legacy)" }
+  rows:
+    - label: { fr: "Plans couverts", en: "Planes covered" }
+      cells:
+        - fr: "Control plane et data plane"
+          en: "Control plane and data plane"
+        - fr: "Data plane seulement"
+          en: "Data plane only"
+    - label: { fr: "Étendues possibles", en: "Possible scopes" }
+      cells:
+        - fr: "Groupe d'administration, abonnement, groupe de ressources, coffre, clé/secret/certificat"
+          en: "Management group, subscription, resource group, vault, key/secret/certificate"
+        - fr: "Coffre uniquement, jusqu'à 1024 entrées"
+          en: "Vault only, up to 1024 entries"
+    - label: { fr: "Qui peut octroyer l'accès aux données", en: "Who can grant data access" }
+      cells:
+        - fr: "Owner, User Access Administrator ou Key Vault Data Access Administrator (restreint)"
+          en: "Owner, User Access Administrator or Key Vault Data Access Administrator (restricted)"
+        - fr: "Tout rôle avec vaults/write : Contributor, Key Vault Contributor…"
+          en: "Any role with vaults/write: Contributor, Key Vault Contributor…"
+    - label: { fr: "PIM et accès just-in-time", en: "PIM and just-in-time access" }
+      cells:
+        - fr: "Intégré : attributions éligibles"
+          en: "Integrated: eligible assignments"
+        - fr: "Non pris en charge"
+          en: "Not supported"
+    - label:
+        {
+          fr: "Application plus utilisateur (on-behalf-of)",
+          en: "Application plus user (on-behalf-of)",
+        }
+      cells:
+        - fr: "Non disponible pour le data plane"
+          en: "Not available for the data plane"
+        - fr: "Oui, avec applicationId et objectId"
+          en: "Yes, with applicationId and objectId"
+    - label: { fr: "Conditions ABAC (préversion)", en: "ABAC conditions (preview)" }
+      cells:
+        - fr: "Oui, sur les data actions des secrets"
+          en: "Yes, on secret data actions"
+        - fr: "Non"
+          en: "No"
+    - label: { fr: "Statut", en: "Status" }
+      cells:
+        - fr: "Recommandé ; défaut des nouveaux coffres (API 2026-02-01)"
+          en: "Recommended; default for new vaults (API 2026-02-01)"
+        - fr: "Hérité mais toujours pris en charge"
+          en: "Legacy but still supported"
+decisionRules:
+  - fr: "Si une application doit seulement lire des secrets au runtime → rôle Key Vault Secrets User attribué à sa managed identity au niveau du coffre."
+    en: "If an application must only read secrets at runtime → Key Vault Secrets User role assigned to its managed identity at vault scope."
+  - fr: "Si une application doit créer ou faire tourner des secrets → Key Vault Secrets Officer ; pour des opérations cryptographiques avec des keys (sign, wrap, decrypt…) → Key Vault Crypto User ; pour gérer les keys → Key Vault Crypto Officer."
+    en: "If an application must create or rotate secrets → Key Vault Secrets Officer; for cryptographic operations with keys (sign, wrap, decrypt…) → Key Vault Crypto User; to manage keys → Key Vault Crypto Officer."
+  - fr: "Si un administrateur doit gérer le coffre (propriétés, réseau) sans lire le contenu des secrets → Key Vault Contributor, qui ne couvre que le control plane."
+    en: "If an administrator must manage the vault (properties, network) without reading secret contents → Key Vault Contributor, which covers the control plane only."
+  - fr: "Si une même équipe gère de nombreux coffres avec un accès just-in-time → attribution Azure RBAC éligible via PIM à l'étendue groupe de ressources, abonnement ou groupe d'administration ; les access policies restent limitées à un coffre et sans PIM."
+    en: "If one team manages many vaults with just-in-time access → eligible Azure RBAC assignment through PIM at resource group, subscription or management group scope; access policies stay limited to one vault and lack PIM."
+  - fr: "Si un secret doit être partagé entre deux applications sans créer un second coffre → attribution de rôle Azure RBAC à l'étendue de ce secret."
+    en: "If a secret must be shared between two applications without creating a second vault → Azure RBAC role assignment at that secret's scope."
+  - fr: "Si des équipes applicatives doivent être isolées → un coffre par application (et par environnement), pas des attributions par objet dans un coffre partagé."
+    en: "If application teams must be isolated → one vault per application (and per environment), not object-scope assignments in a shared vault."
+  - fr: "Si un coffre passe des access policies à Azure RBAC → inventaire des access policies, attributions de rôle équivalentes, puis activation du modèle RBAC, validation et supervision. Ne jamais activer RBAC en premier."
+    en: "If a vault moves from access policies to Azure RBAC → inventory access policies, create equivalent role assignments, then enable the RBAC model, validate and monitor. Never enable RBAC first."
+  - fr: "Si l'accès doit exiger à la fois une application précise et l'utilisateur (on-behalf-of) → access policy avec applicationId et objectId ; le RBAC data plane ne le propose pas."
+    en: "If access must require both a specific application and the user (on-behalf-of) → access policy with applicationId and objectId; data plane RBAC does not offer it."
+  - fr: "Si le coffre doit rester joignable seulement depuis quelques hôtes à IP publiques fixes → règles IP du pare-feu ; si les hôtes sont des ressources Azure à IP dynamiques → règle de virtual network avec service endpoint Microsoft.KeyVault."
+    en: "If the vault must be reachable only from a few hosts with fixed public IPs → firewall IP rules; if the hosts are Azure resources with dynamic IPs → virtual network rule with the Microsoft.KeyVault service endpoint."
+  - fr: "Si tout accès public doit être supprimé → private endpoint (sous-ressource vault), zone DNS privée privatelink.vaultcore.azure.net liée au virtual network, puis accès public désactivé."
+    en: "If all public access must be removed → private endpoint (vault sub-resource), private DNS zone privatelink.vaultcore.azure.net linked to the virtual network, then public access disabled."
+  - fr: "Si un service Microsoft de la liste officielle (chiffrement par clé gérée par le client, par exemple) doit joindre un coffre protégé → cocher Allow trusted Microsoft services to bypass this firewall ; s'il n'y figure pas (Azure DevOps) → règle IP, règle de virtual network ou private endpoint."
+    en: "If a Microsoft service on the official list (customer-managed key encryption, for example) must reach a protected vault → tick Allow trusted Microsoft services to bypass this firewall; if it is not listed (Azure DevOps) → IP rule, virtual network rule or private endpoint."
+examTraps:
+  - fr: "Contributor ou Key Vault Contributor ne donnent pas l'accès aux secrets, mais avec le modèle access policy leur détenteur peut s'ajouter une access policy et y accéder. Ne pas confondre avec Key Vault Contributor sous RBAC, qui ne couvre que le control plane."
+    en: "Contributor or Key Vault Contributor do not grant access to secrets, but with the access policy model their holder can add an access policy for themselves and get in. Do not confuse with Key Vault Contributor under RBAC, which covers the control plane only."
+  - fr: "Basculer un coffre en Azure RBAC sans attribuer d'abord les rôles : toutes les access policies deviennent inopérantes et les applications perdent l'accès."
+    en: "Switching a vault to Azure RBAC before assigning roles: every access policy stops working and applications lose access."
+  - fr: "Key Vault Reader ne permet pas de lire un secret : il lit les métadonnées, pas le contenu des secrets ni le matériel de clé. Pour lire la valeur, Key Vault Secrets User."
+    en: "Key Vault Reader cannot read a secret: it reads metadata, not secret contents or key material. To read the value, use Key Vault Secrets User."
+  - fr: "Key Vault Administrator ne gère pas les attributions de rôle ni le coffre lui-même : c'est un rôle data plane. Pour gérer les rôles, User Access Administrator, Owner ou Key Vault Data Access Administrator (limité aux rôles Key Vault)."
+    en: "Key Vault Administrator does not manage role assignments or the vault itself: it is a data plane role. To manage roles, use User Access Administrator, Owner or Key Vault Data Access Administrator (limited to Key Vault roles)."
+  - fr: "Croire qu'une attribution au niveau d'un secret isole des équipes dans un coffre partagé : les opérations d'administration (réseau, supervision, gestion des objets) exigent des permissions au niveau coffre."
+    en: "Believing that a secret-scope assignment isolates teams in a shared vault: administrative operations (network, monitoring, object management) need vault-level permissions."
+  - fr: "Les access policies existent seulement au niveau coffre : impossible d'en définir une sur un groupe de ressources ou un abonnement. Seul Azure RBAC hérite des étendues supérieures."
+    en: "Access policies exist only at vault level: you cannot set one on a resource group or subscription. Only Azure RBAC inherits from higher scopes."
+  - fr: "Pare-feu désactivé ne veut pas dire coffre ouvert à tous : les appelants doivent toujours s'authentifier avec Microsoft Entra ID et détenir des permissions."
+    en: "A disabled firewall does not mean an open vault: callers must still authenticate with Microsoft Entra ID and hold permissions."
+  - fr: "Ajouter une plage privée (10.x, 172.16-31.x, 192.168.x) ou une adresse IPv6 dans les règles IP : refusé, seules les adresses IPv4 publiques sont acceptées. Pour un poste ou une VM dans un virtual network, utiliser une règle de virtual network ou un private endpoint."
+    en: "Adding a private range (10.x, 172.16-31.x, 192.168.x) or an IPv6 address to IP rules: not allowed, only public IPv4 addresses are accepted. For a machine or VM in a virtual network, use a virtual network rule or a private endpoint."
+  - fr: "Croire que les règles du pare-feu bloquent un déploiement ARM de secrets : ce déploiement passe par le control plane (management.azure.com), non concerné par le pare-feu."
+    en: "Believing firewall rules block an ARM deployment of secrets: it goes through the control plane (management.azure.com), which the firewall does not cover."
+  - fr: "Croire que le bypass des services de confiance couvre tout Azure, ou qu'il dispense de permissions : seuls les services de la liste passent, et ils doivent quand même avoir un jeton valide et un rôle ou une access policy. Azure DevOps n'est pas dans la liste."
+    en: "Believing the trusted services bypass covers all of Azure, or waives permissions: only listed services get through, and they still need a valid token and a role or access policy. Azure DevOps is not on the list."
+  - fr: "Un private endpoint qui renvoie l'IP publique : la zone DNS privée privatelink.vaultcore.azure.net n'est pas liée au virtual network (ou l'enregistrement A manque). Ce n'est ni un problème de service endpoint ni de rôle."
+    en: "A private endpoint that returns the public IP: the private DNS zone privatelink.vaultcore.azure.net is not linked to the virtual network (or the A record is missing). It is neither a service endpoint issue nor a role issue."
+  - fr: "Accès public désactivé n'efface pas le DNS public du coffre : le nom se résout encore, mais l'entrée publique refuse toute requête. Il ne bloque pas non plus les services de confiance si le bypass est activé."
+    en: "Disabling public access does not remove the vault's public DNS: the name still resolves, but the public ingress refuses every request. It does not block trusted services either when the bypass is on."
+  - fr: "Secure by perimeter (Network Security Perimeter) écrase le bypass des services de confiance : ceux-ci sont bloqués sans règle d'accès explicite, alors que le trafic par private endpoint n'est pas soumis aux règles du perimeter."
+    en: "Secure by perimeter (Network Security Perimeter) overrides the trusted services bypass: they are blocked without an explicit access rule, while private endpoint traffic is not subject to perimeter rules."
+miniLab:
+  goal:
+    fr: "Créer un coffre en mode Azure RBAC, donner à une managed identity la lecture des secrets, puis fermer le coffre à internet sauf pour un subnet."
+    en: "Create a vault in Azure RBAC mode, give a managed identity read access to secrets, then close the vault to the internet except for one subnet."
+  language: azcli
+  code: |
+    # Vault with the Azure RBAC permission model
+    az keyvault create --name <vault-name> --resource-group <rg> --location <location> --enable-rbac-authorization true
+
+    # Data plane role for an identity, scoped to the vault
+    az role assignment create --role "Key Vault Secrets User" --assignee <object-id> --scope /subscriptions/<sub-id>/resourceGroups/<rg>/providers/Microsoft.KeyVault/vaults/<vault-name>
+
+    # Service endpoint, virtual network rule, then deny by default
+    az network vnet subnet update --resource-group <rg> --vnet-name <vnet> --name <subnet> --service-endpoints "Microsoft.KeyVault"
+    subnetid=$(az network vnet subnet show --resource-group <rg> --vnet-name <vnet> --name <subnet> --query id --output tsv)
+    az keyvault network-rule add --resource-group <rg> --name <vault-name> --subnet $subnetid
+    az keyvault update --resource-group <rg> --name <vault-name> --default-action Deny
+
+    # Optional: let listed trusted Microsoft services through
+    az keyvault update --resource-group <rg> --name <vault-name> --bypass AzureServices
+
+    # Strictest option, once a private endpoint works
+    az keyvault update --resource-group <rg> --name <vault-name> --public-network-access Disabled
+  notes:
+    fr: "Adapter les valeurs entre chevrons. La dernière commande coupe l'accès public : la lancer seulement après avoir validé le private endpoint et la zone DNS privée. Depuis un poste hors du réseau autorisé, az keyvault secret list échoue alors que az keyvault show réussit, car il passe par le control plane."
+    en: "Replace the values in angle brackets. The last command cuts public access: run it only after the private endpoint and private DNS zone are validated. From a machine outside the allowed network, az keyvault secret list fails while az keyvault show succeeds, because it goes through the control plane."
+sources:
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-access-policy
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/assign-access-policy
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/authentication
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/secure-key-vault
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-abac
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/overview-vnet-service-endpoints
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/private-link-service
+status: verified
+verifiedAt: 2026-09-27
+previewFeature: true
+needsHumanReview: false

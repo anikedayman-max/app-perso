@@ -1,0 +1,372 @@
+id: sc500-d2-private-endpoints
+certId: sc-500
+kind: skill
+skillIds: [D2.3.6, D2.1.2]
+estMinutes: 15
+level: core
+prerequisites: []
+title:
+  fr: "Private Endpoint vs Service Endpoint : sécuriser l'accès aux services PaaS"
+  en: "Private Endpoint vs Service Endpoint: securing access to PaaS services"
+tldr:
+  fr:
+    - "Private endpoint : interface réseau avec une IP privée du réseau virtuel, reliée par Azure Private Link à une instance précise d'un service PaaS."
+    - "Service endpoint : aucune IP privée pour le service ; celui-ci identifie le sous-réseau, garde son endpoint public et filtre par règle de réseau virtuel."
+    - "Private endpoint = DNS à configurer (zone Private DNS privatelink.*) ; service endpoint = DNS inchangé, résolution vers l'IP publique."
+    - "Accès privé depuis le site local (VPN, ExpressRoute), désactivation de l'accès public, protection intégrée contre l'exfiltration : uniquement avec un private endpoint."
+    - "Service endpoint : simple et sans coût supplémentaire ; private endpoint : plus d'effort et un coût, mais recommandé par Microsoft."
+  en:
+    - "Private endpoint: a network interface with a private IP from the virtual network, linked through Azure Private Link to one specific PaaS resource instance."
+    - "Service endpoint: no private IP for the service; the service identifies the subnet, keeps its public endpoint and filters with a virtual network rule."
+    - "Private endpoint = DNS to configure (privatelink.* Private DNS zone); service endpoint = DNS unchanged, resolving to the public IP."
+    - "Private access from on-premises (VPN, ExpressRoute), disabling public access, built-in exfiltration protection: private endpoint only."
+    - "Service endpoint: simple, no extra charge; private endpoint: more effort and a cost, but recommended by Microsoft."
+visual:
+  kind: decision
+  direction: TB
+  caption:
+    fr: "Dès qu'il faut une IP privée, un accès depuis le site local, couper l'accès public ou limiter le réseau à une instance, c'est le private endpoint ; sinon, service endpoint et règle de réseau virtuel."
+    en: "As soon as you need a private IP, on-premises access, no public access or a single reachable instance, choose a private endpoint; otherwise, a service endpoint plus a virtual network rule."
+  recall: true
+  nodes:
+    - id: need
+      label: { fr: "Sécuriser un service PaaS", en: "Secure a PaaS service" }
+      shape: stadium
+      detail:
+        fr: "Point de départ : des charges de travail d'un réseau virtuel doivent joindre Azure Storage, Azure SQL Database ou un autre service PaaS multilocataire."
+        en: "Starting point: workloads in a virtual network must reach Azure Storage, Azure SQL Database or another multitenant PaaS service."
+    - id: qOnprem
+      label: { fr: "Accès privé sur site ?", en: "Private on-premises access?" }
+      shape: decision
+      detail:
+        fr: "Des clients reliés par VPN ou ExpressRoute doivent-ils joindre le service par une IP privée ? Les service endpoints ne s'appliquent pas au trafic venant du site local."
+        en: "Must clients connected over VPN or ExpressRoute reach the service on a private IP? Service endpoints don't apply to traffic coming from on-premises."
+    - id: qPublic
+      label: { fr: "Couper l'accès public ?", en: "Disable public access?" }
+      shape: decision
+      detail:
+        fr: "Le service doit-il refuser tout trafic sur son endpoint public ? Seul un private endpoint permet encore d'y accéder ensuite."
+        en: "Must the service refuse all traffic on its public endpoint? Only a private endpoint still gives access afterwards."
+    - id: qInstance
+      label: { fr: "Une seule instance joignable ?", en: "Only one instance reachable?" }
+      shape: decision
+      detail:
+        fr: "Faut-il empêcher le réseau virtuel de joindre d'autres instances du même service (exfiltration) ? Le private endpoint est mappé à une ressource précise."
+        en: "Must the virtual network be prevented from reaching other instances of the same service (exfiltration)? A private endpoint maps to one specific resource."
+    - id: pe
+      label: "Private Endpoint"
+      shape: box
+      detail:
+        fr: "Interface réseau en lecture seule avec une IP privée du sous-réseau, reliée à la ressource par Azure Private Link ; seule une connexion Approved transporte du trafic."
+        en: "Read-only network interface with a private IP from the subnet, linked to the resource through Azure Private Link; only an Approved connection carries traffic."
+    - id: dns
+      label: "Private DNS zone"
+      shape: database
+      detail:
+        fr: "Zone privatelink.* liée au réseau virtuel, avec un enregistrement A vers l'IP privée, pour que le FQDN habituel résolve vers le private endpoint."
+        en: "privatelink.* zone linked to the virtual network, with an A record for the private IP, so the usual FQDN resolves to the private endpoint."
+    - id: publicOff
+      label: { fr: "Désactiver l'accès public", en: "Disable public network access" }
+      shape: round
+      detail:
+        fr: "Créer un private endpoint ne ferme pas l'endpoint public : désactiver l'accès réseau public ou restreindre le pare-feu du service."
+        en: "Creating a private endpoint doesn't close the public endpoint: disable public network access or restrict the service firewall."
+    - id: se
+      label: "Service Endpoint"
+      shape: box
+      detail:
+        fr: "Activé par type de service sur un sous-réseau : le trafic suit le réseau principal Azure et le service voit l'IP privée source ; le DNS reste public."
+        en: "Enabled per service type on a subnet: traffic stays on the Azure backbone and the service sees the private source IP; DNS stays public."
+    - id: vnetRule
+      label: { fr: "Règle de réseau virtuel", en: "Virtual network rule" }
+      shape: round
+      detail:
+        fr: "Côté ressource, autoriser le sous-réseau dans le pare-feu du service ; pour Azure Storage, la règle n'agit qu'avec l'action par défaut Deny."
+        en: "On the resource side, allow the subnet in the service firewall; for Azure Storage, the rule only takes effect with the default action Deny."
+    - id: sep
+      label: "Service endpoint policy"
+      shape: round
+      detail:
+        fr: "Pour Azure Storage uniquement : liste d'autorisation des comptes joignables depuis le sous-réseau, tous les autres étant refusés."
+        en: "Azure Storage only: an allowlist of the accounts the subnet can reach; every other account is denied."
+  edges:
+    - { from: need, to: qOnprem }
+    - { from: qOnprem, to: pe, label: { fr: "Oui", en: "Yes" } }
+    - { from: qOnprem, to: qPublic, label: { fr: "Non", en: "No" } }
+    - { from: qPublic, to: pe, label: { fr: "Oui", en: "Yes" } }
+    - { from: qPublic, to: qInstance, label: { fr: "Non", en: "No" } }
+    - { from: qInstance, to: pe, label: { fr: "Oui", en: "Yes" } }
+    - { from: qInstance, to: se, label: { fr: "Non", en: "No" } }
+    - { from: pe, to: dns, label: { fr: "puis", en: "then" } }
+    - { from: dns, to: publicOff, label: { fr: "puis", en: "then" } }
+    - { from: se, to: vnetRule, label: { fr: "puis", en: "then" } }
+    - {
+        from: vnetRule,
+        to: sep,
+        label: { fr: "Storage : filtrer les comptes", en: "Storage: filter accounts" },
+      }
+  recap:
+    - title:
+        fr: Identifier le besoin
+        en: Identify the need
+      nodeIds:
+        - need
+        - qOnprem
+        - qPublic
+        - qInstance
+    - title:
+        fr: Chemin privé
+        en: Private path
+      nodeIds:
+        - pe
+        - dns
+        - publicOff
+    - title:
+        fr: Chemin Service Endpoint
+        en: Service Endpoint path
+      nodeIds:
+        - se
+        - vnetRule
+        - sep
+concepts:
+  - fr: "Azure Storage, Azure SQL Database et la plupart des services de données sont multilocataires et joignables par des adresses IP publiques. Pour réserver leur accès à ses propres réseaux, Azure propose deux mécanismes aux logiques opposées. Le service endpoint prolonge l'identité d'un sous-réseau jusqu'au service, qui garde son endpoint public. Le private endpoint, fondé sur Azure Private Link, fait entrer une instance précise du service dans le réseau virtuel sous forme d'adresse IP privée. Microsoft recommande Private Link pour un accès privé et sécurisé."
+    en: "Azure Storage, Azure SQL Database and most data services are multitenant and reachable on public IP addresses. To limit their access to your own networks, Azure offers two mechanisms with opposite logic. A service endpoint extends a subnet's identity to the service, which keeps its public endpoint. A private endpoint, built on Azure Private Link, brings one specific instance of the service into the virtual network as a private IP address. Microsoft recommends Private Link for secure, private access."
+  - fr: "Un private endpoint est une interface réseau en lecture seule, créée automatiquement dans le sous-réseau choisi ; son adresse IP privée ne change pas pendant toute sa durée de vie. Il cible une ressource et une sous-ressource : un compte de stockage demande un private endpoint par service (blob, file, dfs…). Seule une connexion à l'état Approved transporte du trafic. L'approbation est automatique si l'on détient la permission privateEndpointConnectionsApproval sur la ressource ; sinon, la demande reste Pending jusqu'à la décision du propriétaire. Une demande transfrontalière (autre abonnement ou locataire) n'est approuvée automatiquement que si le fournisseur l'a prévu (liste d'approbation automatique)."
+    en: "A private endpoint is a read-only network interface, created automatically in the chosen subnet; its private IP address stays the same for its whole lifecycle. It targets one resource and one sub-resource: a storage account needs one private endpoint per service (blob, file, dfs…). Only a connection in the Approved state carries traffic. Approval is automatic when you hold the privateEndpointConnectionsApproval permission on the resource; otherwise the request stays Pending until the resource owner decides. A cross-subscription or cross-tenant request is approved automatically only if the provider allows for it (auto-approval allow list)."
+  - fr: "Les applications gardent leur chaîne de connexion habituelle. À la création, le CNAME public du service pointe vers un sous-domaine privatelink (par exemple privatelink.blob.core.windows.net). Une zone Private DNS de ce nom, liée au réseau virtuel et contenant un enregistrement A vers l'IP privée, fait résoudre le nom vers le private endpoint ; ailleurs, il résout toujours l'IP publique. En hub-and-spoke ou entre réseaux appairés, on lie cette même zone à chaque réseau virtuel dont les clients doivent résoudre le nom. Depuis le site local, un redirecteur conditionnel sur la zone publique (par exemple blob.core.windows.net) envoie les requêtes vers un relais DNS placé dans un réseau virtuel lié à la zone, ou vers le point de terminaison entrant (inbound endpoint) d'un Azure DNS Private Resolver."
+    en: "Applications keep their usual connection string. When the endpoint is created, the service's public CNAME points to a privatelink subdomain (for example privatelink.blob.core.windows.net). A Private DNS zone with that name, linked to the virtual network and holding an A record for the private IP, makes the name resolve to the private endpoint; elsewhere it still resolves to the public IP. In hub-and-spoke or peered topologies, link that same zone to every virtual network whose clients must resolve the name. From on-premises, a conditional forwarder for the public zone (for example blob.core.windows.net) sends queries to a DNS forwarder in a virtual network linked to the zone, or to the inbound endpoint of an Azure DNS Private Resolver."
+  - fr: "Un service endpoint s'active sur un sous-réseau pour un type de service (Microsoft.Storage, Microsoft.Sql…). Le trafic vers ce service suit une route optimisée sur le réseau principal Azure et arrive avec l'IP privée de la machine comme source, ce qui permet au service d'identifier le sous-réseau. Deux étapes sont nécessaires : activer l'endpoint côté réseau, puis ajouter une règle de réseau virtuel côté ressource. Le DNS ne change pas et le service reste adressé par son IP publique. Aucun coût supplémentaire n'est facturé."
+    en: "A service endpoint is enabled on a subnet for one service type (Microsoft.Storage, Microsoft.Sql…). Traffic to that service takes an optimized route over the Azure backbone and arrives with the machine's private IP as source, which lets the service identify the subnet. Two steps are required: enable the endpoint on the network side, then add a virtual network rule on the resource side. DNS doesn't change and the service is still addressed by its public IP. There's no extra charge."
+  - fr: "Pour Azure Storage, les règles de réseau virtuel du pare-feu n'agissent que si l'action par défaut est Deny ; le sous-réseau doit porter le service endpoint Microsoft.Storage (même région) ou Microsoft.Storage.Global (toute région), un seul des deux par sous-réseau. Ce pare-feu ne contrôle que l'endpoint public : le trafic d'un private endpoint n'a besoin d'aucune règle et reste autorisé même si l'accès public est désactivé. Enfin, un service endpoint vaut pour tout le service, pas pour une instance : les service endpoint policies restreignent les comptes Storage joignables depuis le sous-réseau."
+    en: "For Azure Storage, firewall virtual network rules only take effect when the default action is Deny; the subnet needs the Microsoft.Storage (same region) or Microsoft.Storage.Global (any region) service endpoint, and can carry only one of the two. That firewall only governs the public endpoint: private endpoint traffic needs no rule and stays allowed even when public access is disabled. Finally, a service endpoint applies to the whole service, not to one instance: service endpoint policies restrict which Storage accounts the subnet can reach."
+keyPoints:
+  - id: kp-pe-nic
+    fr: "Un private endpoint est une interface réseau en lecture seule dotée d'une adresse IP privée du sous-réseau choisi ; cette adresse reste la même pendant toute la vie du private endpoint."
+    en: "A private endpoint is a read-only network interface with a private IP address from the chosen subnet; that address stays the same for the private endpoint's whole lifecycle."
+    examWeight: high
+  - id: kp-se-public-ip
+    fr: "Un service endpoint ne donne aucune IP privée au service, qui reste joignable par une adresse publiquement routable ; seule l'IP source des machines du sous-réseau devient privée."
+    en: "A service endpoint gives the service no private IP: it stays reachable on a publicly routable address; only the source IP of the subnet's machines becomes private."
+    examWeight: high
+  - id: kp-dns
+    fr: "Avec un private endpoint, le FQDN du service doit résoudre vers l'IP privée, en général via une zone Private DNS privatelink.* liée au réseau virtuel ; avec un service endpoint, le DNS reste inchangé."
+    en: "With a private endpoint, the service FQDN must resolve to the private IP, usually through a privatelink.* Private DNS zone linked to the virtual network; with a service endpoint, DNS is unchanged."
+    examWeight: high
+  - id: kp-public-access
+    fr: "Créer un private endpoint ne bloque pas l'endpoint public : il faut en plus désactiver l'accès réseau public ou restreindre le pare-feu du service."
+    en: "Creating a private endpoint doesn't block the public endpoint: you must also disable public network access or restrict the service firewall."
+    examWeight: high
+  - id: kp-onprem
+    fr: "Un private endpoint est joignable depuis le site local via VPN ou ExpressRoute ; une ressource sécurisée par service endpoint ne l'est pas, sauf à autoriser les IP publiques (NAT) du site dans son pare-feu IP."
+    en: "A private endpoint is reachable from on-premises over VPN or ExpressRoute; a resource secured with a service endpoint isn't, unless you allow the site's public (NAT) IPs in its IP firewall."
+    examWeight: high
+  - id: kp-peering
+    fr: "Un private endpoint est joignable depuis des réseaux virtuels appairés (régionalement ou globalement) ; un service endpoint doit être activé sur chaque sous-réseau concerné, un par un."
+    en: "A private endpoint is reachable from regionally or globally peered virtual networks; a service endpoint must be enabled on each relevant subnet individually."
+    examWeight: medium
+  - id: kp-exfiltration
+    fr: "Le private endpoint est mappé à une instance précise, d'où une protection intégrée contre l'exfiltration ; le service endpoint vaut pour tout le service, et des service endpoint policies (Azure Storage) peuvent limiter les comptes joignables."
+    en: "A private endpoint maps to one specific instance, which gives built-in exfiltration protection; a service endpoint covers the whole service, and service endpoint policies (Azure Storage) can limit which accounts are reachable."
+    examWeight: high
+  - id: kp-approval
+    fr: "Approbation automatique si l'on détient la permission Microsoft.<Provider>/<type>/privateEndpointConnectionsApproval/action sur la ressource ; sinon, demande manuelle en Pending, et seul l'état Approved laisse passer le trafic."
+    en: "Approval is automatic if you hold the Microsoft.<Provider>/<type>/privateEndpointConnectionsApproval/action permission on the resource; otherwise it's a manual request in Pending, and only the Approved state lets traffic through."
+    examWeight: medium
+  - id: kp-storage-vnet-rule
+    fr: "Pare-feu Azure Storage : une règle de réseau virtuel exige le service endpoint Microsoft.Storage ou Microsoft.Storage.Global sur le sous-réseau et n'a d'effet qu'avec l'action par défaut Deny."
+    en: "Azure Storage firewall: a virtual network rule requires the Microsoft.Storage or Microsoft.Storage.Global service endpoint on the subnet and only takes effect with the default action set to Deny."
+    examWeight: high
+  - id: kp-cost
+    fr: "Service endpoints et service endpoint policies n'entraînent aucun coût supplémentaire ; un private endpoint a un impact sur le coût de la solution (tarification Azure Private Link)."
+    en: "Service endpoints and service endpoint policies carry no extra charge; a private endpoint affects the solution's cost (Azure Private Link pricing)."
+    examWeight: medium
+comparison:
+  title: { fr: "Service endpoint ou private endpoint", en: "Service endpoint vs private endpoint" }
+  columns: ["Service endpoint", "Private endpoint"]
+  rows:
+    - label: { fr: "Nature", en: "What it is" }
+      cells:
+        - fr: "Extension de l'identité du sous-réseau vers le service, activée par type de service"
+          en: "Extension of the subnet identity to the service, enabled per service type"
+        - fr: "Interface réseau en lecture seule avec une IP privée du réseau virtuel (Azure Private Link)"
+          en: "Read-only network interface with a private IP from the virtual network (Azure Private Link)"
+    - label: { fr: "Adresse du service", en: "Service address" }
+      cells:
+        - { fr: "IP publique, publiquement routable", en: "Public, publicly routable IP" }
+        - fr: "IP privée de l'espace d'adressage du réseau virtuel"
+          en: "Private IP from the virtual network address space"
+    - label: { fr: "Portée", en: "Scope" }
+      cells:
+        - fr: "Tout le service (toutes les instances, tous clients confondus)"
+          en: "Whole service (every instance, of every customer)"
+        - {
+            fr: "Une instance et une sous-ressource précises",
+            en: "One specific instance and sub-resource",
+          }
+    - label: "DNS"
+      cells:
+        - {
+            fr: "Inchangé : résolution vers l'IP publique",
+            en: "Unchanged: resolves to the public IP",
+          }
+        - fr: "À configurer : zone Private DNS privatelink.* liée au réseau virtuel"
+          en: "Must be configured: privatelink.* Private DNS zone linked to the virtual network"
+    - label: { fr: "Endpoint public", en: "Public endpoint" }
+      cells:
+        - {
+            fr: "Conservé, filtré par règle de réseau virtuel",
+            en: "Kept, filtered by a virtual network rule",
+          }
+        - { fr: "Peut être désactivé (pas automatiquement)", en: "Can be disabled (not automatic)" }
+    - label: { fr: "Contrôle côté service", en: "Service-side control" }
+      cells:
+        - fr: "Règle de réseau virtuel (permission joinViaServiceEndpoint sur le sous-réseau)"
+          en: "Virtual network rule (joinViaServiceEndpoint permission on the subnet)"
+        - {
+            fr: "Approbation de la connexion, automatique ou manuelle",
+            en: "Connection approval, automatic or manual",
+          }
+    - label: { fr: "Accès depuis le site local", en: "On-premises access" }
+      cells:
+        - fr: "Non privé : autoriser les IP publiques (NAT) dans le pare-feu IP"
+          en: "Not private: allow public (NAT) IPs in the IP firewall"
+        - {
+            fr: "Privé via VPN ou ExpressRoute private peering",
+            en: "Private over VPN or ExpressRoute private peering",
+          }
+    - label: { fr: "Réseaux virtuels appairés", en: "Peered virtual networks" }
+      cells:
+        - { fr: "Activer sur chaque sous-réseau concerné", en: "Enable on each relevant subnet" }
+        - fr: "Joignable (appairage régional ou global) ; lier la zone Private DNS"
+          en: "Reachable (regional or global peering); link the Private DNS zone"
+    - label: { fr: "Région de la ressource", en: "Resource region" }
+      cells:
+        - fr: "Azure SQL : même région ; Storage : autres régions via Microsoft.Storage.Global"
+          en: "Azure SQL: same region; Storage: other regions via Microsoft.Storage.Global"
+        - fr: "Toute région ; le private endpoint reste dans la région du réseau virtuel"
+          en: "Any region; the private endpoint stays in the virtual network's region"
+    - label: { fr: "Exfiltration de données", en: "Data exfiltration" }
+      cells:
+        - fr: "Pas de protection intégrée ; service endpoint policies pour Azure Storage"
+          en: "No built-in protection; service endpoint policies for Azure Storage"
+        - {
+            fr: "Protection intégrée (mappé à une instance)",
+            en: "Built-in protection (mapped to one instance)",
+          }
+    - label: { fr: "Coût et effort", en: "Cost and effort" }
+      cells:
+        - {
+            fr: "Aucun coût supplémentaire, mise en place simple",
+            en: "No extra charge, simple setup",
+          }
+        - {
+            fr: "Impact sur le coût (Private Link), effort supplémentaire",
+            en: "Affects cost (Private Link), extra effort",
+          }
+decisionRules:
+  - fr: "Si des clients sur site (VPN ou ExpressRoute) doivent joindre le service par une IP privée → private endpoint."
+    en: "If on-premises clients (VPN or ExpressRoute) must reach the service on a private IP → private endpoint."
+  - fr: "Si le service doit refuser tout trafic sur son endpoint public → private endpoint, puis désactiver l'accès réseau public."
+    en: "If the service must refuse all traffic on its public endpoint → private endpoint, then disable public network access."
+  - fr: "Si le réseau virtuel ne doit joindre qu'une instance précise du service (prévenir l'exfiltration) → private endpoint."
+    en: "If the virtual network must reach only one specific instance of the service (prevent exfiltration) → private endpoint."
+  - fr: "Si l'on veut seulement réserver un service à des sous-réseaux Azure, sans coût ni changement DNS → service endpoint + règle de réseau virtuel sur la ressource."
+    en: "If you only need to restrict a service to Azure subnets, with no cost and no DNS change → service endpoint + virtual network rule on the resource."
+  - fr: "Si un sous-réseau doté du service endpoint Azure Storage ne doit joindre que certains comptes → service endpoint policy sur ce sous-réseau."
+    en: "If a subnet with the Azure Storage service endpoint must reach only certain accounts → service endpoint policy on that subnet."
+  - fr: "Si le nom du service résout encore l'IP publique depuis le réseau virtuel → vérifier la zone Private DNS (nom recommandé, lien au réseau virtuel, enregistrement A)."
+    en: "If the service name still resolves to the public IP from the virtual network → check the Private DNS zone (recommended name, virtual network link, A record)."
+  - fr: "Si le demandeur n'a pas la permission d'approbation sur la ressource cible → demande manuelle (Pending), approuvée par le propriétaire de la ressource."
+    en: "If the requester lacks the approval permission on the target resource → manual request (Pending), approved by the resource owner."
+  - fr: "Si une règle de réseau virtuel Azure Storage doit couvrir un compte d'une autre région → service endpoint Microsoft.Storage.Global."
+    en: "If an Azure Storage virtual network rule must cover an account in another region → Microsoft.Storage.Global service endpoint."
+examTraps:
+  - fr: "Croire qu'un service endpoint attribue une IP privée au service : le service garde son IP publique ; seule l'IP source du client devient privée."
+    en: "Assuming a service endpoint gives the service a private IP: the service keeps its public IP; only the client's source IP becomes private."
+  - fr: "Oublier le DNS : sans zone Private DNS (ou équivalent), le FQDN résout l'IP publique et le private endpoint est contourné."
+    en: "Forgetting DNS: without a Private DNS zone (or equivalent), the FQDN resolves to the public IP and the private endpoint is bypassed."
+  - fr: "Se connecter avec l'URL privatelink (compte.privatelink.blob.core.windows.net) : la chaîne de connexion habituelle doit être conservée."
+    en: "Connecting with the privatelink URL (account.privatelink.blob.core.windows.net): the usual connection string must be kept."
+  - fr: "Penser que le private endpoint ferme l'endpoint public : l'accès réseau public doit être désactivé ou filtré séparément."
+    en: "Thinking the private endpoint closes the public endpoint: public network access must be disabled or filtered separately."
+  - fr: "Proposer un service endpoint pour un accès privé depuis le site local : les service endpoints ne s'appliquent pas au trafic venant du site local."
+    en: "Choosing a service endpoint for private access from on-premises: service endpoints don't apply to traffic coming from on-premises."
+  - fr: "Activer le service endpoint sur le sous-réseau et croire la ressource protégée : il faut aussi la règle de réseau virtuel côté service (et l'action par défaut Deny pour Storage)."
+    en: "Enabling the service endpoint on the subnet and thinking the resource is protected: you also need the virtual network rule on the service side (and the default action Deny for Storage)."
+  - fr: "Configurer le redirecteur conditionnel du site local sur la zone privatelink.* : il doit viser la zone publique (par exemple database.windows.net)."
+    en: "Pointing the on-premises conditional forwarder at the privatelink.* zone: it must target the public zone (for example database.windows.net)."
+  - fr: "Créer un seul private endpoint pour tout un compte de stockage : il en faut un par sous-ressource (blob, file, dfs…)."
+    en: "Creating one private endpoint for a whole storage account: you need one per sub-resource (blob, file, dfs…)."
+  - fr: "Oublier l'effet de bord du service endpoint : l'IP source devient privée, les connexions TCP ouvertes sont coupées et les règles de pare-feu fondées sur l'IP publique des machines cessent de fonctionner."
+    en: "Forgetting the service endpoint side effect: the source IP becomes private, open TCP connections are closed and firewall rules based on the machines' public IPs stop working."
+  - fr: "Supposer que le NSG du sous-réseau filtre déjà le trafic vers un private endpoint : les network policies du sous-réseau sont désactivées par défaut et doivent être activées pour que NSG et UDR s'appliquent."
+    en: "Assuming the subnet NSG already filters traffic to a private endpoint: subnet network policies are disabled by default and must be enabled for NSGs and UDRs to apply."
+miniLab:
+  goal:
+    fr: "Exposer le service blob d'un compte de stockage par un private endpoint avec sa zone Private DNS, puis fermer l'endpoint public (option A) ; comparer avec un service endpoint et une règle de réseau virtuel (option B)."
+    en: "Expose a storage account's blob service through a private endpoint with its Private DNS zone, then close the public endpoint (option A); compare with a service endpoint and a virtual network rule (option B)."
+  language: azcli
+  code: |
+    # Option A: private endpoint (blob) + Private DNS zone + public access disabled
+    id=$(az storage account show --resource-group test-rg --name mystorageaccount --query id --output tsv)
+
+    az network private-endpoint create \
+        --resource-group test-rg \
+        --name pe-blob \
+        --vnet-name vnet-1 \
+        --subnet subnet-1 \
+        --private-connection-resource-id $id \
+        --group-id blob \
+        --connection-name connection-1
+
+    az network private-dns zone create \
+        --resource-group test-rg \
+        --name "privatelink.blob.core.windows.net"
+
+    az network private-dns link vnet create \
+        --resource-group test-rg \
+        --zone-name "privatelink.blob.core.windows.net" \
+        --name dns-link \
+        --virtual-network vnet-1 \
+        --registration-enabled false
+
+    az network private-endpoint dns-zone-group create \
+        --resource-group test-rg \
+        --endpoint-name pe-blob \
+        --name zone-group \
+        --private-dns-zone "privatelink.blob.core.windows.net" \
+        --zone-name blob
+
+    az storage account update --resource-group test-rg --name mystorageaccount --public-network-access Disabled
+
+    # Option B: service endpoint + Azure Storage firewall virtual network rule
+    az network vnet subnet update --resource-group test-rg --vnet-name vnet-1 --name subnet-2 --service-endpoints "Microsoft.Storage.Global"
+
+    subnetid=$(az network vnet subnet show --resource-group test-rg --vnet-name vnet-1 --name subnet-2 --query id --output tsv)
+    az storage account network-rule add --resource-group test-rg --account-name mystorageaccount --subnet $subnetid
+
+    az storage account update --resource-group test-rg --name mystorageaccount --default-action Deny
+  notes:
+    fr: "Les options A et B sont des alternatives : une fois l'accès public désactivé, les règles de réseau virtuel du pare-feu Storage n'ont plus d'objet. Vérifier ensuite depuis une VM du réseau virtuel que nslookup renvoie l'IP privée pour mystorageaccount.blob.core.windows.net."
+    en: "Options A and B are alternatives: once public access is disabled, Storage firewall virtual network rules no longer matter. Then check from a VM in the virtual network that nslookup returns the private IP for mystorageaccount.blob.core.windows.net."
+sources:
+  - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+  - https://learn.microsoft.com/en-us/azure/private-link/private-link-overview
+  - https://learn.microsoft.com/en-us/azure/private-link/private-link-faq
+  - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-dns
+  - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-dns-integration
+  - https://learn.microsoft.com/en-us/azure/private-link/disable-private-endpoint-network-policy
+  - https://learn.microsoft.com/en-us/azure/private-link/create-private-endpoint-cli
+  - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview
+  - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoint-policies-overview
+  - https://learn.microsoft.com/en-us/azure/virtual-network/vnet-integration-for-azure-services
+  - https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security
+  - https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-virtual-networks
+  - https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-set-default-access
+  - https://learn.microsoft.com/en-us/azure/storage/common/storage-private-endpoints
+  - https://learn.microsoft.com/en-us/azure/storage/files/storage-files-configure-s2s-vpn
+  - https://learn.microsoft.com/en-us/azure/dns/dns-private-resolver-overview
+status: verified
+verifiedAt: 2026-09-26
+previewFeature: false
+needsHumanReview: false

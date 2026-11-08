@@ -1,0 +1,216 @@
+questions:
+  - id: sc500-q-0016
+    certId: sc-500
+    skillIds:
+      - D2.3.6
+    type: single
+    difficulty: 2
+    stem:
+      fr: Un private endpoint existe pour un compte de stockage, mais les VM du réseau virtuel résolvent encore le nom du compte vers son IP publique. Quelle est la cause la plus probable ?
+      en: A private endpoint exists for a storage account, but VMs in the virtual network still resolve the account name to its public IP. What is the most likely cause?
+    options:
+      - id: a
+        fr: La zone Private DNS privatelink est absente ou non liée au réseau virtuel
+        en: The privatelink Private DNS zone is missing or not linked to the virtual network
+        correct: true
+        why:
+          fr: Le FQDN du service doit résoudre vers l'IP privée, en général via une zone privatelink.* liée au réseau virtuel.
+          en: The service FQDN must resolve to the private IP, usually via a privatelink.* zone linked to the virtual network.
+      - id: b
+        fr: Le compte de stockage a aussi besoin d'un service endpoint sur le sous-réseau
+        en: The storage account needs a service endpoint on the subnet as well
+        correct: false
+        why:
+          fr: Un service endpoint est un autre mécanisme et ne change pas la résolution DNS.
+          en: A service endpoint is a different mechanism and doesn't change DNS resolution.
+      - id: c
+        fr: L'adresse IP du private endpoint change à chaque redémarrage
+        en: The private endpoint IP address changes at every restart
+        correct: false
+        why:
+          fr: L'IP privée reste la même pendant toute la vie du private endpoint.
+          en: The private IP stays the same for the endpoint's whole lifecycle.
+    explanation:
+      fr: Sans zone Private DNS (ou équivalent), le FQDN résout l'IP publique et le private endpoint est contourné.
+      en: Without a Private DNS zone (or equivalent), the FQDN resolves to the public IP and the private endpoint is bypassed.
+    lessonId: sc500-d2-private-endpoints
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-dns
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0017
+    certId: sc-500
+    skillIds:
+      - D2.3.6
+    type: single
+    difficulty: 2
+    stem:
+      fr: Un compte de stockage doit refuser tout trafic arrivant sur son endpoint public. Que faire ?
+      en: A storage account must refuse all traffic arriving on its public endpoint. What should you do?
+    options:
+      - id: a
+        fr: Créer un private endpoint, puis désactiver l'accès réseau public
+        en: Create a private endpoint, then disable public network access
+        correct: true
+        why:
+          fr: Le private endpoint ajoute un chemin privé sans fermer l'endpoint public ; désactiver l'accès réseau public le ferme et ne laisse passer que les private endpoints.
+          en: The private endpoint adds a private path without closing the public endpoint; disabling public network access closes it and leaves only private endpoints.
+      - id: b
+        fr: Créer uniquement un private endpoint
+        en: Create a private endpoint only
+        correct: false
+        why:
+          fr: L'endpoint public reste joignable tant que l'accès réseau public n'est pas désactivé ou restreint.
+          en: The public endpoint stays reachable until public network access is disabled or restricted.
+      - id: c
+        fr: Activer un service endpoint sur le sous-réseau
+        en: Enable a service endpoint on the subnet
+        correct: false
+        why:
+          fr: Un service endpoint conserve l'endpoint public et ne fait que le filtrer par règle de réseau virtuel.
+          en: A service endpoint keeps the public endpoint and only filters it by virtual network rule.
+    explanation:
+      fr: "Créer un private endpoint ne bloque pas l'endpoint public : désactiver aussi l'accès réseau public ou restreindre le pare-feu."
+      en: "Creating a private endpoint doesn't block the public endpoint: also disable public network access or restrict the firewall."
+    lessonId: sc500-d2-private-endpoints
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-private-endpoints
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-set-default-access
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0018
+    certId: sc-500
+    skillIds:
+      - D2.3.6
+    type: single
+    difficulty: 1
+    stem:
+      fr: Des clients sur site connectés par ExpressRoute doivent joindre un service PaaS Azure par une adresse IP privée. Quelle fonctionnalité convient ?
+      en: On-premises clients connected through ExpressRoute must reach an Azure PaaS service on a private IP address. Which feature fits?
+    options:
+      - id: a
+        fr: Un private endpoint
+        en: A private endpoint
+        correct: true
+        why:
+          fr: Il est joignable depuis le site local via VPN ou ExpressRoute.
+          en: It is reachable from on-premises over VPN or ExpressRoute.
+      - id: b
+        fr: Un service endpoint
+        en: A service endpoint
+        correct: false
+        why:
+          fr: Les service endpoints ne s'appliquent pas au trafic venant du site local.
+          en: Service endpoints don't apply to traffic coming from on-premises.
+      - id: c
+        fr: Une règle de réseau virtuel sur le pare-feu du service
+        en: A virtual network rule on the service firewall
+        correct: false
+        why:
+          fr: Elle repose sur les service endpoints et ne donne aucune IP privée au service.
+          en: It relies on service endpoints and doesn't provide a private IP for the service.
+    explanation:
+      fr: Seul un private endpoint donne aux clients sur site un chemin privé vers le service.
+      en: Only a private endpoint gives on-premises clients a private path to the service.
+    lessonId: sc500-d2-private-endpoints
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0019
+    certId: sc-500
+    skillIds:
+      - D2.3.6
+    type: multi
+    difficulty: 3
+    stem:
+      fr: Quelles affirmations comparent correctement service endpoints et private endpoints ? (Choisir deux réponses.)
+      en: Which statements correctly compare service endpoints and private endpoints? (Select two.)
+    options:
+      - id: a
+        fr: Avec un service endpoint, le service garde une adresse publiquement routable
+        en: With a service endpoint, the service keeps a publicly routable address
+        correct: true
+        why:
+          fr: Seule l'IP source des machines du sous-réseau devient privée.
+          en: Only the source IP of the subnet's machines becomes private.
+      - id: b
+        fr: Un private endpoint cible une instance précise du service, alors qu'un service endpoint sans service endpoint policy ouvre l'accès au service entier
+        en: A private endpoint targets one specific instance of the service, whereas a service endpoint without a service endpoint policy opens access to the whole service
+        correct: true
+        why:
+          fr: Le private endpoint est lié à une ressource Private Link précise ; sans policy, un service endpoint Storage donne accès à tous les comptes du service.
+          en: A private endpoint is tied to one specific Private Link resource; without a policy, a Storage service endpoint reaches every account of the service.
+      - id: c
+        fr: Un service endpoint donne au service une IP privée du réseau virtuel
+        en: A service endpoint gives the service a private IP from the virtual network
+        correct: false
+        why:
+          fr: Le service garde son IP publique.
+          en: The service keeps its public IP.
+      - id: d
+        fr: Un private endpoint ne demande aucune configuration DNS
+        en: A private endpoint needs no DNS configuration
+        correct: false
+        why:
+          fr: Le FQDN doit résoudre vers l'IP privée.
+          en: The FQDN must resolve to the private IP.
+    explanation:
+      fr: "Service endpoint : adresse publique, service entier par défaut. Private endpoint : IP privée, une instance, DNS à configurer."
+      en: "Service endpoint: public address, whole service by default. Private endpoint: private IP, one instance, DNS to configure."
+    lessonId: sc500-d2-private-endpoints
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoint-policies-overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-0020
+    certId: sc-500
+    skillIds:
+      - D2.3.6
+    type: single
+    difficulty: 2
+    stem:
+      fr: Un compte de stockage doit être joint en privé pour Blob et File. De combien de private endpoints avez-vous besoin ?
+      en: A storage account must be reached privately for both Blob and File access. How many private endpoints do you need?
+    options:
+      - id: a
+        fr: Un par sous-ressource, donc deux
+        en: One per sub-resource, so two
+        correct: true
+        why:
+          fr: Chaque sous-ressource de stockage (blob, file, dfs…) exige son propre private endpoint.
+          en: Each storage sub-resource (blob, file, dfs…) needs its own private endpoint.
+      - id: b
+        fr: Un pour tout le compte
+        en: One for the whole account
+        correct: false
+        why:
+          fr: Un seul endpoint ne couvre pas toutes les sous-ressources.
+          en: A single endpoint doesn't cover every sub-resource.
+      - id: c
+        fr: "Aucun : les private endpoints ne servent que pour les bases de données"
+        en: "None: private endpoints are only for databases"
+        correct: false
+        why:
+          fr: Private Link prend en charge de nombreux services PaaS, dont Azure Storage.
+          en: Private Link supports many PaaS services, including Azure Storage.
+    explanation:
+      fr: Créer un private endpoint par sous-ressource de stockage à joindre.
+      en: Create one private endpoint per storage sub-resource you need to reach.
+    lessonId: sc500-d2-private-endpoints
+    sources:
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-private-endpoints
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27

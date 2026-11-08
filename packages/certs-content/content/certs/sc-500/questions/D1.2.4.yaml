@@ -1,0 +1,394 @@
+questions:
+  - id: sc500-q-d1-2-4-01
+    certId: sc-500
+    skillIds: [D1.2.4]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Un coffre vient d'être créé avec les paramètres réseau par défaut. Quelle affirmation est exacte ?"
+      en: "A vault has just been created with default network settings. Which statement is true?"
+    options:
+      - id: a
+        fr: "Le pare-feu est désactivé : toutes les applications et services Azure atteignent le point de terminaison, mais ils doivent toujours s'authentifier avec Microsoft Entra ID et avoir des permissions"
+        en: "The firewall is disabled: all applications and Azure services can reach the endpoint, but they must still authenticate with Microsoft Entra ID and hold permissions"
+        correct: true
+        why:
+          fr: "Par défaut le pare-feu Key Vault est désactivé, ce qui n'autorise pas n'importe quel utilisateur à agir : l'authentification et les permissions restent exigées."
+          en: "By default the Key Vault firewall is disabled, which does not let just any user act: authentication and permissions are still required."
+      - id: b
+        fr: "Tout le trafic est refusé tant qu'aucune règle de pare-feu n'a été ajoutée"
+        en: "All traffic is denied until a firewall rule is added"
+        correct: false
+        why:
+          fr: "C'est l'inverse : par défaut le pare-feu est désactivé et le point de terminaison est joignable."
+          en: "It is the opposite: by default the firewall is disabled and the endpoint is reachable."
+      - id: c
+        fr: "Seuls les appelants situés dans le même virtual network que le coffre peuvent l'atteindre"
+        en: "Only callers in the same virtual network as the vault can reach it"
+        correct: false
+        why:
+          fr: "Un coffre n'appartient pas à un virtual network ; sans règle, il est joignable via son point de terminaison public."
+          en: "A vault does not belong to a virtual network; without rules it is reachable through its public endpoint."
+    explanation:
+      fr: "Pare-feu désactivé ne veut pas dire accès sans identité : Microsoft Entra ID et les permissions RBAC ou access policy s'appliquent toujours."
+      en: "A disabled firewall does not mean access without identity: Microsoft Entra ID and RBAC or access policy permissions still apply."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/authentication
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-4-02
+    certId: sc-500
+    skillIds: [D1.2.4]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Le pare-feu d'un coffre n'autorise qu'un virtual network. Un ingénieur, dont le poste est hors de ce réseau et qui détient le rôle Key Vault Administrator sur le coffre, ouvre le coffre dans le portail Azure. Que se passe-t-il ?"
+      en: "A vault's firewall allows only one virtual network. An engineer whose machine is outside that network and who holds the Key Vault Administrator role on the vault opens the vault in the Azure portal. What happens?"
+    options:
+      - id: a
+        fr: "Il peut ouvrir le coffre, mais l'affichage des keys, secrets et certificates échoue car ces appels data plane viennent d'un poste non autorisé"
+        en: "He can open the vault, but listing keys, secrets and certificates fails because those data plane calls come from a machine that is not allowed"
+        correct: true
+        why:
+          fr: "Le portail permet de parcourir le coffre, mais les opérations data plane sont refusées si le poste n'est pas dans la liste autorisée, quel que soit le rôle."
+          en: "The portal lets you browse to the vault, but data plane operations are refused when the machine is not on the allowed list, whatever the role."
+      - id: b
+        fr: "Le rôle Key Vault Administrator prime sur le pare-feu : tout s'affiche normalement"
+        en: "The Key Vault Administrator role overrides the firewall: everything displays normally"
+        correct: false
+        why:
+          fr: "Les rôles n'annulent pas le pare-feu : la requête est bloquée avant le contrôle de permissions."
+          en: "Roles do not override the firewall: the request is blocked before the permission check."
+      - id: c
+        fr: "Le coffre disparaît de la liste des ressources du portail"
+        en: "The vault disappears from the portal's resource list"
+        correct: false
+        why:
+          fr: "Le pare-feu ne s'applique pas au control plane : la ressource reste visible et ouvrable."
+          en: "The firewall does not apply to the control plane: the resource stays visible and can be opened."
+    explanation:
+      fr: "Les règles de pare-feu ne filtrent que le data plane, y compris depuis le portail Azure. Pour lister les objets, le poste doit se trouver dans le réseau autorisé."
+      en: "Firewall rules filter the data plane only, the Azure portal included. To list objects, the machine must be inside the allowed network."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/authentication
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-4-03
+    certId: sc-500
+    skillIds: [D1.2.4]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Un coffre a son pare-feu activé avec l'action par défaut Deny et aucune règle. Un pipeline déploie une ressource Bicep qui écrit un secret dans ce coffre par le fournisseur Microsoft.KeyVault, via Azure Resource Manager. Que se passe-t-il pour cette écriture ?"
+      en: "A vault has its firewall enabled with default action Deny and no rules. A pipeline deploys a Bicep resource that writes a secret into this vault through the Microsoft.KeyVault provider, via Azure Resource Manager. What happens to this write?"
+    options:
+      - id: a
+        fr: "Elle n'est pas bloquée par le pare-feu : le déploiement de secrets par modèles ARM passe par le control plane, non concerné par les règles"
+        en: "It is not blocked by the firewall: deploying secrets through ARM templates uses the control plane, which the rules do not cover"
+        correct: true
+        why:
+          fr: "Les règles de pare-feu ne s'appliquent qu'au data plane ; le déploiement de secrets ou de keys par modèles ARM passe par management.azure.com."
+          en: "Firewall rules apply only to the data plane; deploying secrets or keys through ARM templates goes through management.azure.com."
+      - id: b
+        fr: "Elle échoue tant que l'adresse IP de l'agent de pipeline n'est pas ajoutée aux règles IP du pare-feu"
+        en: "It fails until the pipeline agent's IP address is added to the firewall's IP rules"
+        correct: false
+        why:
+          fr: "Les règles IP concernent les appels data plane, pas l'appel ARM vers le control plane."
+          en: "IP rules concern data plane calls, not the ARM call to the control plane."
+      - id: c
+        fr: "Elle échoue tant que l'option Allow trusted Microsoft services to bypass this firewall n'est pas cochée"
+        en: "It fails until Allow trusted Microsoft services to bypass this firewall is ticked"
+        correct: false
+        why:
+          fr: "Le control plane n'est pas soumis au pare-feu, donc aucun bypass n'est nécessaire pour ce déploiement."
+          en: "The control plane is not subject to the firewall, so no bypass is needed for this deployment."
+      - id: d
+        fr: "Elle échoue tant qu'un private endpoint n'est pas créé pour le coffre"
+        en: "It fails until a private endpoint is created for the vault"
+        correct: false
+        why:
+          fr: "Un private endpoint concerne l'accès data plane privé ; il n'est pas requis pour une opération du control plane."
+          en: "A private endpoint concerns private data plane access; it is not required for a control plane operation."
+    explanation:
+      fr: "Pare-feu et règles de virtual network ne visent que le data plane (<nom>.vault.azure.net). Les opérations du control plane, dont le déploiement de secrets ou keys par ARM, restent possibles sur management.azure.com."
+      en: "The firewall and virtual network rules target the data plane only (<name>.vault.azure.net). Control plane operations, including deploying secrets or keys through ARM, remain possible on management.azure.com."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/overview-vnet-service-endpoints
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-4-04
+    certId: sc-500
+    skillIds: [D1.2.4]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Le pare-feu d'un coffre est activé et l'option Allow trusted Microsoft services to bypass this firewall est cochée. Un pipeline Azure DevOps ne peut pourtant pas lire les secrets. Quelle est la raison la plus probable ?"
+      en: "A vault's firewall is enabled and Allow trusted Microsoft services to bypass this firewall is ticked. An Azure DevOps pipeline still cannot read secrets. What is the most likely reason?"
+    options:
+      - id: a
+        fr: "Azure DevOps ne figure pas dans la liste des services de confiance : il faut une règle IP, une règle de virtual network ou un private endpoint"
+        en: "Azure DevOps is not on the trusted services list: it needs an IP rule, a virtual network rule or a private endpoint"
+        correct: true
+        why:
+          fr: "La liste ne couvre pas tous les services Azure ; les services absents restent bloqués, bypass coché ou non."
+          en: "The list does not cover every Azure service; services not on it stay blocked whether or not the bypass is ticked."
+      - id: b
+        fr: "Le bypass ne fonctionne que si l'accès public est désactivé"
+        en: "The bypass only works when public access is disabled"
+        correct: false
+        why:
+          fr: "Le bypass s'applique pour les services de la liste, que l'accès public soit désactivé ou non."
+          en: "The bypass applies to listed services whether or not public access is disabled."
+      - id: c
+        fr: "Les services de confiance sont exemptés d'authentification, mais pas de règles réseau"
+        en: "Trusted services are exempt from authentication, but not from network rules"
+        correct: false
+        why:
+          fr: "C'est l'inverse : les services de confiance contournent le pare-feu mais doivent présenter un jeton Microsoft Entra valide et avoir des permissions."
+          en: "It is the reverse: trusted services bypass the firewall but must present a valid Microsoft Entra token and hold permissions."
+    explanation:
+      fr: "La liste des services de confiance regroupe les services dont Microsoft contrôle tout le code ; Azure DevOps, où l'utilisateur écrit du code personnalisé, n'y figure pas. Cela n'implique pas qu'il soit non sûr."
+      en: "The trusted services list covers services where Microsoft controls all the code; Azure DevOps, where users write custom code, is not on it. That does not imply it is unsafe."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/overview-vnet-service-endpoints
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-4-05
+    certId: sc-500
+    skillIds: [D1.2.4]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Quelles deux sources peut-on ajouter comme règles du pare-feu d'un coffre pour autoriser des appelants ?"
+      en: "Which two sources can you add as rules in a vault's firewall to allow callers?"
+    options:
+      - id: a
+        fr: "Une plage d'adresses IPv4 publiques en notation CIDR, par exemple 191.10.18.0/24"
+        en: "A public IPv4 address range in CIDR notation, for example 191.10.18.0/24"
+        correct: true
+        why:
+          fr: "Les règles IP acceptent des adresses ou plages IPv4 publiques."
+          en: "IP rules accept public IPv4 addresses or ranges."
+      - id: b
+        fr: "Un subnet d'un virtual network sur lequel le service endpoint Microsoft.KeyVault est activé"
+        en: "A subnet of a virtual network with the Microsoft.KeyVault service endpoint enabled"
+        correct: true
+        why:
+          fr: "Les règles de virtual network autorisent un subnet doté du service endpoint Microsoft.KeyVault."
+          en: "Virtual network rules allow a subnet that has the Microsoft.KeyVault service endpoint."
+      - id: c
+        fr: "La plage privée 10.1.0.0/16 d'un réseau d'entreprise"
+        en: "The private range 10.1.0.0/16 of a corporate network"
+        correct: false
+        why:
+          fr: "Les plages réservées aux réseaux privés (RFC 1918) ne sont pas autorisées dans les règles IP."
+          en: "Ranges reserved for private networks (RFC 1918) are not allowed in IP rules."
+      - id: d
+        fr: "Une plage d'adresses IPv6 publiques"
+        en: "A public IPv6 address range"
+        correct: false
+        why:
+          fr: "Seules les adresses IPv4 sont prises en charge pour ces règles."
+          en: "Only IPv4 addresses are supported for these rules."
+    explanation:
+      fr: "Le pare-feu accepte des IPv4 publiques (jusqu'à 1000 règles) et des subnets via service endpoint (jusqu'à 200 règles de virtual network). Ni plage privée RFC 1918 ni IPv6."
+      en: "The firewall accepts public IPv4 addresses (up to 1000 rules) and subnets through service endpoints (up to 200 virtual network rules). No RFC 1918 private ranges and no IPv6."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-4-06
+    certId: sc-500
+    skillIds: [D1.2.4]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Des machines virtuelles dont les IP publiques changent doivent lire des secrets, alors que le coffre ne doit pas être ouvert à de larges plages d'adresses. Quelle approche convient ?"
+      en: "Virtual machines whose public IPs change must read secrets, while the vault must not be opened to broad address ranges. Which approach fits?"
+    options:
+      - id: a
+        fr: "Placer les machines dans un virtual network et ajouter ce subnet aux règles de virtual network du coffre (service endpoint Microsoft.KeyVault)"
+        en: "Put the machines in a virtual network and add that subnet to the vault's virtual network rules (Microsoft.KeyVault service endpoint)"
+        correct: true
+        why:
+          fr: "Pour des ressources sans IP statique, on autorise le virtual network et le subnet plutôt que des adresses IP."
+          en: "For resources without static IPs, you allow the virtual network and subnet rather than IP addresses."
+      - id: b
+        fr: "Ajouter une règle IP par machine virtuelle, à mettre à jour à chaque changement d'adresse"
+        en: "Add one IP rule per virtual machine, updated each time an address changes"
+        correct: false
+        why:
+          fr: "Les règles IP conviennent aux adresses statiques ou plages connues ; ce n'est pas l'approche indiquée pour des IP dynamiques."
+          en: "IP rules suit static addresses or well-known ranges; they are not the indicated approach for dynamic IPs."
+      - id: c
+        fr: "Cocher Allow trusted Microsoft services to bypass this firewall pour laisser passer les machines virtuelles"
+        en: "Tick Allow trusted Microsoft services to bypass this firewall to let the virtual machines through"
+        correct: false
+        why:
+          fr: "Le bypass ne s'applique qu'aux services Microsoft du tableau officiel, pas à des machines virtuelles de client."
+          en: "The bypass applies only to Microsoft services in the official table, not to a customer's virtual machines."
+      - id: d
+        fr: "Ajouter la plage privée du subnet aux règles IP"
+        en: "Add the subnet's private range to the IP rules"
+        correct: false
+        why:
+          fr: "Les plages privées RFC 1918 ne sont pas autorisées dans les règles IP."
+          en: "Private RFC 1918 ranges are not allowed in IP rules."
+    explanation:
+      fr: "Règles IP pour les adresses statiques ; règles de virtual network (avec service endpoint) pour les ressources dont l'IP n'est pas fixe. L'activation du service endpoint depuis le portail peut prendre jusqu'à 15 minutes."
+      en: "IP rules for static addresses; virtual network rules (with a service endpoint) for resources whose IP is not fixed. Enabling the service endpoint from the portal can take up to 15 minutes."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-4-07
+    certId: sc-500
+    skillIds: [D1.2.4]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Un coffre a un private endpoint approuvé et son accès réseau public est désactivé. Depuis une machine virtuelle du virtual network, le nom du coffre se résout en IP publique et les requêtes sont refusées. Quelle est la cause la plus probable ?"
+      en: "A vault has an approved private endpoint and public network access disabled. From a virtual machine in the virtual network, the vault name resolves to the public IP and requests are refused. What is the most likely cause?"
+    options:
+      - id: a
+        fr: "La zone DNS privée privatelink.vaultcore.azure.net n'est pas liée au virtual network de la machine"
+        en: "The private DNS zone privatelink.vaultcore.azure.net is not linked to the machine's virtual network"
+        correct: true
+        why:
+          fr: "Sans lien de zone vers le virtual network, la requête DNS renvoie l'IP publique du coffre."
+          en: "Without a zone link to the virtual network, the DNS query returns the vault's public IP."
+      - id: b
+        fr: "Le service endpoint Microsoft.KeyVault n'est pas activé sur le subnet"
+        en: "The Microsoft.KeyVault service endpoint is not enabled on the subnet"
+        correct: false
+        why:
+          fr: "Le service endpoint est un mécanisme distinct, sans lien avec la résolution DNS d'un private endpoint."
+          en: "The service endpoint is a separate mechanism, unrelated to a private endpoint's DNS resolution."
+      - id: c
+        fr: "L'option Allow trusted Microsoft services to bypass this firewall n'est pas cochée"
+        en: "Allow trusted Microsoft services to bypass this firewall is not ticked"
+        correct: false
+        why:
+          fr: "Cette option concerne des services Microsoft de la liste, pas la résolution de nom d'une machine virtuelle."
+          en: "That option concerns listed Microsoft services, not a virtual machine's name resolution."
+      - id: d
+        fr: "Le coffre doit se trouver dans la même région que le private endpoint"
+        en: "The vault must be in the same region as the private endpoint"
+        correct: false
+        why:
+          fr: "Le private endpoint doit être dans la région du virtual network ; le coffre, lui, peut se trouver dans une autre région."
+          en: "The private endpoint must be in the virtual network's region; the vault can be in a different region."
+    explanation:
+      fr: "Vérifier l'approbation de la connexion, l'existence de la zone privatelink.vaultcore.azure.net, son lien avec le virtual network, l'enregistrement A et l'adresse IP privée du private endpoint. Sans lien, on retombe sur l'IP publique."
+      en: "Check the connection is approved, the privatelink.vaultcore.azure.net zone exists, it is linked to the virtual network, the A record exists and points to the private endpoint's private IP. Without the link you get the public IP."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/private-link-service
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-4-08
+    certId: sc-500
+    skillIds: [D1.2.4]
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Le réseau public d'un coffre est désactivé et un private endpoint existe. L'option Allow trusted Microsoft services to bypass this firewall est cochée. Quelles deux affirmations sont exactes ?"
+      en: "A vault's public network access is disabled and a private endpoint exists. Allow trusted Microsoft services to bypass this firewall is ticked. Which two statements are true?"
+    options:
+      - id: a
+        fr: "Les services de confiance de la liste officielle atteignent toujours le coffre sans private endpoint"
+        en: "Trusted services on the official list still reach the vault without a private endpoint"
+        correct: true
+        why:
+          fr: "Le bypass continue de s'appliquer quand l'accès public est désactivé."
+          en: "The bypass keeps applying when public access is disabled."
+      - id: b
+        fr: "Un service Microsoft absent de la liste, comme Azure DevOps, est bloqué et doit passer par un private endpoint"
+        en: "A Microsoft service not on the list, such as Azure DevOps, is blocked and must connect through a private endpoint"
+        correct: true
+        why:
+          fr: "Les services hors liste ne sont pas admis par le bypass et ont besoin d'un private endpoint."
+          en: "Services outside the list are not admitted by the bypass and need a private endpoint."
+      - id: c
+        fr: "Le nom du coffre cesse de se résoudre dans le DNS public"
+        en: "The vault name stops resolving in public DNS"
+        correct: false
+        why:
+          fr: "Le nom continue de se résoudre par conception ; c'est l'entrée publique qui refuse les requêtes."
+          en: "The name still resolves by design; it is the public ingress that refuses requests."
+      - id: d
+        fr: "Les règles IP déjà configurées continuent d'autoriser leurs adresses depuis internet"
+        en: "IP rules already configured keep allowing their addresses from the internet"
+        correct: false
+        why:
+          fr: "Désactiver l'accès public refuse toutes les configurations publiques et n'autorise que les connexions par private endpoint."
+          en: "Disabling public access denies all public configurations and allows only private endpoint connections."
+    explanation:
+      fr: "Accès public désactivé : seuls les private endpoints acceptent le trafic, avec l'exception du bypass des services de confiance de la liste. Le DNS public du coffre continue de se résoudre."
+      en: "With public access disabled, only private endpoints accept traffic, with the exception of the trusted services bypass for listed services. The vault's public DNS keeps resolving."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/private-link-service
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-4-09
+    certId: sc-500
+    skillIds: [D1.2.4]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Un coffre est associé à un Network Security Perimeter avec publicNetworkAccess réglé sur Secure by perimeter ; l'option Allow trusted Microsoft services to bypass this firewall reste cochée. Un service Microsoft de la liste des services de confiance tente d'atteindre le coffre. Que se passe-t-il ?"
+      en: "A vault is associated with a Network Security Perimeter with publicNetworkAccess set to Secure by perimeter; Allow trusted Microsoft services to bypass this firewall remains ticked. A Microsoft service on the trusted services list tries to reach the vault. What happens?"
+    options:
+      - id: a
+        fr: "Il est bloqué, sauf si une règle d'accès explicite du perimeter l'admet : Secure by perimeter écrase le bypass"
+        en: "It is blocked unless an explicit perimeter access rule admits it: Secure by perimeter overrides the bypass"
+        correct: true
+        why:
+          fr: "Avec Secure by perimeter, même les services de confiance sont bloqués sans règle d'accès explicite."
+          en: "With Secure by perimeter, even trusted services are blocked without an explicit access rule."
+      - id: b
+        fr: "Il passe, car les services de confiance contournent toujours le pare-feu"
+        en: "It passes, because trusted services always bypass the firewall"
+        correct: false
+        why:
+          fr: "Le bypass est écrasé par Secure by perimeter."
+          en: "The bypass is overridden by Secure by perimeter."
+      - id: c
+        fr: "Il passe, car le perimeter ne filtre que le trafic sortant du coffre"
+        en: "It passes, because the perimeter only filters the vault's outbound traffic"
+        correct: false
+        why:
+          fr: "Le perimeter restreint l'accès public entrant au coffre ; Key Vault n'a pas de règles sortantes."
+          en: "The perimeter restricts public inbound access to the vault; Key Vault has no outbound rules."
+    explanation:
+      fr: "Sous Secure by perimeter, le bypass des services de confiance est écrasé : ils ont besoin d'une règle d'accès explicite du perimeter. Le trafic par private endpoint n'est pas soumis aux règles du perimeter."
+      en: "Under Secure by perimeter, the trusted services bypass is overridden: they need an explicit perimeter access rule. Private endpoint traffic is not subject to perimeter rules."
+    lessonId: sc500-d1-keyvault-access-network
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/overview-vnet-service-endpoints
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27

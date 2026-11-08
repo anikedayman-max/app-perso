@@ -15,3 +15,4 @@ dist/
 .wrangler/
 supabase/.temp/
 supabase/.branches/
+apps/hub/src/modules/certs/generated/

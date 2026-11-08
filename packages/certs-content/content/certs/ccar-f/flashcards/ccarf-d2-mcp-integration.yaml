@@ -1,0 +1,113 @@
+lessonId: ccarf-d2-mcp-integration
+cards:
+  - id: def-three-scopes
+    kind: definition
+    front:
+      en: What are the three MCP server installation scopes in Claude Code, and where is each stored?
+      fr: Quels sont les trois scopes d'installation d'un serveur MCP dans Claude Code, et où chacun est-il stocké ?
+    back:
+      en: "Local (default, in ~/.claude.json under the current project's path, never shared), project (.mcp.json at the project root, shared through version control), and user (~/.claude.json, applies to every project, never shared)."
+      fr: "Local (défaut, dans ~/.claude.json sous le chemin du projet courant, jamais partagé), project (.mcp.json à la racine du projet, partagé via le contrôle de version) et user (~/.claude.json, s'applique à tous les projets, jamais partagé)."
+    sources:
+      - https://code.claude.com/docs/en/mcp
+  - id: def-mcp-json
+    kind: definition
+    front:
+      en: What does a .mcp.json file configure, and what is its top-level shape?
+      fr: Que configure un fichier .mcp.json, et quelle est sa forme de premier niveau ?
+    back:
+      en: 'It configures project-scoped MCP servers at the project root: { "mcpServers": { "<name>": { ... } } }, with each server carrying command/args/env (stdio) or type/url/headers (http or sse).'
+      fr: 'Il configure les serveurs MCP en scope project, à la racine du projet : { "mcpServers": { "<nom>": { ... } } }, chaque serveur portant command/args/env (stdio) ou type/url/headers (http ou sse).'
+    sources:
+      - https://code.claude.com/docs/en/mcp
+  - id: fact-env-expansion-syntax
+    kind: fact
+    front:
+      en: What is the environment-variable expansion syntax in .mcp.json, and where does it apply?
+      fr: Quelle est la syntaxe d'expansion des variables d'environnement dans .mcp.json, et où s'applique-t-elle ?
+    back:
+      en: "${VAR} expands to the variable's value; ${VAR:-default} falls back to default when VAR is unset. Both expand inside command, args, env, url, and headers."
+      fr: "${VAR} prend la valeur de la variable ; ${VAR:-default} retombe sur default si VAR n'est pas définie. Les deux s'étendent dans command, args, env, url et headers."
+    sources:
+      - https://code.claude.com/docs/en/mcp
+  - id: fact-tool-naming
+    kind: fact
+    front:
+      en: What naming pattern do MCP tools follow in Claude Code, including for plugin-bundled servers?
+      fr: Quel schéma de nommage suivent les outils MCP dans Claude Code, y compris pour un serveur fourni par un plugin ?
+    back:
+      en: "mcp__<server-name>__<tool-name> (for example mcp__github__list_issues); a plugin-bundled server adds the plugin's prefix: mcp__plugin_<plugin-name>_<server-name>__<tool-name>."
+      fr: "mcp__<serveur>__<outil> (par exemple mcp__github__list_issues) ; un serveur fourni par un plugin ajoute le préfixe du plugin : mcp__plugin_<plugin>_<serveur>__<outil>."
+    sources:
+      - https://code.claude.com/docs/en/mcp
+  - id: fact-tools-resources-prompts
+    kind: fact
+    front:
+      en: Who controls invocation for MCP tools, resources, and prompts respectively?
+      fr: Qui contrôle l'invocation des outils, des ressources et des prompts MCP, respectivement ?
+    back:
+      en: "Tools: the model decides when to call them (tools/call). Resources: the application lists and reads them for context (resources/list, resources/read). Prompts: the user explicitly triggers them (prompts/list, prompts/get)."
+      fr: "Outils : le modèle décide quand les appeler (tools/call). Ressources : l'application les liste et les lit pour le contexte (resources/list, resources/read). Prompts : la personne les déclenche explicitement (prompts/list, prompts/get)."
+    sources:
+      - https://modelcontextprotocol.io/docs/learn/server-concepts
+  - id: fact-agent-sdk-mcp-config
+    kind: fact
+    front:
+      en: How does the Agent SDK configure MCP servers?
+      fr: Comment l'Agent SDK configure-t-il les serveurs MCP ?
+    back:
+      en: 'Through the mcpServers option passed to query() (mcp_servers in Python''s ClaudeAgentOptions), or by letting a project''s .mcp.json load when the "project" setting source is enabled (the default). It also supports SDK MCP servers defined in the application''s own code, with no separate process.'
+      fr: 'Via l''option mcpServers passée à query() (mcp_servers dans ClaudeAgentOptions en Python), ou en laissant charger un .mcp.json de projet quand la source de settings "project" est active (par défaut). Il gère aussi les serveurs SDK MCP définis dans le code de l''application, sans process séparé.'
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/mcp
+  - id: trap-credential-vars
+    kind: trap
+    front:
+      en: "Does ${VAR:-default} rescue Claude Code's own credential variables (like ANTHROPIC_API_KEY) in a remote server's url or headers?"
+      fr: "Est-ce que ${VAR:-default} récupère les variables de credentials propres à Claude Code (comme ANTHROPIC_API_KEY) dans l'url ou les headers d'un serveur distant ?"
+    back:
+      en: "No. For Claude Code's own credential variables (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, AWS_BEARER_TOKEN_BEDROCK, HTTPS_PROXY, NPM_TOKEN), url and headers always read them as empty, and any :-default fallback on them is ignored, as a deliberate security protection."
+      fr: "Non. Pour les variables de credentials propres à Claude Code (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, AWS_BEARER_TOKEN_BEDROCK, HTTPS_PROXY, NPM_TOKEN), url et headers les lisent toujours vides, et un éventuel :-default posé dessus est ignoré, par protection de sécurité délibérée."
+    sources:
+      - https://code.claude.com/docs/en/mcp
+  - id: trap-project-approval
+    kind: trap
+    front:
+      en: Does a project-scoped MCP server always trigger an approval prompt?
+      fr: Un serveur MCP project-scoped déclenche-t-il toujours un prompt d'approbation ?
+    back:
+      en: "No. Only an interactive session shows that prompt before first use. A claude -p run, an Agent SDK session, or a cloud session load the server without prompting."
+      fr: "Non. Seule une session interactive affiche ce prompt avant la première utilisation. Un run claude -p, une session Agent SDK ou une session cloud chargent le serveur sans ce prompt."
+    sources:
+      - https://code.claude.com/docs/en/mcp
+  - id: trap-accept-edits
+    kind: trap
+    front:
+      en: 'Does permissionMode: "acceptEdits" auto-approve MCP tool calls in the Agent SDK?'
+      fr: 'Est-ce que permissionMode: "acceptEdits" autorise automatiquement les appels d''outils MCP dans l''Agent SDK ?'
+    back:
+      en: 'No. "acceptEdits" only covers file edits and certain filesystem Bash commands. "bypassPermissions" does auto-approve MCP tools, but it also disables most other safety prompts, which is broader than necessary.'
+      fr: 'Non. "acceptEdits" ne couvre que les modifications de fichiers et certaines commandes Bash liées au système de fichiers. "bypassPermissions" autorise bien les outils MCP, mais désactive aussi la plupart des autres invites de sécurité, ce qui est plus large que nécessaire.'
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/mcp
+  - id: comparison-project-vs-user-scope
+    kind: comparison
+    front:
+      en: Project scope vs user scope for an MCP server — which is shared with the team?
+      fr: Scope project ou scope user pour un serveur MCP — lequel se partage avec l'équipe ?
+    back:
+      en: "Project scope (.mcp.json at the repo root) is meant to be committed and shared with the whole team through version control. User scope (~/.claude.json) is personal, applies to all of that person's projects, and is never shared."
+      fr: "Le scope project (.mcp.json à la racine du dépôt) est prévu pour être commité et partagé avec toute l'équipe via le contrôle de version. Le scope user (~/.claude.json) est personnel, s'applique à tous les projets de la personne, et ne se partage jamais."
+    sources:
+      - https://code.claude.com/docs/en/mcp
+  - id: comparison-tools-vs-resources
+    kind: comparison
+    front:
+      en: MCP tools vs MCP resources — action vs read-only catalog?
+      fr: Outils MCP ou ressources MCP — action ou catalogue en lecture ?
+    back:
+      en: "A tool is an action the model actively decides to call, with typed inputs and outputs (searchFlights, sendEmail). A resource is passive, read-only data an application lists and reads for context (a schema, a docs hierarchy, an issue catalog) without the model needing to call it."
+      fr: "Un outil est une action que le modèle décide activement d'appeler, avec des entrées et sorties typées (searchFlights, sendEmail). Une ressource est un contenu passif, en lecture, que l'application liste et lit pour le contexte (un schéma, une hiérarchie de docs, un catalogue de tickets) sans que le modèle ait à l'appeler."
+    sources:
+      - https://modelcontextprotocol.io/docs/learn/server-concepts
+      - https://modelcontextprotocol.io/docs/concepts/resources

@@ -1,0 +1,382 @@
+questions:
+  - id: sc500-q-d1-1-3-01
+    certId: sc-500
+    skillIds: [D1.1.3]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Une entreprise veut activer Microsoft Authenticator en connexion passwordless pour le groupe Finance uniquement. Où doit-elle configurer cela, selon l'approche recommandée par Microsoft ?"
+      en: "A company wants to enable Microsoft Authenticator passwordless sign-in for the Finance group only. Where should it configure this, following Microsoft's recommended approach?"
+    options:
+      - id: a
+        fr: "Dans l'Authentication methods policy, en ciblant le groupe Finance"
+        en: "In the Authentication methods policy, targeting the Finance group"
+        correct: true
+        why:
+          fr: "C'est la façon recommandée de gérer les méthodes, y compris passwordless ; elle active une méthode pour tous les utilisateurs ou des groupes."
+          en: "It is the recommended way to manage methods, including passwordless; it enables a method for all users or for groups."
+      - id: b
+        fr: "Dans les paramètres de service de la stratégie MFA héritée"
+        en: "In the legacy MFA policy service settings"
+        correct: false
+        why:
+          fr: "Cette stratégie héritée s'applique à tous les utilisateurs du tenant sans ciblage, et ne gère plus les méthodes depuis le 30 septembre 2025."
+          en: "That legacy policy applies to all users in the tenant with no targeting, and can no longer manage methods since September 30, 2025."
+      - id: c
+        fr: "Dans les security defaults"
+        en: "In security defaults"
+        correct: false
+        why:
+          fr: "Les security defaults s'activent ou se désactivent d'un bloc ; elles ne permettent ni de choisir des méthodes ni de cibler un groupe."
+          en: "Security defaults are on or off as a whole; they cannot choose methods or target a group."
+      - id: d
+        fr: "Dans la stratégie de réinitialisation de mot de passe (SSPR) héritée"
+        en: "In the legacy self-service password reset (SSPR) policy"
+        correct: false
+        why:
+          fr: "La stratégie SSPR héritée ne gère plus les méthodes depuis le 30 septembre 2025, et elle ne permet pas de contrôler quels utilisateurs emploient une méthode activée."
+          en: "The legacy SSPR policy can no longer manage methods since September 30, 2025, and it does not let you control which users use an enabled method."
+    explanation:
+      fr: "L'Authentication methods policy (Entra ID > Authentication methods > Policies), modifiable par au moins un Authentication Policy Administrator, active chaque méthode pour tous les utilisateurs ou des groupes."
+      en: "The Authentication methods policy (Entra ID > Authentication methods > Policies), editable by at least an Authentication Policy Administrator, enables each method for all users or for groups."
+    lessonId: sc500-d1-authentication-methods
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods-manage
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-passwordless-phone
+    tags: [authentication-methods, passwordless]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-3-02
+    certId: sc-500
+    skillIds: [D1.1.3]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un administrateur active Voice calls pour le seul groupe Ventes dans l'Authentication methods policy. Pourtant, des utilisateurs qui ne sont pas membres de ce groupe se connectent aussi avec un appel vocal. Quelle est la cause la plus probable ?"
+      en: "An administrator enables Voice calls for the Sales group only in the Authentication methods policy. Yet users who are not members of that group also sign in with a voice call. What is the most likely cause?"
+    options:
+      - id: a
+        fr: "Ces utilisateurs sont encore activés pour Mobile phone dans la stratégie SSPR héritée ou pour Call to phone dans la stratégie MFA héritée"
+        en: "These users are still enabled for Mobile phone in the legacy SSPR policy or Call to phone in the legacy MFA policy"
+        correct: true
+        why:
+          fr: "Un utilisateur activé pour une méthode dans n'importe quelle stratégie peut l'utiliser ; Mobile phone de la SSPR héritée autorise d'ailleurs les appels vocaux."
+          en: "A user enabled for a method in any policy can use it; the legacy SSPR Mobile phone setting also allows voice calls."
+      - id: b
+        fr: "L'Authentication methods policy ne s'applique qu'aux rôles d'administrateur, pas aux utilisateurs standard"
+        en: "The Authentication methods policy applies only to admin roles, not to standard users"
+        correct: false
+        why:
+          fr: "La politique s'applique à tous les utilisateurs ou à des groupes ; rien ne la limite aux administrateurs."
+          en: "The policy applies to all users or to groups; nothing limits it to administrators."
+      - id: c
+        fr: "Les appels vocaux ne peuvent être désactivés qu'avec les security defaults"
+        en: "Voice calls can only be disabled through security defaults"
+        correct: false
+        why:
+          fr: "Les security defaults ne servent pas à désactiver des méthodes ; la méthode se désactive dans toutes les stratégies où elle est activée."
+          en: "Security defaults are not a way to disable methods; the method is disabled in every policy where it is enabled."
+      - id: d
+        fr: "Le groupe Ventes doit d'abord être migré vers Conditional Access"
+        en: "The Sales group must first be migrated to Conditional Access"
+        correct: false
+        why:
+          fr: "Ce n'est pas Conditional Access qui active une méthode pour un utilisateur : ce sont l'Authentication methods policy et les stratégies héritées, dont les réglages sont respectés ensemble."
+          en: "Conditional Access is not what enables a method for a user: the Authentication methods policy and the legacy policies do, and their settings are all respected together."
+    explanation:
+      fr: "Les réglages ne sont pas synchronisés entre les stratégies, et un utilisateur activé dans l'une d'elles peut utiliser la méthode. Pour interdire une méthode, il faut la désactiver dans toutes les stratégies."
+      en: "Settings are not synchronized between policies, and a user enabled in any one of them can use the method. To block a method, it must be disabled in all policies."
+    lessonId: sc500-d1-authentication-methods
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods-manage
+    tags: [authentication-methods, legacy-policies]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-3-03
+    certId: sc-500
+    skillIds: [D1.1.3]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un nouvel employé n'a aucune méthode d'authentification enregistrée et doit enregistrer une passkey (FIDO2) sans mot de passe. Que doit faire l'administrateur d'abord ?"
+      en: "A new employee has no authentication method registered and must register a passkey (FIDO2) without a password. What should the administrator do first?"
+    options:
+      - id: a
+        fr: "Créer un Temporary Access Pass pour l'utilisateur, après l'avoir activé dans l'Authentication methods policy"
+        en: "Create a Temporary Access Pass for the user, after enabling it in the Authentication methods policy"
+        correct: true
+        why:
+          fr: "Un TAP permet à l'utilisateur de se connecter pour amorcer l'enregistrement de méthodes passwordless comme une passkey (FIDO2)."
+          en: "A TAP lets the user sign in to bootstrap the registration of passwordless methods such as a passkey (FIDO2)."
+      - id: b
+        fr: "Configurer l'e-mail OTP comme méthode de connexion des membres du tenant"
+        en: "Configure email OTP as a sign-in method for tenant members"
+        correct: false
+        why:
+          fr: "L'e-mail OTP n'est pas un premier facteur pour les membres : il sert à la réinitialisation de mot de passe (et à la connexion des invités)."
+          en: "Email OTP is not a first factor for members: it serves password reset (and guest sign-in)."
+      - id: c
+        fr: "Activer Verified ID pour que l'utilisateur se connecte avec une preuve d'identité"
+        en: "Enable Verified ID so the user signs in with an identity proof"
+        correct: false
+        why:
+          fr: "Verified ID n'est pas une méthode d'authentification : il ne sert ni à la connexion, ni à la MFA, ni à la SSPR."
+          en: "Verified ID is not an authentication method: it cannot be used for sign-in, MFA or SSPR."
+      - id: d
+        fr: "Inscrire l'utilisateur aux security questions pour qu'il prouve son identité"
+        en: "Enroll the user in security questions so they prove their identity"
+        correct: false
+        why:
+          fr: "Les security questions sont limitées à la réinitialisation de mot de passe et ne permettent pas de se connecter."
+          en: "Security questions are limited to password reset and cannot be used to sign in."
+    explanation:
+      fr: "Le Temporary Access Pass est un code temporaire, à usage unique ou multiple, conçu pour amorcer l'enregistrement de méthodes passwordless et faciliter la récupération. Seuls les utilisateurs inclus dans la politique TAP peuvent s'en servir."
+      en: "A Temporary Access Pass is a time-limited passcode, single-use or multi-use, designed to bootstrap passwordless method registration and ease recovery. Only users included in the TAP policy can sign in with it."
+    lessonId: sc500-d1-authentication-methods
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-temporary-access-pass
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/overview-authentication
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods-manage
+    tags: [temporary-access-pass, passwordless]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-3-04
+    certId: sc-500
+    skillIds: [D1.1.3]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une application financière ne doit être accessible qu'avec des méthodes phishing-resistant. Le tenant dispose de licences Microsoft Entra ID P1. Quelle configuration Conditional Access convient ?"
+      en: "A finance application must be reachable only with phishing-resistant methods. The tenant has Microsoft Entra ID P1. Which Conditional Access configuration fits?"
+    options:
+      - id: a
+        fr: "Require authentication strength avec la Phishing-resistant MFA strength intégrée"
+        en: "Require authentication strength with the built-in Phishing-resistant MFA strength"
+        correct: true
+        why:
+          fr: "Cette strength n'autorise que Windows Hello for Business ou platform credential, une clé FIDO2 et la CBA multifacteur."
+          en: "That strength allows only Windows Hello for Business or platform credential, a FIDO2 security key and multifactor CBA."
+      - id: b
+        fr: "Require multifactor authentication"
+        en: "Require multifactor authentication"
+        correct: false
+        why:
+          fr: "Ce contrôle équivaut à la Multifactor authentication strength, qui accepte aussi SMS, voix et notifications push, exposés au phishing."
+          en: "This control equals the Multifactor authentication strength, which also accepts SMS, voice and push notifications, all exposed to phishing."
+      - id: c
+        fr: "Require authentication strength avec la Passwordless MFA strength intégrée"
+        en: "Require authentication strength with the built-in Passwordless MFA strength"
+        correct: false
+        why:
+          fr: "Elle inclut la connexion par téléphone Microsoft Authenticator, absente de la Phishing-resistant MFA strength."
+          en: "It includes Microsoft Authenticator phone sign-in, which the Phishing-resistant MFA strength does not include."
+      - id: d
+        fr: "Require multifactor authentication et Require authentication strength dans la même stratégie"
+        en: "Require multifactor authentication and Require authentication strength in the same policy"
+        correct: false
+        why:
+          fr: "Ces deux contrôles d'octroi ne peuvent pas être combinés dans une même stratégie."
+          en: "These two grant controls cannot be used together in the same policy."
+    explanation:
+      fr: "Les trois authentication strengths intégrées sont MFA, Passwordless MFA et Phishing-resistant MFA ; seule la dernière ne retient que des méthodes qui exigent une interaction entre la méthode et la surface de connexion."
+      en: "The three built-in authentication strengths are MFA, Passwordless MFA and Phishing-resistant MFA; only the last one includes solely methods that require an interaction between the method and the sign-in surface."
+    lessonId: sc500-d1-authentication-methods
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths
+    tags: [authentication-strength, conditional-access]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-3-05
+    certId: sc-500
+    skillIds: [D1.1.3]
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Une équipe prépare le déploiement de Temporary Access Pass. Quelles affirmations sont exactes ? (Sélectionner deux réponses.)"
+      en: "A team is preparing a Temporary Access Pass rollout. Which statements are correct? (Select two.)"
+    options:
+      - id: a
+        fr: "Seuls les utilisateurs inclus dans la politique TAP peuvent se connecter avec un TAP"
+        en: "Only users included in the TAP policy can sign in with a TAP"
+        correct: true
+        why:
+          fr: "La documentation le précise : l'inclusion dans la politique conditionne la connexion avec un TAP."
+          en: "The docs state it: inclusion in the policy governs who can sign in with a TAP."
+      - id: b
+        fr: "Avec un TAP à usage unique, l'enregistrement d'une méthode passwordless doit se terminer dans les 10 minutes suivant la connexion"
+        en: "With a one-time TAP, registering a passwordless method must be completed within 10 minutes of sign-in"
+        correct: true
+        why:
+          fr: "C'est une limitation documentée ; elle ne s'applique pas à un TAP utilisable plusieurs fois."
+          en: "This is a documented limitation; it does not apply to a TAP that can be used more than once."
+      - id: c
+        fr: "Un TAP remplace le mot de passe de l'utilisateur"
+        en: "A TAP replaces the user's password"
+        correct: false
+        why:
+          fr: "L'utilisateur peut continuer à se connecter avec son mot de passe : un TAP ne le remplace pas."
+          en: "The user can still sign in with a password: a TAP does not replace it."
+      - id: d
+        fr: "Un TAP peut être émis pour un invité externe, avec les mêmes droits qu'un membre"
+        en: "A TAP can be issued to an external guest with the same rights as a member"
+        correct: false
+        why:
+          fr: "Seuls les invités internes reçoivent un TAP ; sur un invité externe, l'ajout échoue avec une erreur."
+          en: "Only internal guests can be issued a TAP; adding one to an external guest fails with an error."
+    explanation:
+      fr: "Un TAP est un code temporaire d'amorçage : créé par un administrateur autorisé, utilisable seulement par les utilisateurs de la politique, avec une contrainte de 10 minutes s'il est à usage unique pour enregistrer une méthode passwordless."
+      en: "A TAP is a temporary bootstrapping passcode: created by an authorized admin, usable only by users in the policy, with a 10-minute constraint when it is single-use for registering a passwordless method."
+    lessonId: sc500-d1-authentication-methods
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-temporary-access-pass
+    tags: [temporary-access-pass]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-3-06
+    certId: sc-500
+    skillIds: [D1.1.3]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Quelles méthodes d'authentification Microsoft classe-t-il comme phishing-resistant ? (Sélectionner trois réponses.)"
+      en: "Which authentication methods does Microsoft classify as phishing-resistant? (Select three.)"
+    options:
+      - id: a
+        fr: "Windows Hello for Business"
+        en: "Windows Hello for Business"
+        correct: true
+        why:
+          fr: "Elle figure dans la liste des méthodes phishing-resistant de Microsoft."
+          en: "It is on Microsoft's list of phishing-resistant methods."
+      - id: b
+        fr: "Les passkeys dans Microsoft Authenticator"
+        en: "Passkeys in Microsoft Authenticator"
+        correct: true
+        why:
+          fr: "Ce sont des passkeys device-bound, à clé publique liée à l'origine, citées comme phishing-resistant."
+          en: "They are device-bound, origin-bound public-key passkeys, listed as phishing-resistant."
+      - id: c
+        fr: "Les clés de sécurité FIDO2"
+        en: "FIDO2 security keys"
+        correct: true
+        why:
+          fr: "Elles sont explicitement listées parmi les méthodes phishing-resistant."
+          en: "They are explicitly listed among phishing-resistant methods."
+      - id: d
+        fr: "Les codes par SMS"
+        en: "SMS codes"
+        correct: false
+        why:
+          fr: "Le SMS améliore la sécurité mais reste exposé au phishing à distance."
+          en: "SMS improves security but remains prone to remote phishing."
+      - id: e
+        fr: "Les notifications push de Microsoft Authenticator"
+        en: "Microsoft Authenticator push notifications"
+        correct: false
+        why:
+          fr: "Les applications d'authentification en MFA classique restent exposées au phishing à distance ; elles ne sont pas dans la liste."
+          en: "Authenticator apps used for traditional MFA remain prone to remote phishing; they are not on the list."
+    explanation:
+      fr: "La liste de Microsoft : Windows Hello for Business, Platform Credential for macOS, passkeys synchronisées, clés FIDO2, passkeys dans Microsoft Authenticator et CBA. Le SMS, l'e-mail OTP et les applications d'authentification restent phishables."
+      en: "Microsoft's list: Windows Hello for Business, Platform Credential for macOS, synced passkeys, FIDO2 security keys, passkeys in Microsoft Authenticator and CBA. SMS, email OTP and authenticator apps remain phishable."
+    lessonId: sc500-d1-authentication-methods
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/overview-authentication
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-authenticator-app
+    tags: [phishing-resistant, passkeys]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-3-07
+    certId: sc-500
+    skillIds: [D1.1.3]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Le groupe IT Admins doit enregistrer des passkeys dont la marque et le modèle sont vérifiés à l'enregistrement. Les autres employés peuvent utiliser des passkeys synchronisées. Quelle conception est correcte ?"
+      en: "The IT Admins group must register passkeys whose make and model are verified at registration. Other employees may use synced passkeys. Which design is correct?"
+    options:
+      - id: a
+        fr: "Un passkey profile ciblant IT Admins avec Enforce attestation = Yes et le type device-bound, et un autre profil pour les autres employés"
+        en: "A passkey profile targeting IT Admins with Enforce attestation = Yes and the device-bound type, and another profile for the other employees"
+        correct: true
+        why:
+          fr: "Les profils s'appliquent par groupe ; l'attestation ne concerne que les passkeys device-bound, les synchronisées en sont exclues."
+          en: "Profiles apply per group; attestation only concerns device-bound passkeys, synced ones are excluded."
+      - id: b
+        fr: "Un seul profil avec Enforce attestation = Yes pour tous et les types device-bound et synced"
+        en: "One profile with Enforce attestation = Yes for everyone and both device-bound and synced types"
+        correct: false
+        why:
+          fr: "Si l'attestation est imposée, seules les passkeys device-bound sont autorisées ; les passkeys synchronisées, sans attestation, seraient exclues pour tous."
+          en: "If attestation is enforced, only device-bound passkeys are allowed; synced passkeys, which lack attestation, would be excluded for everyone."
+      - id: c
+        fr: "Un profil avec Enforce attestation = No et une liste AAGUID, considérée comme un contrôle strict"
+        en: "A profile with Enforce attestation = No and an AAGUID list treated as a strict control"
+        correct: false
+        why:
+          fr: "Sans attestation, Microsoft Entra ID ne peut garantir aucun attribut de la passkey : la liste AAGUID n'est qu'un guide de politique."
+          en: "Without attestation, Microsoft Entra ID cannot guarantee any attribute of the passkey: the AAGUID list is only a policy guide."
+      - id: d
+        fr: "Allow self-service set up = Yes pour IT Admins et No pour les autres, au niveau du profil"
+        en: "Allow self-service set up = Yes for IT Admins and No for others, at profile level"
+        correct: false
+        why:
+          fr: "Allow self-service set up est un réglage global de la politique, pas un réglage de profil ; il n'impose pas l'attestation."
+          en: "Allow self-service set up is a global policy setting, not a profile setting; it does not enforce attestation."
+    explanation:
+      fr: "Un passkey profile règle pour des groupes l'attestation, le type de passkey et les restrictions AAGUID. L'attestation prouve l'origine à l'enregistrement, mais n'est possible que pour les passkeys device-bound."
+      en: "A passkey profile sets attestation, passkey type and AAGUID restrictions for groups. Attestation proves provenance at registration, but is possible only for device-bound passkeys."
+    lessonId: sc500-d1-authentication-methods
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-passkeys-fido2
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passwordless
+    tags: [passkeys, passkey-profiles, attestation]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-3-08
+    certId: sc-500
+    skillIds: [D1.1.3]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Un petit tenant Microsoft Entra ID Free veut imposer rapidement la MFA à tous ses utilisateurs et bloquer l'authentification héritée, sans acheter de licence. Que choisir ?"
+      en: "A small Microsoft Entra ID Free tenant wants to quickly enforce MFA for all its users and block legacy authentication, without buying licenses. What should it choose?"
+    options:
+      - id: a
+        fr: "Activer les security defaults"
+        en: "Turn on security defaults"
+        correct: true
+        why:
+          fr: "Elles n'exigent aucune licence et imposent la MFA aux utilisateurs et aux administrateurs tout en bloquant l'authentification héritée."
+          en: "They need no license and require MFA for users and administrators while blocking legacy authentication."
+      - id: b
+        fr: "Créer une stratégie Conditional Access exigeant la MFA pour tous les utilisateurs"
+        en: "Create a Conditional Access policy requiring MFA for all users"
+        correct: false
+        why:
+          fr: "Conditional Access exige au moins Microsoft Entra ID P1."
+          en: "Conditional Access requires at least Microsoft Entra ID P1."
+      - id: c
+        fr: "Créer une authentication strength personnalisée"
+        en: "Create a custom authentication strength"
+        correct: false
+        why:
+          fr: "Une authentication strength est un contrôle de Conditional Access, donc soumise à la licence Microsoft Entra ID P1."
+          en: "An authentication strength is a Conditional Access control, so it needs a Microsoft Entra ID P1 license."
+      - id: d
+        fr: "Activer Microsoft Authenticator dans l'Authentication methods policy pour tous les utilisateurs"
+        en: "Enable Microsoft Authenticator in the Authentication methods policy for all users"
+        correct: false
+        why:
+          fr: "Activer une méthode la rend disponible ; cela n'impose pas la MFA et ne bloque pas l'authentification héritée."
+          en: "Enabling a method only makes it available; it does not require MFA nor block legacy authentication."
+    explanation:
+      fr: "Les security defaults sont un socle gratuit, sans réglage fin. Dès que les besoins sont plus fins ou qu'une licence P1 est disponible, on les désactive et on passe à Conditional Access."
+      en: "Security defaults are a free baseline with no fine-tuning. When needs are finer or a P1 license is available, disable them and move to Conditional Access."
+    lessonId: sc500-d1-authentication-methods
+    sources:
+      - https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults
+      - https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths
+    tags: [security-defaults, mfa]
+    status: verified
+    verifiedAt: 2026-09-27

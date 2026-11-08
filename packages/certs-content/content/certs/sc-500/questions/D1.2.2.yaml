@@ -1,0 +1,377 @@
+questions:
+  - id: sc500-q-d1-2-2-01
+    certId: sc-500
+    skillIds: [D1.2.2]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un administrateur veut désactiver soft delete sur un coffre de développement pour réutiliser rapidement les noms après suppression. Que répond la documentation ?"
+      en: "An administrator wants to turn soft delete off on a development vault to reuse names quickly after deletion. What do the docs say?"
+    options:
+      - id: a
+        fr: "Impossible : soft delete ne peut pas être désactivé ; il faut purger le coffre supprimé (sans purge protection) ou attendre la fin de la rétention"
+        en: "Not possible: soft delete cannot be turned off; purge the deleted vault (without purge protection) or wait for the retention to end"
+        correct: true
+        why:
+          fr: "Une fois activé, soft delete ne peut plus être désactivé ; la purge d'un coffre supprimé libère son nom si aucune purge protection ne l'empêche."
+          en: "Once enabled, soft delete cannot be disabled; purging a deleted vault frees its name unless purge protection prevents it."
+      - id: b
+        fr: "Possible avec le rôle Owner, en modifiant la propriété du coffre"
+        en: "Possible with the Owner role, by editing the vault property"
+        correct: false
+        why:
+          fr: "Aucun rôle ne permet de désactiver soft delete."
+          en: "No role can disable soft delete."
+      - id: c
+        fr: "Possible seulement si la rétention est de 7 jours"
+        en: "Possible only if the retention is 7 days"
+        correct: false
+        why:
+          fr: "La durée de rétention n'a aucun effet sur la possibilité de désactiver soft delete, qui est nulle."
+          en: "The retention length has no effect on this: soft delete can never be disabled."
+      - id: d
+        fr: "Possible avec Azure CLI (az keyvault update --enable-soft-delete false)"
+        en: "Possible with Azure CLI (az keyvault update --enable-soft-delete false)"
+        correct: false
+        why:
+          fr: "Cette commande sert à activer soft delete sur un ancien coffre (valeur true) ; la désactivation est impossible."
+          en: "That command is used to enable soft delete on an old vault (value true); disabling is impossible."
+    explanation:
+      fr: "Soft delete est permanent une fois activé, et il l'est par défaut sur tout nouveau coffre. Pour réutiliser un nom, il faut purger le coffre supprimé, ce que la purge protection interdit avant la fin de la rétention."
+      en: "Soft delete is permanent once enabled, and it is on by default for every new vault. To reuse a name you must purge the deleted vault, which purge protection forbids before the retention ends."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/key-vault-recovery
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-2-02
+    certId: sc-500
+    skillIds: [D1.2.2]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Quelles affirmations sur soft delete et la purge protection d'un coffre Key Vault sont exactes ? (Sélectionner trois réponses.)"
+      en: "Which statements about soft delete and purge protection of a Key Vault are true? (Select three.)"
+    options:
+      - id: a
+        fr: "La rétention (7 à 90 jours) se fixe à la création et ne peut plus être modifiée"
+        en: "The retention (7 to 90 days) is set at creation and can no longer be changed"
+        correct: true
+        why:
+          fr: "L'intervalle de rétention ne se configure qu'à la création du coffre."
+          en: "The retention interval can be configured only at vault creation."
+      - id: b
+        fr: "La purge protection peut être activée sur un coffre existant"
+        en: "Purge protection can be turned on for an existing vault"
+        correct: true
+        why:
+          fr: "az keyvault update --enable-purge-protection true (ou Update-AzKeyVault -EnablePurgeProtection) l'active après la création."
+          en: "az keyvault update --enable-purge-protection true (or Update-AzKeyVault -EnablePurgeProtection) turns it on after creation."
+      - id: c
+        fr: "Soft delete est activé par défaut sur un nouveau coffre"
+        en: "Soft delete is on by default for a new vault"
+        correct: true
+        why:
+          fr: "Tout nouveau coffre a soft delete activé, avec 90 jours par défaut."
+          en: "Every new vault has soft delete on, with 90 days by default."
+      - id: d
+        fr: "Un Owner peut désactiver la purge protection si le coffre n'est pas en production"
+        en: "An Owner can turn purge protection off if the vault is not in production"
+        correct: false
+        why:
+          fr: "Une fois activée, la purge protection ne peut être désactivée ni contournée par personne, Microsoft compris."
+          en: "Once enabled, purge protection cannot be disabled or overridden by anyone, Microsoft included."
+    explanation:
+      fr: "Retenir : rétention figée à la création, purge protection activable plus tard mais irréversible, soft delete activé par défaut et permanent."
+      en: "Remember: retention frozen at creation, purge protection can be enabled later but is irreversible, soft delete on by default and permanent."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/key-vault-recovery
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-2-03
+    certId: sc-500
+    skillIds: [D1.2.2]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une équipe de sécurité veut interroger dans Log Analytics qui a lu des secrets d'un coffre, mais aucun journal n'existe pour ce coffre. Quelle est la cause la plus probable ?"
+      en: "A security team wants to query Log Analytics for who read secrets from a vault, but no logs exist for that vault. What is the most likely cause?"
+    options:
+      - id: a
+        fr: "Aucun diagnostic setting n'a été créé pour le coffre"
+        en: "No diagnostic setting was created for the vault"
+        correct: true
+        why:
+          fr: "Les journaux de ressource ne sont ni collectés ni stockés tant qu'un diagnostic setting n'existe pas."
+          en: "Resource logs are neither collected nor stored until a diagnostic setting exists."
+      - id: b
+        fr: "Le coffre est de niveau standard, qui ne produit pas de journaux"
+        en: "The vault is standard tier, which does not produce logs"
+        correct: false
+        why:
+          fr: "La journalisation ne dépend pas du niveau ; elle dépend de la création d'un diagnostic setting."
+          en: "Logging does not depend on the tier; it depends on creating a diagnostic setting."
+      - id: c
+        fr: "Les journaux ne sont conservés dans le coffre que 90 jours puis exportés automatiquement"
+        en: "Logs are kept in the vault for 90 days then exported automatically"
+        correct: false
+        why:
+          fr: "Key Vault ne conserve pas de journaux de ressource dans le coffre ; ils sont routés vers les destinations d'un diagnostic setting."
+          en: "Key Vault does not keep resource logs in the vault; they are routed to the destinations of a diagnostic setting."
+      - id: d
+        fr: "Le modèle de permissions Azure RBAC désactive les journaux"
+        en: "The Azure RBAC permission model turns logging off"
+        correct: false
+        why:
+          fr: "Le modèle de permissions n'a aucun lien avec la collecte des journaux de ressource."
+          en: "The permission model has no bearing on resource log collection."
+    explanation:
+      fr: "Pour Key Vault, il faut créer un diagnostic setting sur la catégorie AuditEvent (unique catégorie) vers Log Analytics, un compte de stockage ou Event Hubs ; sinon rien n'est collecté."
+      en: "For Key Vault, create a diagnostic setting on the AuditEvent category (the only category) to Log Analytics, a storage account or Event Hubs; otherwise nothing is collected."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/monitor-key-vault
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/howto-logging
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-2-04
+    certId: sc-500
+    skillIds: [D1.2.2]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un coffre de production utilise des access policies. Un administrateur, propriétaire (Owner), passe le Permission model à Azure role-based access control sans avoir attribué de rôles Key Vault. Que se passe-t-il pour les applications ?"
+      en: "A production vault uses access policies. An administrator with the Owner role switches the Permission model to Azure role-based access control without assigning any Key Vault role. What happens to the applications?"
+    options:
+      - id: a
+        fr: "Elles perdent l'accès au plan de données, car les access policies sont invalidées"
+        en: "They lose data plane access, because the access policies are invalidated"
+        correct: true
+        why:
+          fr: "Définir le modèle Azure RBAC invalide toutes les access policies ; sans rôles équivalents, cela peut provoquer une panne."
+          en: "Setting the Azure RBAC model invalidates all access policies; without equivalent roles, this can cause an outage."
+      - id: b
+        fr: "Elles conservent l'accès : les access policies restent appliquées en complément"
+        en: "They keep access: the access policies stay in force as a complement"
+        correct: false
+        why:
+          fr: "Un seul modèle s'applique ; une fois Azure RBAC choisi, les permissions des access policies ne comptent plus."
+          en: "Only one model applies; once Azure RBAC is chosen, access policy permissions no longer count."
+      - id: c
+        fr: "Le portail convertit automatiquement chaque access policy en rôle Azure équivalent"
+        en: "The portal automatically converts each access policy into an equivalent Azure role"
+        correct: false
+        why:
+          fr: "Aucune conversion automatique n'existe : les rôles équivalents doivent être attribués manuellement, selon la correspondance des modèles."
+          en: "No automatic conversion exists: equivalent roles must be assigned manually, following the template-to-role mapping."
+      - id: d
+        fr: "Le changement est refusé tant qu'il reste des access policies"
+        en: "The change is refused while access policies remain"
+        correct: false
+        why:
+          fr: "Le changement est accepté ; c'est pourquoi la migration prévoit d'attribuer d'abord les rôles, puis de basculer."
+          en: "The change is accepted; that is why the migration steps assign roles first, then switch."
+    explanation:
+      fr: "Pour migrer : inventorier les access policies, créer les attributions de rôles équivalentes, puis basculer le modèle, valider les accès et surveiller. Basculer trop tôt invalide les access policies."
+      en: "To migrate: inventory access policies, create the equivalent role assignments, then switch the model, validate access and monitor. Switching too early invalidates access policies."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-2-05
+    certId: sc-500
+    skillIds: [D1.2.2]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Un audit note que des ingénieurs disposant du rôle Contributor sur des coffres à access policies peuvent se donner accès aux secrets. Quel réglage du coffre supprime ce vecteur ?"
+      en: "An audit finds that engineers with the Contributor role on access-policy vaults can grant themselves access to secrets. Which vault setting removes this vector?"
+    options:
+      - id: a
+        fr: "Passer le modèle de permissions à Azure RBAC, où l'octroi d'accès exige le rôle Owner ou User Access Administrator"
+        en: "Switch the permission model to Azure RBAC, where granting access requires the Owner or User Access Administrator role"
+        correct: true
+        why:
+          fr: "Avec les access policies, tout rôle incluant Microsoft.KeyVault/vaults/write peut s'accorder l'accès ; Azure RBAC réserve l'octroi d'accès à Owner ou User Access Administrator."
+          en: "With access policies, any role that includes Microsoft.KeyVault/vaults/write can grant itself access; Azure RBAC reserves granting access to Owner or User Access Administrator."
+      - id: b
+        fr: "Activer la purge protection"
+        en: "Turn on purge protection"
+        correct: false
+        why:
+          fr: "La purge protection empêche la purge prématurée des suppressions ; elle ne contrôle pas qui peut s'accorder l'accès aux données."
+          en: "Purge protection stops early purging of deletions; it does not control who can grant themselves data access."
+      - id: c
+        fr: "Raccourcir la rétention de soft delete"
+        en: "Shorten the soft delete retention"
+        correct: false
+        why:
+          fr: "La rétention concerne la récupération des objets supprimés, pas l'octroi d'accès ; de plus, elle ne se modifie pas après la création."
+          en: "The retention concerns recovery of deleted objects, not access granting; besides, it cannot be changed after creation."
+      - id: d
+        fr: "Créer un diagnostic setting vers Log Analytics"
+        en: "Create a diagnostic setting to Log Analytics"
+        correct: false
+        why:
+          fr: "La journalisation permet d'auditer les accès mais n'empêche pas un Contributor de se donner une access policy."
+          en: "Logging lets you audit access but does not prevent a Contributor from granting itself an access policy."
+    explanation:
+      fr: "Les access policies laissent tout rôle avec vaults/write s'accorder un accès au plan de données. Azure RBAC sépare l'administration du coffre et l'octroi d'accès, et s'intègre à Privileged Identity Management."
+      en: "Access policies let any role with vaults/write grant itself data plane access. Azure RBAC separates vault administration from access granting, and integrates with Privileged Identity Management."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-access-policy
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-2-06
+    certId: sc-500
+    skillIds: [D1.2.2]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un coffre Azure RBAC supprimé par erreur a été récupéré pendant la période de rétention. Les applications reçoivent pourtant des refus d'accès. Quelle action corrige le problème ?"
+      en: "An Azure RBAC vault deleted by mistake was recovered within the retention period. Applications nevertheless get access denials. Which action fixes the problem?"
+    options:
+      - id: a
+        fr: "Recréer les attributions de rôles Azure RBAC du coffre"
+        en: "Recreate the vault's Azure RBAC role assignments"
+        correct: true
+        why:
+          fr: "Les attributions de rôles ne sont pas restaurées lors de la récupération d'un coffre soft-deleted."
+          en: "Role assignments are not restored when a soft-deleted vault is recovered."
+      - id: b
+        fr: "Purger puis recréer le coffre avec le même nom"
+        en: "Purge then recreate the vault with the same name"
+        correct: false
+        why:
+          fr: "La purge détruit définitivement les données du coffre ; le problème vient seulement des attributions de rôles manquantes."
+          en: "Purging permanently destroys the vault's data; the problem is only the missing role assignments."
+      - id: c
+        fr: "Activer la purge protection sur le coffre récupéré"
+        en: "Enable purge protection on the recovered vault"
+        correct: false
+        why:
+          fr: "La purge protection n'a aucun rapport avec les refus d'accès."
+          en: "Purge protection has nothing to do with access denials."
+      - id: d
+        fr: "Augmenter la rétention de soft delete"
+        en: "Increase the soft delete retention"
+        correct: false
+        why:
+          fr: "La rétention ne se modifie pas après la création et n'agit pas sur les autorisations."
+          en: "The retention cannot be changed after creation and has no effect on authorizations."
+    explanation:
+      fr: "Quand un coffre est soft-deleted, les services intégrés comme les attributions de rôles Azure RBAC et les abonnements Event Grid sont supprimés ; la récupération ne les restaure pas."
+      en: "When a vault is soft-deleted, integrated items such as Azure RBAC role assignments and Event Grid subscriptions are deleted; recovery does not restore them."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-2-07
+    certId: sc-500
+    skillIds: [D1.2.2]
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Une équipe configure la journalisation d'un coffre vers un compte de stockage. Quelles affirmations sont exactes ? (Sélectionner deux réponses.)"
+      en: "A team configures logging of a vault to a storage account. Which statements are true? (Select two.)"
+    options:
+      - id: a
+        fr: "AuditEvent est la seule catégorie de journaux de ressource de Key Vault"
+        en: "AuditEvent is the only resource log category for Key Vault"
+        correct: true
+        why:
+          fr: "La documentation indique que AuditEvent est l'unique valeur de catégorie pour les journaux Key Vault."
+          en: "The docs state that AuditEvent is the single available category value for Key Vault logs."
+      - id: b
+        fr: "Les journaux sont écrits dans le conteneur insights-logs-auditevent, créé automatiquement"
+        en: "Logs are written to the insights-logs-auditevent container, created automatically"
+        correct: true
+        why:
+          fr: "Un conteneur nommé insights-logs-auditevent est créé automatiquement dans le compte de stockage indiqué."
+          en: "A container named insights-logs-auditevent is created automatically in the specified storage account."
+      - id: c
+        fr: "Les requêtes refusées pour permissions insuffisantes ne sont pas journalisées"
+        en: "Requests denied for insufficient permissions are not logged"
+        correct: false
+        why:
+          fr: "Toutes les requêtes REST authentifiées sont journalisées, y compris celles qui échouent à cause des permissions."
+          en: "All authenticated REST requests are logged, including those that fail because of permissions."
+      - id: d
+        fr: "La journalisation est active par défaut et le stockage n'exige aucune configuration"
+        en: "Logging is on by default and storage needs no configuration"
+        correct: false
+        why:
+          fr: "Les journaux de ressource ne sont collectés qu'après la création d'un diagnostic setting."
+          en: "Resource logs are collected only after a diagnostic setting is created."
+    explanation:
+      fr: "Un diagnostic setting sur AuditEvent alimente le conteneur insights-logs-auditevent ; les entrées sont disponibles au plus 10 minutes après l'opération et couvrent aussi les requêtes refusées."
+      en: "A diagnostic setting on AuditEvent feeds the insights-logs-auditevent container; entries are available at most 10 minutes after the operation and also cover denied requests."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/logging
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/howto-logging
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-2-08
+    certId: sc-500
+    skillIds: [D1.2.2]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Un coffre existant chiffre des données de Storage et la conformité exige une protection contre la suppression malveillante. Quel réglage l'administrateur doit-il activer ?"
+      en: "An existing vault protects Storage encryption keys and compliance requires protection against malicious deletion. Which setting should the administrator turn on?"
+    options:
+      - id: a
+        fr: "La purge protection"
+        en: "Purge protection"
+        correct: true
+        why:
+          fr: "Elle empêche de purger un coffre ou un objet supprimé avant la fin de la rétention ; elle est recommandée pour les clés de chiffrement."
+          en: "It prevents purging a deleted vault or object before the retention ends; it is recommended for encryption keys."
+      - id: b
+        fr: "Le diagnostic setting AuditEvent seul"
+        en: "The AuditEvent diagnostic setting alone"
+        correct: false
+        why:
+          fr: "Les journaux détectent une suppression mais ne l'empêchent pas."
+          en: "Logs detect a deletion but do not prevent it."
+      - id: c
+        fr: "Le modèle de permissions Azure RBAC seul"
+        en: "The Azure RBAC permission model alone"
+        correct: false
+        why:
+          fr: "Il gère qui peut agir, mais ne verrouille pas la purge : avec les bons droits, un utilisateur peut encore purger."
+          en: "It governs who can act, but does not lock purging: with the right permissions a user can still purge."
+      - id: d
+        fr: "Un nom de coffre plus long"
+        en: "A longer vault name"
+        correct: false
+        why:
+          fr: "Le nom n'a aucun effet sur la protection contre la suppression."
+          en: "The name has no effect on deletion protection."
+    explanation:
+      fr: "Sur un coffre existant, az keyvault update --enable-purge-protection true active la purge protection, qui est irréversible et que la plupart des services intégrés, comme Storage, exigent."
+      en: "On an existing vault, az keyvault update --enable-purge-protection true turns purge protection on; it is irreversible and most integrated services, such as Storage, require it."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/key-vault-recovery
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27

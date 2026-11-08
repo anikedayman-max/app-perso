@@ -1,0 +1,285 @@
+questions:
+  - id: ccarf-q-2401
+    certId: ccar-f
+    skillIds: [D2.1.4]
+    type: single
+    difficulty: 1
+    caseStudyId: support-agent
+    stem:
+      fr: 'Votre agent de support (Agent SDK) appelle un serveur MCP custom nommé "backend" qui expose l''outil process_refund. Comment Claude nomme-t-il cet outil dans ses appels tool_use ?'
+      en: 'Your support agent (Agent SDK) calls a custom MCP server named "backend" that exposes the process_refund tool. What name does Claude use for this tool in its tool_use calls?'
+    options:
+      - id: a
+        fr: "mcp__backend__process_refund"
+        en: "mcp__backend__process_refund"
+        correct: true
+        why:
+          fr: "C'est le schéma de nommage documenté : mcp__<nom-du-serveur>__<nom-de-l'outil>."
+          en: "This is the documented naming pattern: mcp__<server-name>__<tool-name>."
+      - id: b
+        fr: "process_refund__backend"
+        en: "process_refund__backend"
+        correct: false
+        why:
+          fr: "L'ordre est inversé : le préfixe mcp__ vient d'abord, suivi du nom du serveur puis du nom de l'outil."
+          en: "The order is reversed: the mcp__ prefix comes first, followed by the server name and then the tool name."
+      - id: c
+        fr: "backend.process_refund"
+        en: "backend.process_refund"
+        correct: false
+        why:
+          fr: "Claude Code n'utilise pas de notation pointée pour les outils MCP ; le séparateur documenté est le double underscore."
+          en: "Claude Code does not use dot notation for MCP tools; the documented separator is a double underscore."
+      - id: d
+        fr: "mcp__plugin_backend__process_refund"
+        en: "mcp__plugin_backend__process_refund"
+        correct: false
+        why:
+          fr: "Le préfixe plugin_ ne s'ajoute que pour un serveur fourni par un plugin ; un serveur MCP custom configuré directement ne le porte pas."
+          en: "The plugin_ prefix is only added for a plugin-provided server; a custom MCP server configured directly does not carry it."
+    explanation:
+      fr: "Le schéma documenté est mcp__<serveur>__<outil> ; ici mcp__backend__process_refund. Le préfixe supplémentaire plugin_<nom-du-plugin>_ ne s'applique qu'aux serveurs fournis par un plugin."
+      en: "The documented pattern is mcp__<server>__<tool>; here mcp__backend__process_refund. The extra plugin_<plugin-name>_ prefix only applies to plugin-provided servers."
+    lessonId: ccarf-d2-mcp-integration
+    sources:
+      - https://code.claude.com/docs/en/mcp
+    tags: []
+    status: draft
+
+  - id: ccarf-q-2402
+    certId: ccar-f
+    skillIds: [D2.1.4]
+    type: single
+    difficulty: 2
+    caseStudyId: dev-productivity
+    stem:
+      fr: 'Votre agent de productivité (Agent SDK, outils intégrés Read/Write/Bash/Grep/Glob) est aussi connecté à un serveur MCP "codesearch" qui indexe sémantiquement le dépôt. Vous remarquez que Claude continue d''appeler Grep pour des recherches que codesearch résoudrait plus précisément. D''après le guide d''examen, quelle est la cause la plus probable et la bonne réaction ?'
+      en: 'Your developer-productivity agent (Agent SDK, built-in Read/Write/Bash/Grep/Glob tools) is also connected to a "codesearch" MCP server that semantically indexes the repository. You notice Claude keeps calling Grep for searches codesearch would resolve more precisely. Per the exam guide, what is the most likely cause and the right fix?'
+    options:
+      - id: a
+        fr: "La description de l'outil codesearch ne détaille sans doute pas assez sa capacité et la forme de sa sortie ; l'enrichir avec le niveau de détail qu'on donnerait à un nouveau collègue, pour qu'elle rivalise avec la familiarité de Grep dans la liste d'outils partagée"
+        en: "The codesearch tool's description likely does not detail its capability and output shape enough; enrich it with the level of detail you'd give a new teammate, so it competes with Grep's familiarity in the shared tool list"
+        correct: true
+        why:
+          fr: "Les outils de tous les serveurs connectés rejoignent la même liste que les outils intégrés, et Claude choisit d'après le nom et la description ; une description mince pousse vers l'outil intégré déjà familier."
+          en: "The tools of every connected server join the same list as the built-in tools, and Claude picks based on name and description; a thin description pushes toward the already-familiar built-in tool."
+      - id: b
+        fr: "Grep est configuré avec une priorité fixe supérieure à celle de tout outil MCP dans la liste d'outils"
+        en: "Grep is configured with a fixed priority higher than any MCP tool in the tool list"
+        correct: false
+        why:
+          fr: "Aucun mécanisme documenté ne fixe une priorité supérieure pour les outils intégrés ; Claude choisit parmi la liste fusionnée d'après le contexte, le nom et la description de chaque outil."
+          en: "No documented mechanism gives built-in tools a fixed higher priority; Claude picks from the merged list based on context, name, and description of each tool."
+      - id: c
+        fr: "codesearch n'est probablement pas encore connecté ; il faut relancer la session pour que ses outils apparaissent"
+        en: "codesearch is probably not connected yet; the session must be restarted for its tools to appear"
+        correct: false
+        why:
+          fr: "Rien dans l'énoncé n'indique un échec de connexion ; le problème décrit est un choix d'outil, pas une absence d'outil disponible."
+          en: "Nothing in the stem indicates a connection failure; the described problem is a tool choice, not a missing available tool."
+      - id: d
+        fr: "Il faut retirer Grep des outils autorisés pour forcer Claude à utiliser codesearch"
+        en: "Grep should be removed from the allowed tools to force Claude to use codesearch"
+        correct: false
+        why:
+          fr: "Cela prive l'agent d'un outil intégré utile pour d'autres tâches ; la bonne pratique recommandée est d'améliorer la description de l'outil MCP, pas de supprimer l'alternative."
+          en: "This deprives the agent of a built-in tool useful for other tasks; the recommended practice is to improve the MCP tool's description, not remove the alternative."
+    explanation:
+      fr: "Comme les outils de chaque serveur connecté rejoignent la même liste que les outils intégrés, une description d'outil MCP trop mince laisse Claude préférer un outil intégré déjà bien compris ; la pratique recommandée est de détailler la capacité et la sortie de l'outil MCP, au niveau qu'on donnerait à un nouveau collègue."
+      en: "Because the tools of every connected server join the same list as the built-in tools, a too-thin MCP tool description leaves Claude preferring an already well-understood built-in tool; the recommended practice is to detail the MCP tool's capability and output, at the level you'd give a new teammate."
+    lessonId: ccarf-d2-mcp-integration
+    sources:
+      - https://code.claude.com/docs/en/mcp
+      - https://www.anthropic.com/engineering/writing-tools-for-agents
+    tags: []
+    status: draft
+
+  - id: ccarf-q-2403
+    certId: ccar-f
+    skillIds: [D2.1.4]
+    type: single
+    difficulty: 1
+    caseStudyId: claude-code-dev
+    stem:
+      fr: "Votre équipe utilise Claude Code au quotidien et veut que tout le monde qui clone le dépôt dispose automatiquement d'un serveur MCP interne de documentation, sans que chaque personne le reconfigure. Quel scope choisir pour ce serveur ?"
+      en: "Your team uses Claude Code daily and wants everyone who clones the repo to automatically have an internal documentation MCP server, without each person reconfiguring it. Which scope should this server use?"
+    options:
+      - id: a
+        fr: "Scope project : le configurer dans .mcp.json à la racine du dépôt, commité et partagé via le contrôle de version"
+        en: "Project scope: configure it in .mcp.json at the repo root, committed and shared through version control"
+        correct: true
+        why:
+          fr: "C'est exactement l'usage documenté du scope project : un fichier .mcp.json versionné, partagé avec toute l'équipe."
+          en: "This is exactly the documented use of project scope: a versioned .mcp.json file, shared with the whole team."
+      - id: b
+        fr: "Scope local : chaque personne l'ajoute avec claude mcp add, stocké dans son ~/.claude.json"
+        en: "Local scope: each person adds it with claude mcp add, stored in their own ~/.claude.json"
+        correct: false
+        why:
+          fr: "Le scope local est propre au projet courant sur la machine de chaque personne et ne se partage jamais ; il faudrait que chacun le reconfigure, ce que l'équipe veut éviter."
+          en: "Local scope is tied to the current project on each person's own machine and never shares; everyone would have to reconfigure it, which the team wants to avoid."
+      - id: c
+        fr: "Scope user : le configurer dans ~/.claude.json pour qu'il s'applique à tous les projets de chaque personne"
+        en: "User scope: configure it in ~/.claude.json so it applies to every project each person has"
+        correct: false
+        why:
+          fr: "Le scope user est personnel et ne se partage pas via le dépôt ; il conviendrait à un serveur expérimental propre à une personne, pas à un outil que toute l'équipe doit avoir sur ce projet."
+          en: "User scope is personal and does not share through the repo; it fits a server experimental to one person, not a tool the whole team must have on this project."
+      - id: d
+        fr: "N'importe quel scope, puisque tous se synchronisent automatiquement entre les membres de l'équipe"
+        en: "Any scope, since they all sync automatically between team members"
+        correct: false
+        why:
+          fr: "Seul le scope project se partage via le contrôle de version ; local et user sont stockés dans ~/.claude.json et restent propres à chaque machine."
+          en: "Only project scope shares through version control; local and user are stored in ~/.claude.json and stay tied to each machine."
+    explanation:
+      fr: "Pour qu'un serveur MCP soit disponible pour toute l'équipe sans reconfiguration individuelle, il doit vivre dans .mcp.json à la racine du dépôt (scope project), le seul scope partagé via le contrôle de version."
+      en: "For an MCP server to be available to the whole team without individual reconfiguration, it must live in .mcp.json at the repo root (project scope), the only scope shared through version control."
+    lessonId: ccarf-d2-mcp-integration
+    sources:
+      - https://code.claude.com/docs/en/mcp
+    tags: []
+    status: draft
+
+  - id: ccarf-q-2404
+    certId: ccar-f
+    skillIds: [D2.1.4]
+    type: multi
+    difficulty: 2
+    caseStudyId: claude-code-ci
+    stem:
+      fr: "Votre pipeline CI/CD lance claude -p avec le .mcp.json du dépôt pour la revue de code automatisée. Parmi les affirmations suivantes sur l'approbation d'un serveur project-scoped, lesquelles sont vraies ? (Choisir toutes les réponses correctes.)"
+      en: "Your CI/CD pipeline runs claude -p with the repo's .mcp.json for automated code review. Among the following statements about approving a project-scoped server, which are true? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Une session interactive affiche un prompt d'approbation avant la première utilisation d'un serveur project-scoped"
+        en: "An interactive session shows an approval prompt before a project-scoped server's first use"
+        correct: true
+        why:
+          fr: "C'est le comportement documenté : l'approbation protège l'utilisateur interactif qui clone un dépôt inconnu."
+          en: "This is the documented behavior: approval protects the interactive user who clones an unfamiliar repo."
+      - id: b
+        fr: "Un run claude -p, comme celui du pipeline CI, charge les serveurs project-scoped sans afficher ce prompt"
+        en: "A claude -p run, like this pipeline's, loads project-scoped servers without showing that prompt"
+        correct: true
+        why:
+          fr: "La documentation liste explicitement claude -p, les sessions Agent SDK et les sessions cloud comme chargeant sans prompt."
+          en: "The docs explicitly list claude -p, Agent SDK sessions, and cloud sessions as loading without a prompt."
+      - id: c
+        fr: "claude mcp reset-project-choices efface les approbations déjà données pour les serveurs project-scoped"
+        en: "claude mcp reset-project-choices clears approvals already given for project-scoped servers"
+        correct: true
+        why:
+          fr: "C'est la commande documentée pour réinitialiser ces choix d'approbation."
+          en: "This is the documented command for resetting those approval choices."
+      - id: d
+        fr: "Le scope project supprime tout besoin d'approbation, quel que soit le mode d'exécution"
+        en: "Project scope removes any need for approval, regardless of the execution mode"
+        correct: false
+        why:
+          fr: "C'est faux pour une session interactive, qui affiche bien un prompt d'approbation avant la première utilisation."
+          en: "This is false for an interactive session, which does show an approval prompt before first use."
+    explanation:
+      fr: "L'approbation d'un serveur project-scoped ne concerne que les sessions interactives ; claude -p (comme dans ce pipeline CI), les sessions Agent SDK et les sessions cloud le chargent sans prompt, et claude mcp reset-project-choices efface les choix déjà faits."
+      en: "Approval for a project-scoped server only applies to interactive sessions; claude -p (as in this CI pipeline), Agent SDK sessions, and cloud sessions load it without a prompt, and claude mcp reset-project-choices clears choices already made."
+    lessonId: ccarf-d2-mcp-integration
+    sources:
+      - https://code.claude.com/docs/en/mcp
+    tags: []
+    status: draft
+
+  - id: ccarf-q-2405
+    certId: ccar-f
+    skillIds: [D2.1.4]
+    type: single
+    difficulty: 3
+    caseStudyId: research-system
+    stem:
+      fr: "Dans votre système de recherche multi-agents (Agent SDK), le coordinateur doit se connecter à un serveur MCP GitHub distant avec un jeton stocké dans la variable d'environnement GITHUB_TOKEN, et n'autoriser que son outil list_issues. Quelle configuration correspond au comportement documenté ?"
+      en: "In your multi-agent research system (Agent SDK), the coordinator must connect to a remote GitHub MCP server using a token stored in the GITHUB_TOKEN environment variable, and allow only its list_issues tool. Which configuration matches documented behavior?"
+    options:
+      - id: a
+        fr: 'mcpServers: { github: { type: "http", url: "https://api.githubcopilot.com/mcp/", headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } } } passé aux options de query(), avec allowedTools: ["mcp__github__list_issues"]'
+        en: 'mcpServers: { github: { type: "http", url: "https://api.githubcopilot.com/mcp/", headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } } } passed to query()''s options, with allowedTools: ["mcp__github__list_issues"]'
+        correct: true
+        why:
+          fr: "C'est la forme documentée : un serveur http avec url et headers, le jeton lu dans l'environnement du process, et allowedTools qui n'autorise que l'outil précis souhaité."
+          en: "This is the documented shape: an http server with url and headers, the token read from the process environment, and allowedTools granting only the specific desired tool."
+      - id: b
+        fr: 'mcpServers: { github: { type: "http", url: "https://api.githubcopilot.com/mcp/", headers: { Authorization: "Bearer ${GITHUB_TOKEN}" } } } passé directement à query(), en comptant sur l''expansion ${GITHUB_TOKEN} du fichier .mcp.json'
+        en: 'mcpServers: { github: { type: "http", url: "https://api.githubcopilot.com/mcp/", headers: { Authorization: "Bearer ${GITHUB_TOKEN}" } } } passed directly to query(), relying on .mcp.json''s ${GITHUB_TOKEN} expansion'
+        correct: false
+        why:
+          fr: "L'expansion ${VAR} s'applique au chargement d'un .mcp.json ; passé en code à query(), ce champ est une chaîne littérale que le SDK n'étend pas, il faut lire process.env.GITHUB_TOKEN soi-même."
+          en: "${VAR} expansion applies when a .mcp.json file loads; passed in code to query(), this field is a literal string the SDK does not expand, so process.env.GITHUB_TOKEN must be read directly."
+      - id: c
+        fr: 'mcpServers: { github: { command: "npx", args: ["-y", "@github/mcp-server"], env: { GITHUB_TOKEN: process.env.GITHUB_TOKEN } } } avec allowedTools: ["mcp__github__*"]'
+        en: 'mcpServers: { github: { command: "npx", args: ["-y", "@github/mcp-server"], env: { GITHUB_TOKEN: process.env.GITHUB_TOKEN } } } with allowedTools: ["mcp__github__*"]'
+        correct: false
+        why:
+          fr: "L'énoncé demande un serveur distant, pas un process stdio local ; de plus, le joker mcp__github__* autorise tous les outils du serveur, alors qu'on ne veut autoriser que list_issues."
+          en: "The stem asks for a remote server, not a local stdio process; also, the mcp__github__* wildcard grants every tool from the server, when only list_issues should be allowed."
+      - id: d
+        fr: "Ajouter le serveur avec claude mcp add --transport http --scope project github https://api.githubcopilot.com/mcp/, puis compter sur un prompt d'approbation pour restreindre l'accès à list_issues"
+        en: "Add the server with claude mcp add --transport http --scope project github https://api.githubcopilot.com/mcp/, then rely on an approval prompt to restrict access to list_issues"
+        correct: false
+        why:
+          fr: "Une session Agent SDK charge les serveurs configurés sans prompt d'approbation ; ce mécanisme ne restreint de toute façon pas l'accès à un outil précis, contrairement à allowedTools."
+          en: "An Agent SDK session loads configured servers without an approval prompt; that mechanism does not restrict access to one specific tool anyway, unlike allowedTools."
+    explanation:
+      fr: "Dans le code de l'Agent SDK, un serveur distant se configure avec type/url/headers dans mcpServers, le jeton étant lu dans l'environnement du process applicatif (pas via l'expansion ${VAR}, propre aux fichiers de settings) ; allowedTools avec le nom exact de l'outil restreint l'accès à ce seul outil."
+      en: "In Agent SDK code, a remote server is configured with type/url/headers inside mcpServers, with the token read from the application process's own environment (not through ${VAR} expansion, which is specific to settings files); allowedTools with the tool's exact name restricts access to just that tool."
+    lessonId: ccarf-d2-mcp-integration
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/mcp
+      - https://code.claude.com/docs/en/mcp
+    tags: []
+    status: draft
+
+  - id: ccarf-q-2406
+    certId: ccar-f
+    skillIds: [D2.1.4]
+    type: single
+    difficulty: 2
+    caseStudyId: support-agent
+    stem:
+      fr: "Votre agent de support s'appuie sur des outils MCP custom (get_customer, lookup_order…) et sur un catalogue de politiques de remboursement qui change rarement. Pour que Claude consulte ce catalogue sans dépenser un appel d'outil d'exploration à chaque ticket, quelle capacité MCP convient le mieux ?"
+      en: "Your support agent relies on custom MCP tools (get_customer, lookup_order…) and on a refund-policy catalog that rarely changes. To let Claude consult that catalog without spending an exploratory tool call on every ticket, which MCP capability fits best?"
+    options:
+      - id: a
+        fr: "L'exposer comme une ressource MCP, listée et lue par l'application (resources/list, resources/read) pour être injectée dans le contexte de Claude"
+        en: "Expose it as an MCP resource, listed and read by the application (resources/list, resources/read) to be injected into Claude's context"
+        correct: true
+        why:
+          fr: "Une ressource est un contenu en lecture destiné précisément à ce cas : l'application le récupère et le fournit en contexte, sans passer par un choix d'outil de Claude à chaque tour."
+          en: "A resource is read-only content built exactly for this case: the application fetches it and supplies it as context, without needing Claude to make a tool choice every turn."
+      - id: b
+        fr: "Ajouter un outil supplémentaire list_refund_policies que Claude doit appeler explicitement au début de chaque ticket"
+        en: "Add an extra list_refund_policies tool Claude must explicitly call at the start of every ticket"
+        correct: false
+        why:
+          fr: "C'est justement le schéma que le guide veut éviter : un catalogue stable transformé en outil oblige à un appel d'exploration répété à chaque tâche."
+          en: "This is exactly the pattern the guide wants to avoid: a stable catalog turned into a tool forces a repeated exploratory call on every task."
+      - id: c
+        fr: "Le coder en dur dans le prompt système de l'agent, mis à jour manuellement à chaque changement de politique"
+        en: "Hard-code it into the agent's system prompt, updated by hand on every policy change"
+        correct: false
+        why:
+          fr: "Cela duplique une source de vérité déjà exposable par le serveur MCP et perd l'actualisation automatique que permettent les capacités de ressources et de prompts du serveur."
+          en: "This duplicates a source of truth the MCP server can already expose, and loses the automatic refresh the server's resource and prompt capabilities enable."
+      - id: d
+        fr: "L'exposer comme un prompt MCP, que Claude récupère lui-même à chaque tour via prompts/get"
+        en: "Expose it as an MCP prompt, retrieved by Claude itself on every turn through prompts/get"
+        correct: false
+        why:
+          fr: "Un prompt MCP est déclenché explicitement par la personne, pas par Claude ; ce n'est pas le mécanisme prévu pour fournir un contenu en lecture au modèle à chaque tour."
+          en: "An MCP prompt is explicitly triggered by the person, not by Claude; it is not the mechanism meant to supply read-only content to the model on every turn."
+    explanation:
+      fr: "Un catalogue de contenu stable (ici, des politiques de remboursement) correspond au cas d'usage des ressources MCP : l'application le liste et le lit pour construire le contexte de Claude, ce qui évite un appel d'outil d'exploration répété, contrairement à un outil supplémentaire ou à un prompt déclenché par la personne."
+      en: "A stable content catalog (here, refund policies) matches the MCP resources use case: the application lists and reads it to build Claude's context, avoiding a repeated exploratory tool call, unlike an extra tool or a person-triggered prompt."
+    lessonId: ccarf-d2-mcp-integration
+    sources:
+      - https://modelcontextprotocol.io/docs/concepts/resources
+      - https://modelcontextprotocol.io/docs/learn/server-concepts
+    tags: []
+    status: draft

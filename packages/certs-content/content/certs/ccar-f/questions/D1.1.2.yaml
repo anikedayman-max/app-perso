@@ -1,0 +1,268 @@
+questions:
+  - id: ccarf-q-1201
+    certId: ccar-f
+    skillIds: [D1.1.2]
+    type: single
+    difficulty: 1
+    caseStudyId: research-system
+    stem:
+      fr: "Votre système de recherche multi-agents reçoit la requête « compare les stratégies IA de trois fournisseurs cloud ». Un agent en tête décompose la requête en sous-tâches et crée des sous-agents pour les traiter. Laquelle des descriptions suivantes correspond le mieux à l'architecture orchestrator-workers utilisée ici ?"
+      en: 'Your multi-agent research system receives the query "compare the AI strategies of three cloud providers." A lead agent decomposes the query into subtasks and creates subagents to handle them. Which description best matches the orchestrator-workers architecture used here?'
+    options:
+      - id: a
+        fr: "Le coordinateur détermine dynamiquement les sous-tâches à partir de cette requête précise, les délègue à des sous-agents, puis synthétise leurs résultats en une réponse"
+        en: "The coordinator dynamically determines the subtasks from this specific query, delegates them to subagents, and then synthesizes their results into an answer"
+        correct: true
+        why:
+          fr: "C'est la définition même du pattern orchestrator-workers : un LLM central décompose dynamiquement la tâche selon l'entrée reçue, délègue, puis synthétise."
+          en: "This is exactly the orchestrator-workers pattern: a central LLM dynamically breaks down the task based on the input received, delegates it, then synthesizes the results."
+      - id: b
+        fr: "Les sous-tâches sont fixées à l'avance par le développeur et exécutées en parallèle quelle que soit la requête reçue"
+        en: "The subtasks are fixed in advance by the developer and run in parallel regardless of the query received"
+        correct: false
+        why:
+          fr: "C'est la description d'un workflow de parallélisation à sous-tâches prédéfinies, pas de l'orchestrator-workers où le coordinateur détermine les sous-tâches à partir de l'entrée."
+          en: "This describes a parallelization workflow with predefined subtasks, not orchestrator-workers, where the coordinator determines the subtasks from the input."
+      - id: c
+        fr: "Les trois sous-agents chargés d'un fournisseur chacun se coordonnent directement entre eux pour répartir les recherches"
+        en: "The three subagents, one per provider, coordinate directly with each other to divide the research"
+        correct: false
+        why:
+          fr: "Dans un système hub-and-spoke, les sous-agents travaillent indépendamment et rendent compte au coordinateur, pas entre eux."
+          en: "In a hub-and-spoke system, subagents work independently and report back to the coordinator, not to each other."
+      - id: d
+        fr: "Un seul agent traite toute la requête dans une boucle agentique sans déléguer à des sous-agents"
+        en: "A single agent handles the whole query in one agentic loop without delegating to subagents"
+        correct: false
+        why:
+          fr: "L'énoncé décrit explicitement un agent en tête qui crée des sous-agents ; il n'y a pas de délégation ici dans ce cas."
+          en: "The scenario explicitly describes a lead agent creating subagents; there is no delegation happening in this option."
+    explanation:
+      fr: "L'orchestrator-workers se distingue par une décomposition dynamique : le coordinateur détermine les sous-tâches à partir de la requête précise, délègue aux sous-agents, puis synthétise leurs résultats, à la différence d'un pipeline à sous-tâches fixées à l'avance ou d'une coordination directe entre sous-agents."
+      en: "Orchestrator-workers is distinguished by dynamic decomposition: the coordinator determines subtasks from the specific query, delegates to subagents, and synthesizes their results, unlike a pipeline with subtasks fixed in advance or direct coordination between subagents."
+    lessonId: ccarf-d1-coordinator-subagents
+    sources:
+      - https://www.anthropic.com/engineering/building-effective-agents
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1202
+    certId: ccar-f
+    skillIds: [D1.1.2]
+    type: single
+    difficulty: 2
+    caseStudyId: research-system
+    stem:
+      fr: "Dans votre système de recherche multi-agents, les sous-agents de recherche web et d'analyse de documents s'envoient directement des mises à jour d'avancement. Ils se distraient mutuellement, et quand une recherche échoue, personne ne sait quel agent a agi sur quelle information. Quel changement règle le mieux ce problème ?"
+      en: "In your multi-agent research system, the web search and document analysis subagents send progress updates directly to each other. They distract one another, and when a search fails, nobody can tell which agent acted on which piece of information. Which change best addresses this?"
+    options:
+      - id: a
+        fr: "Faire passer toute la communication et les résultats des sous-agents par le coordinateur (hub-and-spoke), qui décide quelle information transmettre à quel sous-agent"
+        en: "Route all subagent communication and results through the coordinator (hub-and-spoke), which decides what information to pass to which subagent"
+        correct: true
+        why:
+          fr: "Le guide de l'examen recommande ce routage par le coordinateur pour l'observabilité, une gestion d'erreurs cohérente et un flux d'information maîtrisé : chaque échange passe par un point unique où il peut être tracé."
+          en: "The exam guide recommends routing through the coordinator for observability, consistent error handling, and controlled information flow: every exchange goes through a single point where it can be traced."
+      - id: b
+        fr: "Réduire le système à un seul sous-agent pour qu'il n'y ait plus rien à échanger"
+        en: "Reduce the system to a single subagent so there is nothing left to exchange"
+        correct: false
+        why:
+          fr: "Cela sacrifie l'exploration parallèle dont les requêtes complexes ont besoin ; le problème est le canal de communication, pas le nombre de sous-agents."
+          en: "This gives up the parallel exploration complex queries need; the problem is the communication channel, not the number of subagents."
+      - id: c
+        fr: "Garder les échanges directs entre sous-agents, mais limiter leur fréquence"
+        en: "Keep the direct exchanges between subagents, but throttle how often they happen"
+        correct: false
+        why:
+          fr: "Moins de messages réduit un peu la distraction, mais le canal direct reste hors du contrôle du coordinateur : l'information et les erreurs restent difficiles à tracer."
+          en: "Fewer messages slightly reduce the distraction, but the direct channel stays outside the coordinator's control: information and errors remain hard to trace."
+      - id: d
+        fr: "Donner à chaque sous-agent le transcript complet des autres sous-agents pour qu'ils restent synchronisés"
+        en: "Give each subagent the full transcripts of the other subagents so they stay in sync"
+        correct: false
+        why:
+          fr: "Cela gonfle le contexte de chaque sous-agent avec du travail qui n'est pas le sien, ce qui annule l'intérêt de contextes séparés, sans créer de point de contrôle central pour les erreurs."
+          en: "This bloats each subagent's context with work that isn't its own, defeating the point of separate contexts, and still creates no central control point for errors."
+    explanation:
+      fr: "Le guide de l'examen décrit une architecture hub-and-spoke où le coordinateur gère toute la communication entre sous-agents, la gestion des erreurs et le routage de l'information. Anthropic cite d'ailleurs, parmi les erreurs des premières versions de son système Research, des agents qui se distrayaient par des mises à jour excessives."
+      en: "The exam guide describes a hub-and-spoke architecture where the coordinator manages all inter-subagent communication, error handling, and information routing. Among the errors of early versions of its Research system, Anthropic also lists agents distracting each other with excessive updates."
+    lessonId: ccarf-d1-coordinator-subagents
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1203
+    certId: ccar-f
+    skillIds: [D1.1.2]
+    type: multi
+    difficulty: 2
+    caseStudyId: support-agent
+    stem:
+      fr: "Un coordinateur d'agent de support délègue à deux sous-agents une enquête sur « les problèmes récents de facturation » sans préciser d'objectif, de format de sortie ni de limite de tâche. Parmi les affirmations suivantes, lesquelles décrivent des risques documentés d'une telle décomposition trop vague ? (Choisir toutes les réponses correctes.)"
+      en: 'A support-agent coordinator delegates an investigation of "recent billing issues" to two subagents without specifying an objective, output format, or task boundary. Among the following statements, which describe documented risks of such a vague decomposition? (Select all that apply.)'
+    options:
+      - id: a
+        fr: "Les deux sous-agents peuvent exécuter les mêmes recherches et dupliquer le même travail"
+        en: "Both subagents may run the same searches and duplicate the same work"
+        correct: true
+        why:
+          fr: "Anthropic l'a constaté dans son système Research : avec une instruction vague (« recherche la pénurie de semi-conducteurs »), des sous-agents ont lancé les mêmes recherches que d'autres."
+          en: 'Anthropic saw this in its Research system: with a vague instruction ("research the semiconductor shortage"), subagents ran the same searches as other agents.'
+      - id: b
+        fr: "Une partie du sujet (par exemple un type de litige de facturation) peut n'être couverte par aucun des deux sous-agents"
+        en: "Part of the topic (for example one type of billing dispute) may end up covered by neither subagent"
+        correct: true
+        why:
+          fr: "Anthropic note que, sans description de tâche détaillée, les agents dupliquent le travail, laissent des lacunes ou ne trouvent pas l'information nécessaire : un aspect du sujet peut rester non couvert."
+          en: "Anthropic notes that without detailed task descriptions, agents duplicate work, leave gaps, or fail to find necessary information: some aspect of the topic can go uncovered."
+      - id: c
+        fr: "La fenêtre de contexte du coordinateur déborde automatiquement dès qu'un deuxième sous-agent est créé"
+        en: "The coordinator's context window automatically overflows as soon as a second subagent is created"
+        correct: false
+        why:
+          fr: "Ce n'est pas un risque documenté de la décomposition vague ; les sous-agents ont chacun leur propre fenêtre de contexte, distincte de celle du coordinateur."
+          en: "This is not a documented risk of vague decomposition; subagents each have their own context window, separate from the coordinator's."
+      - id: d
+        fr: "Les deux sous-agents se répartissent automatiquement le travail entre eux sans passer par le coordinateur"
+        en: "The two subagents automatically split the work between themselves without going through the coordinator"
+        correct: false
+        why:
+          fr: "Rien ne répartit le travail automatiquement : chaque sous-agent ne voit que sa propre délégation, et dans une architecture hub-and-spoke c'est le coordinateur qui répartit le périmètre."
+          en: "Nothing splits the work automatically: each subagent only sees its own delegation, and in a hub-and-spoke architecture the coordinator is the one that partitions scope."
+    explanation:
+      fr: "Chaque délégation a besoin d'un objectif, d'un format de sortie, d'indications d'outils et de sources et de limites de tâche claires ; sans elles, les sous-agents risquent de dupliquer le travail et de laisser des lacunes. Une délégation vague ne fait ni déborder le contexte du coordinateur, ni se répartir le travail tout seuls."
+      en: "Each delegation needs an objective, an output format, tool and source guidance, and clear task boundaries; without them, subagents risk duplicating work and leaving gaps. A vague delegation neither overflows the coordinator's context nor makes subagents split the work on their own."
+    lessonId: ccarf-d1-coordinator-subagents
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1204
+    certId: ccar-f
+    skillIds: [D1.1.2]
+    type: single
+    difficulty: 1
+    caseStudyId: support-agent
+    stem:
+      fr: "Le coordinateur d'un agent de support a discuté pendant dix tours avec le client avant de déléguer une vérification de commande à un sous-agent dédié. Le sous-agent voit-il automatiquement ces dix tours de conversation ?"
+      en: "A support-agent coordinator has spent ten turns talking with the customer before delegating an order check to a dedicated subagent. Does the subagent automatically see those ten turns of conversation?"
+    options:
+      - id: a
+        fr: "Non : un sous-agent qui n'est pas un fork démarre avec un contexte neuf, sans l'historique de conversation du coordinateur ; seul le prompt de délégation lui est transmis"
+        en: "No: a non-fork subagent starts with a fresh context, without the coordinator's conversation history; only the delegation prompt is passed to it"
+        correct: true
+        why:
+          fr: "C'est le comportement documenté : le contexte d'un sous-agent non-fork démarre sans la conversation parente, et le prompt de l'outil Agent est le seul contenu transmis par le parent."
+          en: "This is the documented behavior: a non-fork subagent's context starts without the parent conversation, and the Agent tool's prompt is the only content the parent passes."
+      - id: b
+        fr: "Oui, tout sous-agent hérite automatiquement de l'intégralité de la conversation du coordinateur"
+        en: "Yes, every subagent automatically inherits the coordinator's entire conversation"
+        correct: false
+        why:
+          fr: "Seul un fork hérite de toute la conversation ; un sous-agent ordinaire démarre à neuf."
+          en: "Only a fork inherits the whole conversation; an ordinary subagent starts fresh."
+      - id: c
+        fr: "Seulement si la conversation fait moins de dix tours, sinon elle est automatiquement tronquée avant d'être transmise"
+        en: "Only if the conversation is under ten turns, otherwise it is automatically truncated before being passed along"
+        correct: false
+        why:
+          fr: "Aucune règle de ce type n'est documentée ; un sous-agent non-fork ne reçoit tout simplement pas l'historique du coordinateur, quelle que soit sa longueur."
+          en: "No such rule is documented; a non-fork subagent simply doesn't receive the coordinator's history at all, regardless of its length."
+    explanation:
+      fr: "Sauf s'il s'agit d'un fork, un sous-agent démarre avec un contexte neuf et ne voit pas l'historique de conversation du coordinateur, quelle que soit sa longueur : le coordinateur doit mettre dans le prompt de délégation les faits utiles tirés de ces dix tours."
+      en: "Unless it is a fork, a subagent starts with a fresh context and does not see the coordinator's conversation history, whatever its length: the coordinator must put the relevant facts from those ten turns in the delegation prompt."
+    lessonId: ccarf-d1-coordinator-subagents
+    sources:
+      - https://code.claude.com/docs/en/sub-agents
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1205
+    certId: ccar-f
+    skillIds: [D1.1.2]
+    type: single
+    difficulty: 3
+    caseStudyId: research-system
+    stem:
+      fr: "Vous rédigez le prompt de l'agent en tête d'un système de recherche multi-agents et reprenez les règles de dimensionnement de l'effort qu'Anthropic a inscrites dans les prompts de son propre système Research. Une requête demande simplement « quelle est la capitalisation boursière actuelle de l'entreprise X ? ». Comment le coordinateur devrait-il la traiter ?"
+      en: 'You are writing the lead agent''s prompt for a multi-agent research system and reuse the effort-scaling rules Anthropic wrote into the prompts of its own Research system. A query simply asks "what is company X''s current market capitalization?" How should the coordinator handle it?'
+    options:
+      - id: a
+        fr: "La traiter avec un seul agent effectuant environ 3 à 10 appels d'outils, plutôt que de la faire passer par tout le pipeline à plusieurs sous-agents"
+        en: "Handle it with a single agent making about 3 to 10 tool calls, rather than sending it through the whole multi-subagent pipeline"
+        correct: true
+        why:
+          fr: "C'est le repère du système Research : une recherche factuelle simple ne demande qu'un agent avec 3 à 10 appels d'outils."
+          en: "This is the Research system's guideline: simple fact-finding needs just 1 agent with 3 to 10 tool calls."
+      - id: b
+        fr: "Toujours créer plus de 10 sous-agents pour maximiser les chances de trouver la réponse rapidement"
+        en: "Always create more than 10 subagents to maximize the chance of finding the answer quickly"
+        correct: false
+        why:
+          fr: "Plus de 10 sous-agents est le repère pour une recherche complexe ; le surinvestissement sur des requêtes simples était justement un échec fréquent des premières versions."
+          en: "More than 10 subagents is the guideline for complex research; overinvesting in simple queries was precisely a common failure of early versions."
+      - id: c
+        fr: "Router systématiquement toute requête, quelle que soit sa complexité, vers le même pipeline complet de sous-agents pour garder un comportement cohérent"
+        en: "Always route every query, regardless of complexity, through the same full subagent pipeline to keep behavior consistent"
+        correct: false
+        why:
+          fr: "C'est ce que le dimensionnement vise à éviter : le guide attend un coordinateur qui choisit dynamiquement les sous-agents à invoquer au lieu de tout faire passer par le pipeline complet."
+          en: "This is what scaling rules are meant to avoid: the guide expects a coordinator that dynamically selects which subagents to invoke instead of sending everything through the full pipeline."
+    explanation:
+      fr: "Dans les prompts de son système Research, Anthropic prévoit 1 agent avec 3 à 10 appels d'outils pour une recherche factuelle simple, 2 à 4 sous-agents pour une comparaison directe et plus de 10 pour une recherche complexe. Ce sont des consignes de prompt, pas des limites du SDK."
+      en: "In its Research system's prompts, Anthropic calls for 1 agent with 3 to 10 tool calls for simple fact-finding, 2 to 4 subagents for a direct comparison, and more than 10 for complex research. These are prompt guidelines, not SDK limits."
+    lessonId: ccarf-d1-coordinator-subagents
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1206
+    certId: ccar-f
+    skillIds: [D1.1.2]
+    type: single
+    difficulty: 3
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Un outil de productivité pour développeurs utilise un coordinateur qui délègue à des sous-agents l'exploration d'une base de code legacy pour documenter toutes les intégrations externes. Après un premier tour, la synthèse du coordinateur ne couvre que la moitié des intégrations attendues. Que doit faire le coordinateur dans une boucle de raffinement itératif ?"
+      en: "A developer-productivity tool uses a coordinator that delegates to subagents the exploration of a legacy codebase to document every external integration. After one round, the coordinator's synthesis covers only half of the expected integrations. What should the coordinator do in an iterative refinement loop?"
+    options:
+      - id: a
+        fr: "Re-déléguer aux sous-agents d'exploration des requêtes ciblées sur les intégrations manquantes (ou en créer d'autres), puis relancer la synthèse jusqu'à couverture suffisante"
+        en: "Re-delegate targeted queries about the missing integrations to exploration subagents (or create additional ones), then re-run synthesis until coverage is sufficient"
+        correct: true
+        why:
+          fr: "C'est la boucle : le coordinateur évalue la synthèse, re-délègue des requêtes ciblées et relance la synthèse jusqu'à couverture suffisante. Dans le système Research, l'agent en tête décide de même si d'autres recherches sont nécessaires et crée alors d'autres sous-agents ou revoit sa stratégie."
+          en: "This is the loop: the coordinator evaluates the synthesis, re-delegates targeted queries, and re-runs synthesis until coverage is sufficient. In the Research system, the lead agent likewise decides whether more research is needed and then creates additional subagents or refines its strategy."
+      - id: b
+        fr: "Renvoyer la synthèse partielle telle quelle à l'équipe et la laisser relancer une nouvelle requête complète si besoin"
+        en: "Return the partial synthesis as-is to the team and let them start a whole new query later if needed"
+        correct: false
+        why:
+          fr: "Cela saute la boucle de raffinement : c'est au coordinateur de détecter la lacune et de re-déléguer avant de rendre le résultat."
+          en: "This skips the refinement loop: the coordinator is the one that should detect the gap and re-delegate before returning a result."
+      - id: c
+        fr: "Considérer que la couverture partielle est définitive, car un système coordinateur-sous-agents ne prévoit aucune boucle de raffinement après la première synthèse"
+        en: "Treat the partial coverage as final, since a coordinator-subagent system has no refinement loop after the first synthesis"
+        correct: false
+        why:
+          fr: "Faux : un coordinateur peut re-déléguer après une synthèse ; le système Research d'Anthropic boucle justement tant que l'agent en tête juge que d'autres recherches sont nécessaires."
+          en: "False: a coordinator can re-delegate after a synthesis; Anthropic's Research system loops precisely as long as the lead agent judges more research is needed."
+    explanation:
+      fr: "Après chaque synthèse, le coordinateur juge si la couverture est suffisante ; sinon, il re-délègue des requêtes ciblées sur les lacunes (ou crée d'autres sous-agents) et relance la synthèse, jusqu'à couverture suffisante."
+      en: "After each synthesis, the coordinator judges whether coverage is sufficient; if not, it re-delegates queries targeted at the gaps (or creates additional subagents) and re-runs synthesis until coverage is sufficient."
+    lessonId: ccarf-d1-coordinator-subagents
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"

@@ -1,0 +1,288 @@
+questions:
+  - id: ccarf-q-1701
+    certId: ccar-f
+    skillIds: [D1.1.7]
+    type: single
+    difficulty: 1
+    caseStudyId: claude-code-dev
+    stem:
+      fr: "Hier, vous avez exploré la base de code avec Claude Code dans une session interactive lancée avec -n auth-investigation ; aucune autre session ne porte ce nom. Depuis, trois autres sessions sans lien ont tourné dans le même répertoire. Aujourd'hui, vous voulez revenir précisément à cette investigation nommée, pas à la session la plus récente. Quelle commande fait cela ?"
+      en: "Yesterday you explored the codebase with Claude Code in an interactive session started with -n auth-investigation; no other session has that name. Since then, three unrelated sessions have run in the same directory. Today you want to return to exactly that named investigation, not the most recent session. Which command does this?"
+    options:
+      - id: a
+        fr: 'claude --resume "auth-investigation"'
+        en: 'claude --resume "auth-investigation"'
+        correct: true
+        why:
+          fr: "--resume <nom> reprend directement la session portant ce nom quand il est unique, quel que soit le nombre de sessions plus récentes lancées depuis dans le même répertoire."
+          en: "--resume <name> resumes the session with that name directly when it is unique, regardless of how many more recent sessions have run in the same directory since."
+      - id: b
+        fr: "claude --continue"
+        en: "claude --continue"
+        correct: false
+        why:
+          fr: "--continue ne rouvre que la session la plus récente du répertoire courant ; comme trois sessions sans lien ont tourné depuis, cela rouvrirait l'une d'elles, pas « auth-investigation »."
+          en: '--continue only reopens the most recent session in the current directory; since three unrelated sessions have run since, this would reopen one of those, not "auth-investigation".'
+      - id: c
+        fr: 'claude --resume "auth-investigation" --fork-session'
+        en: 'claude --resume "auth-investigation" --fork-session'
+        correct: false
+        why:
+          fr: "--fork-session crée une nouvelle session avec un id distinct à partir d'une copie de l'historique ; on obtiendrait une branche, pas la poursuite en place de la session originale."
+          en: "--fork-session creates a new session with a distinct id from a copy of the history; you'd get a branch, not an in-place continuation of the original session."
+      - id: d
+        fr: "Démarrer une session neuve puis exécuter /rename auth-investigation"
+        en: "Start a brand-new session, then run /rename auth-investigation"
+        correct: false
+        why:
+          fr: "Renommer une session neuve ne restaure aucun historique antérieur ; cela donne seulement ce nom à une conversation vide, et deux sessions portant le même nom rendraient ensuite --resume auth-investigation ambigu (il ouvrirait le sélecteur au lieu de reprendre directement)."
+          en: "Renaming a fresh session restores no prior history; it only gives that name to an empty conversation, and two sessions sharing the name would then make --resume auth-investigation ambiguous (it would open the picker instead of resuming directly)."
+    explanation:
+      fr: "Pour revenir à une session précise et non la plus récente, il faut la nommer puis la reprendre par son nom : --continue ne cible que la plus récente, --fork-session créerait une branche séparée, et renommer une session vide ne restaure rien."
+      en: "To return to a specific session rather than the most recent one, name it and resume it by name: --continue only targets the most recent, --fork-session would create a separate branch, and renaming an empty session restores nothing."
+    lessonId: ccarf-d1-session-state
+    sources:
+      - https://code.claude.com/docs/en/sessions
+      - https://code.claude.com/docs/en/cli-reference
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1702
+    certId: ccar-f
+    skillIds: [D1.1.7]
+    type: multi
+    difficulty: 2
+    caseStudyId: research-system
+    stem:
+      fr: "Votre système de recherche multi-agent avec l'Agent SDK a produit, dans une session baseline_id, une synthèse de référence à partir des sources analysées. L'équipe veut comparer deux styles de rapport divergents (narratif et liste à puces) à partir de cette même base, sans perturber la session en cours utilisée ailleurs pour d'autres travaux. Parmi les approches suivantes, lesquelles atteignent correctement cet objectif ? (Choisir toutes les réponses correctes.)"
+      en: "Your multi-agent research system built in the Agent SDK produced, in a session baseline_id, a reference synthesis from the analyzed sources. The team wants to compare two divergent report styles (narrative and bullet-list) from that same baseline, without disturbing the ongoing session used elsewhere for other work. Which of the following approaches correctly achieve this? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Appeler query() en Python avec resume=baseline_id et fork_session=True pour obtenir une nouvelle session dérivée, tout en laissant l'id baseline_id inchangé"
+        en: "Call query() in Python with resume=baseline_id and fork_session=True to get a new derived session, while leaving baseline_id itself unchanged"
+        correct: true
+        why:
+          fr: "C'est exactement le mécanisme documenté : fork_session combiné à resume crée une session avec un nouvel id à partir d'une copie de l'historique, sans toucher à la session d'origine."
+          en: "This is exactly the documented mechanism: fork_session combined with resume creates a session with a new id from a copy of the history, without touching the original session."
+      - id: b
+        fr: "Appeler query() deux fois avec resume=baseline_id seul (sans fork_session), une fois pour chaque style de rapport"
+        en: "Call query() twice with resume=baseline_id alone (no fork_session), once for each report style"
+        correct: false
+        why:
+          fr: "Sans fork_session, chaque appel prolonge la même session : le second style de rapport s'empilerait après le premier dans le même historique, au lieu de partir indépendamment de la même base."
+          en: "Without fork_session, each call extends the same session: the second report style would stack after the first in the same history, instead of branching independently from the same baseline."
+      - id: c
+        fr: "En TypeScript, régler forkSession: true avec resume: baselineSessionId pour obtenir un id de session distinct de la baseline"
+        en: "In TypeScript, set forkSession: true with resume: baselineSessionId to get a session id distinct from the baseline"
+        correct: true
+        why:
+          fr: "C'est le même mécanisme que côté Python, avec la même garantie : une nouvelle session avec son propre id, la baseline restant intacte."
+          en: "This is the same mechanism as on the Python side, with the same guarantee: a new session with its own id, the baseline left intact."
+      - id: d
+        fr: "Lancer deux nouvelles requêtes query() sans resume ni fork_session, en demandant à Claude de « faire comme s'il avait déjà synthétisé ces sources »"
+        en: 'Run two fresh query() calls with no resume or fork_session, asking Claude to "act as if it had already synthesized these sources"'
+        correct: false
+        why:
+          fr: "Cela ne branche pas réellement sur l'analyse déjà faite ; Claude improviserait un contexte au lieu de s'appuyer sur les tool_result réellement enregistrés dans baseline_id."
+          en: "This does not actually branch off the real analysis; Claude would improvise context instead of building on the tool_result content genuinely recorded in baseline_id."
+    explanation:
+      fr: "Pour explorer des approches divergentes à partir d'une même base sans la perturber, il faut scinder (fork_session / forkSession combiné à resume) : cela crée un nouvel id de session par branche pendant que la baseline reste intacte pour un usage séparé."
+      en: "To explore divergent approaches from the same baseline without disturbing it, you fork (fork_session / forkSession combined with resume): this creates a new session id per branch while the baseline stays intact for separate use."
+    lessonId: ccarf-d1-session-state
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/sessions
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1703
+    certId: ccar-f
+    skillIds: [D1.1.7]
+    type: single
+    difficulty: 2
+    caseStudyId: claude-code-dev
+    stem:
+      fr: "Vous reprenez avec Claude Code une session qui avait analysé tout le module de paiement, notamment avec Read sur src/payment.ts et Grep dans le module. Depuis, un collègue a fusionné un refactor touchant src/payment.ts et quatre autres fichiers que vous pouvez lister ; le reste du module n'a pas changé et l'essentiel de l'analyse reste valable. Que faire en reprenant la session pour obtenir une ré-analyse à la fois exacte et efficace ?"
+      en: "You resume a Claude Code session that had analyzed the whole payment module, including Read on src/payment.ts and Grep across the module. Since then, a teammate merged a refactor touching src/payment.ts and four other files you can list; the rest of the module is unchanged and most of the analysis still holds. What should you do on resuming, to get an accurate and efficient re-analysis?"
+    options:
+      - id: a
+        fr: "Reprendre la session et indiquer explicitement quels fichiers ont changé (src/payment.ts et les quatre autres) pour que l'agent cible sa ré-analyse sur eux"
+        en: "Resume the session and explicitly name which files changed (src/payment.ts and the other four) so the agent targets its re-analysis on them"
+        correct: true
+        why:
+          fr: "C'est la pratique recommandée : reprendre reste valable pour le reste du contexte, mais il faut signaler précisément ce qui a changé pour une ré-analyse ciblée."
+          en: "This is the recommended practice: resuming remains valid for the rest of the context, but the specific changes must be flagged for a targeted re-analysis."
+      - id: b
+        fr: "Reprendre la session et faire confiance aux tool_result de Read/Grep déjà présents dans l'historique, puisque reprendre restaure toute la conversation"
+        en: "Resume the session and trust the prior Read/Grep tool_result content already in history, since resuming restores the full conversation"
+        correct: false
+        why:
+          fr: "Les sessions persistent la conversation, pas le système de fichiers ; ces tool_result reflètent l'état du code avant le refactor et sont désormais périmés."
+          en: "Sessions persist the conversation, not the filesystem; those tool_result blocks reflect the code before the refactor and are now stale."
+      - id: c
+        fr: "Repartir d'une session totalement vierge et ré-explorer toute la base de code avant de traiter le refactor du collègue"
+        en: "Start a completely blank session and re-explore the entire codebase before addressing the teammate's refactor"
+        correct: false
+        why:
+          fr: "Cela jette la partie encore valide de l'analyse précédente ; l'objectif est une ré-analyse ciblée sur les fichiers modifiés, pas une ré-exploration complète."
+          en: "This discards the still-valid part of the prior analysis; the goal is a targeted re-analysis of the changed files, not a full re-exploration."
+      - id: d
+        fr: "Exécuter /rewind et restaurer le code à un état antérieur à la fusion, pour que les anciens tool_result redeviennent exacts"
+        en: "Run /rewind and restore the code to a state before the merge, so the old tool_result content becomes accurate again"
+        correct: false
+        why:
+          fr: "/rewind ne peut restaurer que les modifications faites par les outils d'édition de fichiers de Claude dans la session ; une fusion faite par un collègue hors de Claude Code n'est normalement pas capturée, et annuler le refactor n'est de toute façon pas le but."
+          en: "/rewind can only restore changes made by Claude's file-editing tools in the session; a merge made by a teammate outside Claude Code is normally not captured, and undoing the refactor isn't the goal anyway."
+    explanation:
+      fr: "Reprendre une session ne rafraîchit pas les tool_result face aux fichiers modifiés depuis : la bonne pratique est de continuer la session et de nommer explicitement les fichiers changés, pour une ré-analyse ciblée plutôt qu'une ré-exploration totale."
+      en: "Resuming a session does not refresh tool_result content against files changed since: the correct practice is to continue the session and name the changed files explicitly, for a targeted re-analysis instead of a full re-exploration."
+    lessonId: ccarf-d1-session-state
+    sources:
+      - https://code.claude.com/docs/en/checkpointing
+      - https://code.claude.com/docs/en/agent-sdk/sessions
+      - https://code.claude.com/docs/en/sessions
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1704
+    certId: ccar-f
+    skillIds: [D1.1.7]
+    type: single
+    difficulty: 3
+    caseStudyId: claude-code-ci
+    stem:
+      fr: "Dans une investigation Claude Code sur un test instable en CI, vous avez déjà corrigé trois fois l'approche de l'agent dans la même session ; le contexte est plein de tentatives sans issue et de sorties de commandes obsolètes provenant d'exécutions CI antérieures. Selon les recommandations de Claude Code, quelle est la bonne réaction ?"
+      en: "In a Claude Code investigation of a flaky CI test, you've already corrected the agent's approach three times within the same session; the context is full of dead-end attempts and outdated command outputs from earlier CI runs. Per Claude Code's guidance, what is the recommended move?"
+    options:
+      - id: a
+        fr: "Exécuter /clear (ou démarrer une session neuve) et donner un prompt plus précis intégrant ce que l'on a appris, plutôt que continuer à reprendre ou corriger dans la session encombrée"
+        en: "Run /clear (or start a fresh session) and give a more specific prompt incorporating what was learned, rather than keep resuming or correcting within the cluttered session"
+        correct: true
+        why:
+          fr: "Après plusieurs corrections ratées sur le même problème, la pratique documentée est de vider le contexte ou de repartir en session neuve avec un prompt plus précis, pas de continuer à accumuler des corrections."
+          en: "After multiple failed corrections on the same issue, the documented practice is to clear context or start a fresh session with a more specific prompt, not to keep accumulating corrections."
+      - id: b
+        fr: "Continuer à reprendre la même session indéfiniment, puisque reprendre restaure toujours l'intégralité de l'historique de conversation"
+        en: "Keep resuming the same session indefinitely, since resuming always restores the full conversation history"
+        correct: false
+        why:
+          fr: "Restaurer tout l'historique ne règle pas le problème : le contexte reste encombré de tentatives ratées et de sorties CI obsolètes, ce qui dégrade les performances plutôt que de les améliorer."
+          en: "Restoring the full history doesn't fix the problem: the context stays cluttered with failed attempts and stale CI output, which degrades performance rather than improving it."
+      - id: c
+        fr: "Scinder la session avec fork_session pour garder à la fois l'historique encombré et une copie propre en référence"
+        en: "Fork the session with fork_session to keep both the cluttered history and a clean copy for reference"
+        correct: false
+        why:
+          fr: "Scinder copie l'historique tel quel dans la nouvelle session ; le contexte encombré se retrouve donc dans les deux branches, sans rien nettoyer."
+          en: "Forking copies the history as-is into the new session; the cluttered context ends up in both branches, cleaning nothing."
+      - id: d
+        fr: "Augmenter max_turns pour laisser la même session plus de marge pour continuer à être corrigée"
+        en: "Increase max_turns to give the same session more room to keep being corrected"
+        correct: false
+        why:
+          fr: "max_turns borne le nombre de tours d'usage d'outils, pas la qualité ou la fraîcheur du contexte ; cela ne règle en rien l'encombrement de l'historique."
+          en: "max_turns bounds the number of tool-use turns, not the quality or freshness of the context; it does nothing to fix the cluttered history."
+    explanation:
+      fr: "Après plusieurs corrections ratées sur le même problème, la pratique recommandée est de vider le contexte ou de repartir d'une session neuve avec un prompt plus précis : scinder copie l'encombrement, et un plafond de tours ne concerne pas la qualité du contexte."
+      en: "After multiple failed corrections on the same issue, the recommended practice is to clear context or start a fresh session with a more specific prompt: forking copies the clutter, and a turn cap has nothing to do with context quality."
+    lessonId: ccarf-d1-session-state
+    sources:
+      - https://code.claude.com/docs/en/best-practices
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1705
+    certId: ccar-f
+    skillIds: [D1.1.7]
+    type: single
+    difficulty: 1
+    caseStudyId: claude-code-dev
+    stem:
+      fr: "Un développeur a mené plusieurs sessions Claude Code interactives dans le même répertoire de travail, chacune sur un bug différent, puis les a toutes quittées. De retour de pause, il lance claude --continue. Quelle session cela rouvre-t-il ?"
+      en: "A developer ran several interactive Claude Code sessions in the same working directory, each on a different bug, then exited all of them. Back from a break, they run claude --continue. Which session does this reopen?"
+    options:
+      - id: a
+        fr: "La session la plus récemment active dans le répertoire de travail courant"
+        en: "The most recently active session in the current working directory"
+        correct: true
+        why:
+          fr: "--continue rouvre la conversation la plus récente du répertoire courant, sans qu'aucun id ou nom ne soit nécessaire (il ignore les sessions claude -p, Agent SDK et /loop, sans objet ici)."
+          en: "--continue reopens the most recent conversation in the current directory, with no id or name needed (it skips claude -p, Agent SDK and /loop sessions, which don't apply here)."
+      - id: b
+        fr: "Un sélecteur affichant toutes les sessions de tous les projets de la machine"
+        en: "A picker showing every session across every project on the machine"
+        correct: false
+        why:
+          fr: "Cela ressemble au sélecteur de claude --resume sans argument, une fois élargi à tous les projets avec Ctrl+A ; --continue n'ouvre pas de sélecteur."
+          en: "That resembles the picker from claude --resume with no argument once widened to all projects with Ctrl+A; --continue doesn't open a picker."
+      - id: c
+        fr: "Une session précise choisie par identifiant de cas d'escalade"
+        en: "One specific session chosen by escalation case id"
+        correct: false
+        why:
+          fr: "--continue ne prend aucun identifiant en argument ; il choisit automatiquement la session la plus récente. Pour une session précise, il faut --resume <nom ou id>."
+          en: "--continue takes no identifier argument; it automatically picks the most recent session. For a specific session, use --resume <name or id>."
+      - id: d
+        fr: "Toutes les sessions du répertoire fusionnées en une seule conversation"
+        en: "Every session in the directory merged into one conversation"
+        correct: false
+        why:
+          fr: "Les sessions restent des conversations distinctes ; --continue en rouvre une seule, la plus récente, sans en fusionner d'autres."
+          en: "Sessions remain separate conversations; --continue reopens only one, the most recent, without merging others into it."
+    explanation:
+      fr: "claude --continue rouvre la session la plus récente du répertoire de travail courant ; pour un bug précis parmi plusieurs, il faut nommer sa session et la reprendre avec --resume <nom>."
+      en: "claude --continue reopens the most recent session in the current working directory; for one specific bug among several, name its session and resume it with --resume <name>."
+    lessonId: ccarf-d1-session-state
+    sources:
+      - https://code.claude.com/docs/en/cli-reference
+      - https://code.claude.com/docs/en/sessions
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1706
+    certId: ccar-f
+    skillIds: [D1.1.7]
+    type: single
+    difficulty: 2
+    caseStudyId: data-extraction
+    stem:
+      fr: "Dans votre pipeline d'extraction de données, vous reprenez une session qui avait utilisé Bash pour lancer un script de validation de schéma et Read pour inspecter des documents d'exemple. Entretemps, un job automatisé a utilisé Bash pour régénérer plusieurs de ces documents d'exemple sur le disque. Quelle affirmation sur la reprise de cette session est exacte ?"
+      en: "In your data-extraction pipeline, you resume a session that previously used Bash to run a schema-validation script and Read to inspect sample documents. Between sessions, an automated job used Bash to regenerate several of those sample documents on disk. Which statement about resuming this session is accurate?"
+    options:
+      - id: a
+        fr: "Reprendre restaure toute la conversation, mais ne rafraîchit pas la connaissance de la session sur les fichiers modifiés en dehors d'elle ; il faut signaler explicitement les documents régénérés"
+        en: "Resuming restores the full conversation, but it does not refresh the session's knowledge of files changed outside it; the regenerated documents must be pointed out explicitly"
+        correct: true
+        why:
+          fr: "Les sessions persistent la conversation, pas le système de fichiers ; les tool_result enregistrés décrivent les documents d'avant, et le checkpointing ne suit ni les commandes Bash ni, normalement, les modifications faites hors de la session."
+          en: "Sessions persist the conversation, not the filesystem; the recorded tool_result blocks describe the old documents, and checkpointing tracks neither Bash commands nor, normally, changes made outside the session."
+      - id: b
+        fr: "Reprendre relance automatiquement chaque commande Bash de la session précédente pour que les tool_result reflètent les documents régénérés"
+        en: "Resuming automatically re-runs every Bash command from the prior session so tool_result content reflects the regenerated documents"
+        correct: false
+        why:
+          fr: "Rien ne rejoue automatiquement les appels d'outils au moment de la reprise ; le script de validation antérieur n'est pas ré-exécuté."
+          en: "Nothing automatically replays tool calls on resume; the earlier validation script run isn't re-executed."
+      - id: c
+        fr: "Reprendre restaure toujours les documents régénérés à l'état où la session précédente les avait lus"
+        en: "Resuming always reverts the regenerated documents back to the state the earlier session last read them in"
+        correct: false
+        why:
+          fr: "Reprendre ne touche pas aux fichiers sur disque. Le checkpointing, qui est un mécanisme distinct (/rewind), ne suit que les modifications faites par les outils d'édition de fichiers de Claude ; il ne suit pas les commandes Bash, et cette session s'était contentée de lire ces documents."
+          en: "Resuming doesn't touch files on disk. Checkpointing, a separate mechanism (/rewind), only tracks changes made by Claude's file-editing tools; it doesn't track Bash commands, and this session had only read those documents."
+      - id: d
+        fr: "Comme la session est persistée sur disque, --continue suffit : il n'est pas nécessaire de mentionner les documents régénérés"
+        en: "Because the session is persisted to disk, --continue alone is enough: there's no need to mention the regenerated documents"
+        correct: false
+        why:
+          fr: "Cela contredit le principe central de la leçon : sans le signaler, l'agent continuerait de raisonner sur des tool_result périmés au lieu des documents régénérés."
+          en: "This contradicts the lesson's central point: without being told, the agent would keep reasoning from stale tool_result content instead of the regenerated documents."
+    explanation:
+      fr: "Reprendre une session restaure la conversation mais pas l'état du système de fichiers ; des documents régénérés par un job externe entre deux sessions doivent être signalés explicitement pour une ré-analyse fiable."
+      en: "Resuming a session restores the conversation but not the filesystem's state; documents regenerated by an external job between sessions must be flagged explicitly for a reliable re-analysis."
+    lessonId: ccarf-d1-session-state
+    sources:
+      - https://code.claude.com/docs/en/checkpointing
+      - https://code.claude.com/docs/en/agent-sdk/sessions
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"

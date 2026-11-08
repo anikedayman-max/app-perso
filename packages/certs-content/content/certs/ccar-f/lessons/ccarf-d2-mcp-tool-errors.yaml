@@ -1,0 +1,458 @@
+id: ccarf-d2-mcp-tool-errors
+certId: ccar-f
+kind: skill
+skillIds: [D2.1.2]
+estMinutes: 14
+level: core
+title:
+  fr: "Réponses d'erreur structurées pour les outils MCP : isError et les conventions de récupération"
+  en: "Structured error responses for MCP tools: isError and recovery conventions"
+tldr:
+  fr:
+    - "MCP ne définit qu'un seul signal d'échec au niveau protocole pour un appel d'outil qui s'est exécuté : le booléen isError dans le résultat de tools/call. Tout le reste est ajouté par l'auteur de l'outil."
+    - "Une erreur de protocole (outil inconnu, requête malformée) ne passe jamais par isError : c'est un objet d'erreur JSON-RPC séparé, et la spécification dit elle-même que le modèle a moins de chances de s'en servir pour se corriger."
+    - "errorCategory, isRetryable et retriable ne font partie ni du schéma MCP ni du schéma de l'API Claude : c'est la convention recommandée par le guide d'examen, du JSON que l'auteur de l'outil place dans content, qui permet à l'agent de distinguer un incident transitoire qui mérite d'être retenté d'une violation de règle qui échouera toujours."
+    - "Un message générique « Operation failed » ne donne à l'agent rien pour décider ; le guide d'examen attend qu'un sous-agent retente localement les échecs transitoires et ne remonte au coordinateur que ce qu'il n'a pas pu résoudre, avec les résultats partiels et ce qu'il a tenté."
+    - "Une requête qui ne trouve légitimement rien est un succès (isError: false), pas un échec : confondre les deux transforme un résultat vide normal en fausse alerte."
+  en:
+    - "MCP defines only one protocol-level failure signal for a tool call that ran: the isError boolean in the tools/call result. Anything richer is something the tool author adds."
+    - "A protocol error (unknown tool, malformed request) never sets isError — it is a separate JSON-RPC error object, and the specification itself says the model is less likely to recover from it."
+    - "errorCategory, isRetryable and retriable are not part of the MCP schema or the Claude API schema: they are the convention the exam guide recommends — JSON the tool author writes inside content — that lets the agent tell a timeout worth retrying from a policy violation that never will be."
+    - 'A generic "Operation failed" message gives the agent nothing to decide with; the exam guide expects a subagent to retry transient failures locally and escalate to the coordinator only what it could not resolve, with partial results and what it tried.'
+    - "A query that legitimately finds nothing is a success (isError: false), not a failure — conflating the two turns a normal empty result into a false alarm."
+visual:
+  kind: decision
+  direction: TB
+  caption:
+    fr: "MCP sépare deux couches d'échec : une erreur JSON-RPC pour les appels malformés, et un résultat avec isError: true pour les échecs d'exécution réels. Tout ce qui vient après isError — catégories, indicateur de retry — est une convention que l'auteur de l'outil conçoit pour qu'un sous-agent corrige ce qu'il peut et ne remonte que ce qu'il ne peut pas."
+    en: "MCP splits tool failures into two layers: a JSON-RPC error for malformed calls, and a result with isError: true for genuine execution failures. Everything past isError — categories, a retry flag — is a convention the tool author designs so a subagent can fix what it can and escalate only what it cannot."
+  recall: true
+  nodes:
+    - id: call
+      label: { fr: "Appel de l'outil", en: "Tool call" }
+      shape: stadium
+      detail:
+        fr: "Le client MCP envoie une requête tools/call avec le nom de l'outil et ses arguments."
+        en: "The MCP client sends a tools/call request with the tool's name and arguments."
+    - id: protocolCheck
+      label:
+        { fr: "Requête malformée ou outil inconnu ?", en: "Malformed request or unknown tool?" }
+      shape: decision
+      detail:
+        fr: "Vérification faite par le serveur avant même d'exécuter la logique de l'outil : nom d'outil inexistant, requête qui ne respecte pas le schéma CallToolRequest, ou erreur interne du serveur."
+        en: "A check the server makes before running the tool's logic at all: an unknown tool name, a request that fails the CallToolRequest schema, or an internal server fault."
+    - id: protocolError
+      label: { fr: "Erreur JSON-RPC (erreur de protocole)", en: "JSON-RPC error (protocol error)" }
+      shape: round
+      detail:
+        fr: "Renvoyée comme un objet error au niveau JSON-RPC (code + message), en dehors de tout result. La spécification MCP indique que les clients PEUVENT la transmettre au modèle, mais qu'elle a moins de chances de mener à une correction réussie."
+        en: "Returned as a JSON-RPC error object (code + message), outside any result. The MCP specification says clients MAY pass it to the model, but it is less likely to lead to a successful recovery."
+    - id: execute
+      label: { fr: "Le serveur exécute l'outil", en: "Server runs the tool" }
+      shape: box
+      detail:
+        fr: "La requête est valide : le serveur exécute la logique de l'outil (appel d'API, requête, calcul…)."
+        en: "The request is valid: the server runs the tool's logic (an API call, a query, a computation…)."
+    - id: outcome
+      label: { fr: "Résultat de l'exécution ?", en: "Execution outcome?" }
+      shape: decision
+      detail:
+        fr: "Le serveur construit un result JSON-RPC normal ; c'est le champ isError à l'intérieur de ce result qui indique si l'outil a réussi ou échoué (absent, il vaut false)."
+        en: "The server builds a normal JSON-RPC result; the isError field inside that result is what says whether the tool succeeded or failed (absent means false)."
+    - id: successResult
+      label:
+        { fr: "isError: false — résultat, même vide", en: "isError: false — result, even if empty" }
+      shape: box
+      detail:
+        fr: "Un appel réussi, y compris quand la recherche ne trouve légitimement rien. Un content vide ou un message « aucun résultat » reste isError: false : ce n'est pas un échec."
+        en: 'A successful call, including when a search legitimately finds nothing. Empty content or a "no results" message stays isError: false: this is not a failure.'
+    - id: executionError
+      label:
+        {
+          fr: "isError: true — l'échec est décrit dans content",
+          en: "isError: true — content describes the failure",
+        }
+      shape: box
+      detail:
+        fr: "L'outil s'est exécuté mais a échoué : échec d'API, erreur de validation d'entrée, violation d'une règle métier. Ce sont les trois exemples que la spécification MCP donne elle-même pour les erreurs d'exécution d'outil."
+        en: "The tool ran but failed: an API failure, an input validation error, a business logic violation. These are the three examples the MCP specification itself gives for tool execution errors."
+    - id: metadata
+      label:
+        {
+          fr: "Convention de l'auteur : errorCategory, isRetryable, description",
+          en: "Tool author's convention: errorCategory, isRetryable, description",
+        }
+      shape: box
+      detail:
+        fr: "Ni MCP ni l'API Claude ne définissent ces champs : ils viennent du guide d'examen. L'auteur de l'outil encode un court JSON dans le texte de content : catégorie, indicateur de retry, description lisible. Le protocole ne transporte que du contenu ; interpréter ce JSON revient au modèle ou au code appelant."
+        en: "Neither MCP nor the Claude API defines these fields: they come from the exam guide. The tool author encodes a short JSON payload in the content text: category, a retry flag, a readable description. The protocol only carries content; parsing that JSON is up to the model or the calling code."
+    - id: localDecision
+      label:
+        {
+          fr: "Le sous-agent peut-il résoudre localement ?",
+          en: "Can the subagent resolve this locally?",
+        }
+      shape: decision
+      detail:
+        fr: "Pattern du guide d'examen : un sous-agent qui reçoit une erreur transitoire et retryable essaie d'abord de la résoudre lui-même avant de solliciter le coordinateur."
+        en: "Exam guide pattern: a subagent that gets a transient, retryable error first tries to resolve it on its own before involving the coordinator."
+    - id: localFix
+      label:
+        {
+          fr: "Retenter (transitoire) ou corriger l'entrée, puis continuer",
+          en: "Retry (transient) or fix the input, then continue",
+        }
+      shape: box
+      detail:
+        fr: "Nouvelle tentative avec un backoff borné pour une erreur transitoire, ou correction de l'entrée pour une erreur de validation récupérable ; le sous-agent poursuit sa tâche sans en informer le coordinateur."
+        en: "A bounded-backoff retry for a transient error, or an input fix for a recoverable validation error; the subagent continues its task without telling the coordinator."
+    - id: escalate
+      label:
+        {
+          fr: "Remonter au coordinateur : erreur non résolue + résultats partiels + ce qui a été tenté",
+          en: "Escalate to the coordinator: unresolved error + partial results + what was attempted",
+        }
+      shape: box
+      detail:
+        fr: "Erreur de permission, violation métier persistante, ou échecs transitoires répétés au-delà des tentatives locales : le sous-agent transmet l'erreur non résolue, les résultats déjà obtenus et un résumé de ce qu'il a essayé."
+        en: "A permission error, a persistent business violation, or transient failures that outlast local retries: the subagent hands back the unresolved error, whatever results it already gathered, and a summary of what it tried."
+  edges:
+    - { from: call, to: protocolCheck }
+    - { from: protocolCheck, to: protocolError, label: { fr: "oui", en: "yes" } }
+    - { from: protocolCheck, to: execute, label: { fr: "non", en: "no" } }
+    - { from: execute, to: outcome }
+    - { from: outcome, to: successResult, label: { fr: "réussi", en: "succeeded" } }
+    - { from: outcome, to: executionError, label: { fr: "échoué", en: "failed" } }
+    - { from: executionError, to: metadata }
+    - { from: metadata, to: localDecision }
+    - { from: localDecision, to: localFix, label: { fr: "oui", en: "yes" } }
+    - { from: localDecision, to: escalate, label: { fr: "non", en: "no" } }
+  recap:
+    - title:
+        fr: Vérifier la requête
+        en: Check the request
+      nodeIds:
+        - call
+        - protocolCheck
+        - protocolError
+    - title:
+        fr: Exécuter
+        en: Execute
+      nodeIds:
+        - execute
+        - outcome
+    - title:
+        fr: Décrire le résultat
+        en: Describe the result
+      nodeIds:
+        - successResult
+        - executionError
+        - metadata
+    - title:
+        fr: Résoudre ou remonter
+        en: Resolve or escalate
+      nodeIds:
+        - localDecision
+        - localFix
+        - escalate
+concepts:
+  - fr: >-
+      Quand un client MCP appelle un outil via tools/call et que l'outil s'exécute, le serveur renvoie
+      un objet result JSON-RPC. À l'intérieur de ce result, le booléen optionnel isError — défini par
+      la spécification MCP — indique si l'outil a réellement réussi ; s'il est absent, il vaut false.
+      Un tools/call qui renvoie isError: false a réussi, même si son content est vide ; isError: true
+      signifie que l'outil s'est exécuté mais a échoué, et son content doit expliquer pourquoi.
+    en: >-
+      When an MCP client calls a tool via tools/call and the tool runs, the server returns a JSON-RPC
+      result object. Inside that result, the optional isError boolean — defined by the MCP
+      specification — tells the client whether the tool actually succeeded; when it is absent, it
+      means false. A tools/call that returns isError: false succeeded, even if its content is empty;
+      isError: true means the tool ran but failed, and its content should explain why.
+  - fr: >-
+      MCP distingue deux couches d'échec. Une erreur de protocole — outil inconnu, requête malformée,
+      panne interne du serveur — n'atteint jamais isError : elle revient comme un objet error JSON-RPC
+      avec un code et un message, et la spécification précise que les clients ont moins de chances
+      d'aider le modèle à se corriger avec elle. Une erreur d'exécution d'outil — les exemples donnés
+      par la spécification sont les échecs d'API, les erreurs de validation d'entrée et les erreurs de
+      logique métier — est signalée à l'intérieur d'un result JSON-RPC normal avec isError: true,
+      précisément pour que le modèle puisse lire l'échec et retenter.
+    en: >-
+      MCP separates two failure layers. A protocol error — an unknown tool name, a malformed request,
+      an internal server fault — never reaches isError: it comes back as a JSON-RPC error object with
+      a code and a message, and the specification says clients are less likely to help the model
+      recover with it. A tool execution error — the specification's own examples are API failures,
+      input validation errors, and business logic errors — is reported inside a normal JSON-RPC result
+      with isError: true, specifically so the model can read the failure and try again.
+  - fr: >-
+      Au-delà d'isError, rien dans la spécification MCP ne définit des champs comme errorCategory,
+      isRetryable ou retriable. Ces noms viennent du guide d'examen, qui recommande un pattern de
+      conception : encoder une petite charge JSON — catégorie (transitoire, validation, métier,
+      permission), un indicateur de retry, une description lisible — à l'intérieur du texte de content
+      d'un résultat isError: true. Le guide emploie deux orthographes (isRetryable et retriable) ; un
+      vrai outil en choisit une et s'y tient. Le protocole ne transporte qu'un contenu opaque ;
+      transformer cette charge en décision de récupération relève du modèle ou du code appelant, pas
+      du format sur le fil.
+    en: >-
+      Beyond isError, nothing in the MCP specification defines fields like errorCategory, isRetryable,
+      or retriable. Those names come from the exam guide, which recommends a design pattern: encode a
+      short JSON payload — a category (transient, validation, business, permission), a retry flag, a
+      human-readable description — inside the content text of an isError: true result. The guide
+      uses two spellings (isRetryable and retriable); a real tool picks one and sticks to it. The
+      protocol only carries opaque content; turning that payload into a recovery decision is up to the
+      model or the calling code, not the wire format.
+  - fr: >-
+      Un outil qui renvoie toujours le même message « Operation failed » ne donne rien à l'agent pour
+      agir : il ne peut pas distinguer un incident transitoire qui mérite d'être retenté d'une
+      violation de règle qui échouera à chaque tentative. La documentation de l'API Claude va dans le
+      même sens : un message d'erreur doit dire ce qui s'est passé et quoi essayer ensuite, pas juste
+      « failed ». Marquer les échecs transitoires isRetryable: true et les échecs de validation, métier
+      ou de permission isRetryable: false — chacun avec une description claire et, pour les règles
+      métier, une explication présentable au client — permet à l'agent de ne retenter que ce que
+      retenter peut réparer, et de relayer le reste au lieu de boucler dessus. « Non retryable »
+      signifie que le même appel, à l'identique, échouera encore : pour une erreur de validation, la
+      spécification MCP attend justement que le modèle corrige l'entrée et rappelle l'outil.
+    en: >-
+      A tool that always returns the same "Operation failed" message gives the agent nothing to act
+      on: it cannot tell a transient hiccup worth retrying from a policy violation that will fail
+      every attempt. The Claude API docs make the same point: an error message should say what went
+      wrong and what to try next, not just "failed". Marking transient failures isRetryable: true and
+      validation, business, or permission failures isRetryable: false — each with a plain description
+      and, for business rules, a customer-facing explanation — lets the agent retry only what retrying
+      can fix, and relay the rest instead of looping on it. "Not retryable" means the identical call
+      will fail again: for a validation error, the MCP specification expects the model to correct the
+      input and call the tool again.
+  - fr: >-
+      Dans un système multi-agents, le guide d'examen attend qu'un sous-agent qui reçoit une erreur
+      transitoire la retente localement plutôt que de solliciter le coordinateur à chaque incident, et
+      ne fasse remonter que l'erreur qu'il ne peut pas résoudre, accompagnée des résultats partiels
+      déjà obtenus et d'une note sur ce qui a été tenté. L'article d'Anthropic sur son système de
+      recherche multi-agents va dans ce sens : prévenir l'agent qu'un outil échoue et le laisser
+      s'adapter fonctionne bien, combiné à une logique de retry déterministe ; et ses premiers agents
+      se gênaient avec des mises à jour excessives. Claude Code applique une idée voisine : quand une
+      erreur d'API (limite de débit, surcharge, erreur serveur) interrompt un sous-agent au premier
+      plan qui a déjà produit du texte, l'outil Agent renvoie cette sortie partielle avec une note
+      indiquant que la tâche n'est pas terminée. Une requête qui ne trouve légitimement rien est un
+      cas différent : c'est un appel réussi, qui appartient à un résultat isError: false, jamais
+      étiqueté comme un échec.
+    en: >-
+      In a multi-agent system, the exam guide expects a subagent that gets a transient error to retry
+      it locally rather than involving the coordinator with every hiccup, and to escalate only the
+      error it cannot resolve, together with whatever partial results it already gathered and a note
+      on what it tried. Anthropic's article on its multi-agent research system points the same way:
+      telling the agent a tool is failing and letting it adapt works well, combined with
+      deterministic retry logic; and its early agents distracted each other with excessive updates.
+      Claude Code applies a related idea: when an API error (rate limit, overload, server error) cuts
+      off a foreground subagent that already produced text, the Agent tool returns that partial output
+      with a note that the task did not finish. A query that legitimately matches nothing is a
+      different case again: it is a successful call, so it belongs in an isError: false result, never
+      mislabeled as a failure.
+keyPoints:
+  - id: kp-iserror-field
+    fr: >-
+      isError est un champ défini par la spécification MCP dans le result d'un tools/call : false
+      signifie que l'outil a réussi (même avec un content vide), true signifie qu'il s'est exécuté
+      mais a échoué ; absent, il vaut false. Ce n'est pas une catégorie d'erreur, juste un signal
+      binaire succès/échec.
+    en: >-
+      isError is a field the MCP specification defines on the result of a tools/call: false means the
+      tool succeeded (even with empty content), true means it ran but failed; absent means false. It
+      is not an error category, just a binary success/failure signal.
+    examWeight: high
+  - id: kp-protocol-vs-execution
+    fr: >-
+      MCP distingue les erreurs de protocole (outil inconnu, requête malformée, panne serveur —
+      renvoyées comme un objet JSON-RPC error, en dehors de result) des erreurs d'exécution d'outil
+      (l'outil a tourné mais a échoué — signalées avec isError: true à l'intérieur d'un result normal).
+    en: >-
+      MCP distinguishes protocol errors (unknown tool, malformed request, server fault — returned as a
+      JSON-RPC error object, outside result) from tool execution errors (the tool ran but failed —
+      reported with isError: true inside a normal result).
+    examWeight: high
+  - id: kp-execution-categories
+    fr: >-
+      La spécification MCP donne elle-même trois exemples d'erreurs d'exécution d'outil : échecs
+      d'API, erreurs de validation d'entrée (format ou plage invalide) et erreurs de logique métier.
+      Le guide d'examen classe les erreurs en quatre familles : transitoires (timeout, service
+      indisponible), validation, métier (violation de politique) et permission. La catégorie
+      permission est propre au guide : la spécification ne la cite pas parmi ses exemples.
+    en: >-
+      The MCP specification itself gives three examples of tool execution errors: API failures, input
+      validation errors (wrong format or out-of-range value), and business logic errors. The exam
+      guide sorts errors into four families: transient (timeouts, service unavailability), validation,
+      business (policy violations), and permission. The permission category is the guide's own: the
+      specification does not list it among its examples.
+    examWeight: high
+  - id: kp-metadata-convention
+    fr: >-
+      errorCategory, isRetryable et retriable ne sont définis ni par la spécification MCP ni par le
+      schéma tool_result de l'API Claude. Ce sont les conventions recommandées par le guide d'examen :
+      du JSON que l'auteur de l'outil place lui-même dans le content d'un résultat isError: true, que
+      le modèle doit lire et interpréter.
+    en: >-
+      errorCategory, isRetryable and retriable are defined neither by the MCP specification nor by the
+      Claude API's tool_result schema. They are the conventions the exam guide recommends: JSON the
+      tool author places inside the content of an isError: true result, for the model to read and
+      interpret.
+    examWeight: high
+  - id: kp-retry-flag
+    fr: >-
+      Marquer une erreur transitoire (timeout, service indisponible) isRetryable: true et une erreur
+      de validation, métier ou de permission isRetryable: false évite à l'agent de renvoyer à
+      l'identique une requête qui échouera à coup sûr, et l'empêche d'abandonner une requête qu'un
+      simple nouvel essai aurait réglée. Pour une erreur de validation, « non retryable » n'interdit
+      pas de rappeler l'outil avec une entrée corrigée.
+    en: >-
+      Marking a transient error (timeout, service unavailable) isRetryable: true and a validation,
+      business, or permission error isRetryable: false stops the agent from resending an identical
+      request that will certainly fail again, and stops it from giving up on a request a simple retry
+      would have fixed. For a validation error, "not retryable" does not forbid calling the tool again
+      with corrected input.
+    examWeight: high
+  - id: kp-business-permission
+    fr: >-
+      Pour une violation de règle métier ou un refus de permission, joindre retriable: false et une
+      explication présentable au client permet à l'agent de relayer la raison à l'utilisateur au lieu
+      de boucler sur des tentatives inutiles ou de renvoyer un message technique opaque.
+    en: >-
+      For a business rule violation or a permission denial, attaching retriable: false plus a
+      customer-friendly explanation lets the agent relay the reason to the user instead of looping on
+      useless attempts or surfacing an opaque technical message.
+    examWeight: medium
+  - id: kp-local-recovery
+    fr: >-
+      Selon le guide d'examen, un sous-agent résout localement les échecs transitoires (nouvel essai) et
+      ne remonter au coordinateur que les erreurs qu'il n'a pas pu résoudre, avec les résultats
+      partiels déjà obtenus et un résumé de ce qui a été tenté — pas une erreur brute sans contexte.
+    en: >-
+      Per the exam guide, a subagent resolves transient failures locally (a retry) and propagates to the
+      coordinator only the errors it could not resolve, together with whatever partial results it
+      already gathered and a summary of what it attempted — not a raw error with no context.
+    examWeight: high
+  - id: kp-empty-result
+    fr: >-
+      Une requête qui échoue à trouver une correspondance (accès autorisé, recherche sans résultat)
+      reste un appel réussi : isError: false, avec un content qui explique qu'il n'y a rien à
+      rapporter. Une erreur d'accès (permission refusée, ressource inaccessible) est un échec réel et
+      doit rester isError: true.
+    en: >-
+      A query that fails to find a match (access allowed, search with no hits) is still a successful
+      call: isError: false, with content that says there is nothing to report. An access failure
+      (permission denied, resource unreachable) is a genuine failure and must stay isError: true.
+    examWeight: medium
+  - id: kp-api-mapping
+    fr: >-
+      Côté API Claude, l'échec d'un outil client se signale avec is_error: true dans le bloc
+      tool_result que vous renvoyez. Avec le connecteur MCP de l'API (en bêta), qui appelle lui-même
+      un serveur MCP distant, la réponse contient un bloc mcp_tool_result doté de son propre champ
+      is_error : c'est sous cette forme que l'échec d'un outil MCP apparaît dans la conversation.
+    en: >-
+      On the Claude API side, a client tool failure is signaled with is_error: true in the
+      tool_result block you send back. With the API's MCP connector (in beta), which calls a remote MCP
+      server itself, the response carries an mcp_tool_result block with its own is_error field: that
+      is the shape in which an MCP tool failure shows up in the conversation.
+    examWeight: medium
+comparison:
+  title:
+    {
+      fr: "Erreur de protocole ou erreur d'exécution d'outil",
+      en: "Protocol error vs tool execution error",
+    }
+  columns:
+    - { fr: "Erreur de protocole (JSON-RPC)", en: "Protocol error (JSON-RPC)" }
+    - {
+        fr: "Erreur d'exécution d'outil (isError: true)",
+        en: "Tool execution error (isError: true)",
+      }
+  rows:
+    - label: { fr: "Exemples", en: "Examples" }
+      cells:
+        - fr: "Outil inconnu, requête malformée, panne interne du serveur"
+          en: "Unknown tool, malformed request, internal server fault"
+        - fr: "Échec d'API, erreur de validation d'entrée, violation d'une règle métier"
+          en: "API failure, input validation error, business logic violation"
+    - label: { fr: "Où c'est signalé", en: "Where it is signaled" }
+      cells:
+        - fr: "Objet JSON-RPC error (code + message), en dehors de result"
+          en: "A JSON-RPC error object (code + message), outside result"
+        - fr: "Dans un result normal, avec isError: true et le détail dans content"
+          en: "Inside a normal result, with isError: true and the detail in content"
+    - label:
+        { fr: "Utile au modèle pour se corriger ?", en: "Useful for the model to self-correct?" }
+      cells:
+        - fr: "Moins probable, selon la spécification MCP elle-même"
+          en: "Less likely to help, per the MCP specification itself"
+        - fr: "Oui : c'est exactement l'objectif d'isError"
+          en: "Yes — that is exactly what isError is for"
+    - label:
+        {
+          fr: "Métadonnées de récupération (catégorie, isRetryable…)",
+          en: "Recovery metadata (category, isRetryable…)",
+        }
+      cells:
+        - fr: "Sans objet"
+          en: "Not applicable"
+        - fr: "Convention propre à l'auteur de l'outil, pas un champ du protocole"
+          en: "A convention the tool author defines, not a protocol field"
+decisionRules:
+  - fr: "Si l'appel nomme un outil qui n'existe pas ou viole le schéma CallToolRequest → le serveur renvoie une erreur JSON-RPC (protocole), pas isError. Des arguments bien formés mais refusés par la validation de l'outil relèvent au contraire d'isError: true."
+    en: "If the call names a tool that doesn't exist or breaks the CallToolRequest schema → the server returns a JSON-RPC (protocol) error, not isError. Well-formed arguments that the tool's own validation rejects are, by contrast, an isError: true case."
+  - fr: "Si une API externe expire ou renvoie une erreur 5xx → isError: true, avec (par convention) errorCategory transitoire et isRetryable: true, pour que l'appelant retente après un backoff."
+    en: "If an external API times out or returns a 5xx → isError: true, with (by convention) errorCategory transient and isRetryable: true, so the caller retries after a backoff."
+  - fr: "Si l'entrée échoue à la validation (format de date invalide, valeur hors plage) → isError: true, errorCategory validation, isRetryable: false, avec le champ exact à corriger nommé dans le message, pour que le modèle rappelle l'outil avec une entrée corrigée."
+    en: "If the input fails validation (wrong date format, out-of-range value) → isError: true, errorCategory validation, isRetryable: false, naming the exact field to fix in the message so the model can call again with corrected input."
+  - fr: "Si la requête viole une règle métier (remboursement au-delà de la limite de la politique) → isError: true, errorCategory métier, retriable: false, avec une explication présentable au client que l'agent peut relayer telle quelle."
+    en: "If the request breaks a business rule (a refund beyond the policy limit) → isError: true, errorCategory business, retriable: false, with a customer-friendly explanation the agent can relay as is."
+  - fr: "Si l'appelant n'a pas la permission d'accéder à la ressource → isError: true, errorCategory permission, retriable: false ; il faut escalader vers un humain ou une autre habilitation, pas retenter la même requête."
+    en: "If the caller lacks permission for the resource → isError: true, errorCategory permission, retriable: false; escalate to a human or a different credential, don't retry the same request."
+  - fr: "Si l'appel d'un sous-agent échoue avec une erreur transitoire → retenter localement (nombre de tentatives borné) avant d'en informer le coordinateur."
+    en: "If a subagent's tool call fails with a transient error → retry locally (a bounded number of attempts) before telling the coordinator."
+  - fr: "Si un sous-agent épuise ses tentatives locales ou rencontre une erreur non retryable → remonter au coordinateur l'erreur non résolue, les résultats partiels déjà obtenus, et ce qui a été tenté."
+    en: "If a subagent exhausts its local retries or hits a non-retryable error → propagate to the coordinator the unresolved error, the partial results already gathered, and what was attempted."
+  - fr: "Si une requête ne correspond légitimement à rien → isError: false avec un content explicite « aucun résultat », jamais isError: true."
+    en: 'If a query legitimately matches nothing → isError: false with an explicit "no results" content, never isError: true.'
+examTraps:
+  - fr: "Croire qu'errorCategory, isRetryable ou retriable sont des champs du protocole MCP ou de l'API Claude : seuls isError (MCP) et is_error (tool_result et mcp_tool_result de l'API Claude) sont définis par une spécification ; le reste est une convention que l'outil choisit."
+    en: "Assuming errorCategory, isRetryable or retriable are fields of the MCP protocol or the Claude API: only isError (MCP) and is_error (the Claude API's tool_result and mcp_tool_result) are specification-defined; everything else is a convention the tool chooses."
+  - fr: "Renvoyer le même message générique « Operation failed » pour tout échec : le modèle ne peut alors ni distinguer une erreur transitoire d'une violation de règle, ni décider s'il doit retenter, redemander une entrée, ou abandonner."
+    en: 'Returning the same generic "Operation failed" message for every failure: the model then cannot tell a transient error from a rule violation, nor decide whether to retry, ask for different input, or give up.'
+  - fr: "Marquer isError: true un résultat vide mais légitime (recherche sans correspondance, avec accès autorisé) : cela transforme un résultat normal en fausse alerte d'échec."
+    en: "Marking a legitimate empty result (a search with no matches, with access allowed) as isError: true: this turns a normal outcome into a false failure alarm."
+  - fr: "Laisser un sous-agent remonter chaque incident transitoire au coordinateur au lieu de le retenter localement : cela noie le coordinateur sous des détails qu'il ne peut pas exploiter et gaspille du contexte."
+    en: "Letting a subagent forward every transient hiccup to the coordinator instead of retrying it locally: this floods the coordinator with detail it cannot act on and wastes context."
+  - fr: "Confondre une erreur de protocole (outil inconnu, requête malformée) avec une erreur d'exécution : faire passer un échec de logique d'outil par une erreur JSON-RPC prive le modèle du canal isError conçu pour qu'il se corrige."
+    en: "Confusing a protocol error (unknown tool, malformed request) with an execution error: routing a tool logic failure through a JSON-RPC error deprives the model of the isError channel that was designed for it to self-correct."
+miniLab:
+  goal:
+    fr: "Écrire le result JSON-RPC d'un outil MCP de remboursement qui refuse une entrée invalide, avec isError (spécification) et une charge conventionnelle de récupération à l'intérieur de content."
+    en: "Write the JSON-RPC result of a refund MCP tool that rejects invalid input, with isError (specification) and a conventional recovery payload inside content."
+  language: json
+  code: |
+    {
+      "jsonrpc": "2.0",
+      "id": 7,
+      "result": {
+        "resultType": "complete",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"errorCategory\":\"validation\",\"isRetryable\":false,\"message\":\"orderId must look like ORD-123456; received 123456. Call again with the ORD- prefix.\"}"
+          }
+        ],
+        "isError": true
+      }
+    }
+  notes:
+    fr: "result, resultType, content et isError sont définis par la spécification MCP 2026-07-28 (server/tools et schema) ; dans cette version, un serveur DOIT inclure resultType. Le JSON à l'intérieur du bloc text — errorCategory, isRetryable, message — est la convention du guide d'examen : le protocole ne voit qu'un bloc text opaque, c'est au modèle ou au code appelant de l'interpréter. isRetryable: false dit que le même appel échouera encore, pas qu'il faut abandonner : le message indique comment corriger l'entrée."
+    en: "result, resultType, content and isError are defined by the MCP 2026-07-28 specification (server/tools and schema); in this version a server MUST include resultType. The JSON inside the text block — errorCategory, isRetryable, message — is the exam guide's convention: the protocol only sees an opaque text block, and it is up to the model or the calling code to parse it. isRetryable: false says the identical call will fail again, not that the agent should give up: the message says how to fix the input."
+sources:
+  - https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+  - https://modelcontextprotocol.io/specification/2026-07-28/schema
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+  - https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
+  - https://code.claude.com/docs/en/sub-agents
+  - https://www.anthropic.com/engineering/writing-tools-for-agents
+  - https://www.anthropic.com/engineering/multi-agent-research-system
+  - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+status: verified
+verifiedAt: "2026-09-27"
+previewFeature: false

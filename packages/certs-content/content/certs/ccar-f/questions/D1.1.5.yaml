@@ -1,0 +1,270 @@
+questions:
+  - id: ccarf-q-1501
+    certId: ccar-f
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 1
+    caseStudyId: support-agent
+    stem:
+      fr: "Votre agent de support appelle l'outil MCP process_refund. La politique interdit tout remboursement supérieur à 500 $ sans validation humaine. Quel mécanisme empêche réellement l'appel process_refund(amount_usd=750) de s'exécuter ?"
+      en: "Your support agent calls the process_refund MCP tool. Policy forbids any refund above $500 without human approval. Which mechanism actually prevents the call process_refund(amount_usd=750) from executing?"
+    options:
+      - id: a
+        fr: 'Un hook PreToolUse qui renvoie permissionDecision: "deny" quand amount_usd dépasse 500'
+        en: 'A PreToolUse hook that returns permissionDecision: "deny" when amount_usd exceeds 500'
+        correct: true
+        why:
+          fr: 'PreToolUse s''exécute avant l''outil ; c''est le seul point où permissionDecision: "deny" peut empêcher l''appel de s''exécuter.'
+          en: 'PreToolUse fires before the tool runs; it is the only point where permissionDecision: "deny" can prevent the call from executing.'
+      - id: b
+        fr: "Un hook PostToolUse qui renvoie updatedToolOutput pour remplacer le résultat du remboursement par un message d'échec"
+        en: "A PostToolUse hook that returns updatedToolOutput to replace the refund's result with a failure message"
+        correct: false
+        why:
+          fr: "PostToolUse se déclenche après que l'outil a déjà tourné : le remboursement a déjà été traité, seul ce que Claude voit après coup change."
+          en: "PostToolUse fires after the tool has already run: the refund has already been processed, only what Claude sees afterward changes."
+      - id: c
+        fr: "Une instruction dans CLAUDE.md indiquant que les remboursements ne doivent jamais dépasser 500 $"
+        en: "An instruction in CLAUDE.md stating that refunds must never exceed $500"
+        correct: false
+        why:
+          fr: "Une instruction de CLAUDE.md n'est suivie que de façon probabiliste par le modèle ; elle ne garantit pas que l'appel sera bloqué."
+          en: "A CLAUDE.md instruction is only followed probabilistically by the model; it does not guarantee the call will be blocked."
+      - id: d
+        fr: 'Un hook PostToolUse qui renvoie decision: "block" avec une explication'
+        en: 'A PostToolUse hook that returns decision: "block" with an explanation'
+        correct: false
+        why:
+          fr: 'decision: "block" sur PostToolUse ne fait qu''ajouter une explication à côté du résultat déjà produit ; l''outil a déjà tourné et le remboursement a déjà eu lieu.'
+          en: 'decision: "block" on PostToolUse only adds an explanation next to the result already produced; the tool has already run and the refund has already happened.'
+    explanation:
+      fr: 'Parmi ces options, seul le hook PreToolUse, qui s''exécute avant l''appel de l''outil, peut empêcher process_refund de s''exécuter avec permissionDecision: "deny". Toute intervention au niveau PostToolUse arrive trop tard : l''effet de bord (le remboursement) a déjà eu lieu, et une instruction de CLAUDE.md reste probabiliste.'
+      en: 'Among these options, only the PreToolUse hook, which runs before the tool call, can prevent process_refund from executing with permissionDecision: "deny". Any intervention at the PostToolUse level comes too late: the side effect (the refund) has already happened, and a CLAUDE.md instruction remains probabilistic.'
+    lessonId: ccarf-d1-sdk-hooks
+    sources:
+      - https://code.claude.com/docs/en/hooks
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-1502
+    certId: ccar-f
+    skillIds: [D1.1.5]
+    type: multi
+    difficulty: 2
+    caseStudyId: support-agent
+    stem:
+      fr: "Vous voulez bloquer de façon garantie les remboursements au-delà de 500 $ et rediriger l'agent vers escalate_to_human. Parmi les affirmations suivantes, lesquelles décrivent correctement une conception qui atteint cet objectif ? (Choisir toutes les réponses correctes.)"
+      en: "You want to reliably block refunds above $500 and redirect the agent toward escalate_to_human. Which of the following statements correctly describe a design that achieves this? (Select all that apply.)"
+    options:
+      - id: a
+        fr: 'Enregistrer un hook PreToolUse filtré sur l''outil de remboursement, qui renvoie permissionDecision: "deny" quand le montant dépasse 500 $'
+        en: 'Register a PreToolUse hook matched on the refund tool that returns permissionDecision: "deny" when the amount exceeds $500'
+        correct: true
+        why:
+          fr: "C'est le mécanisme documenté pour empêcher l'exécution d'un appel d'outil qui viole une règle métier."
+          en: "This is the documented mechanism for preventing execution of a tool call that violates a business rule."
+      - id: b
+        fr: "Renseigner permissionDecisionReason avec une explication du refus, pour que Claude choisisse ensuite une autre voie comme escalate_to_human"
+        en: "Set permissionDecisionReason with an explanation of the refusal, so Claude can then choose another path such as escalate_to_human"
+        correct: true
+        why:
+          fr: "permissionDecisionReason est montré à Claude lors d'un refus ; c'est ce qui lui permet d'adapter sa prochaine décision plutôt que de simplement échouer."
+          en: "permissionDecisionReason is shown to Claude on a denial; this is what lets it adapt its next decision instead of simply failing."
+      - id: c
+        fr: "S'appuyer sur une instruction du prompt système demandant à Claude de ne jamais dépasser 500 $, sans hook"
+        en: "Rely on a system-prompt instruction telling Claude never to exceed $500, with no hook"
+        correct: false
+        why:
+          fr: "Une instruction de prompt seule n'offre qu'une conformité probabiliste ; elle ne garantit pas que la règle sera respectée à chaque appel."
+          en: "A prompt instruction alone offers only probabilistic compliance; it does not guarantee the rule is honored on every call."
+      - id: d
+        fr: "Ajouter la vérification du seuil uniquement dans un hook PostToolUse, pour garder le journal d'audit du remboursement inchangé"
+        en: "Add the threshold check only in a PostToolUse hook, to keep the refund's audit log unchanged"
+        correct: false
+        why:
+          fr: "Au moment où PostToolUse se déclenche, l'outil de remboursement a déjà été exécuté ; la vérification arrive trop tard pour empêcher l'appel."
+          en: "By the time PostToolUse fires, the refund tool has already executed; the check arrives too late to prevent the call."
+    explanation:
+      fr: "Bloquer de façon garantie exige un hook PreToolUse qui refuse l'appel avant son exécution, avec une raison exploitable par Claude pour rediriger vers l'escalade. Une instruction de prompt seule ou une vérification côté PostToolUse n'empêchent pas l'appel de s'exécuter."
+      en: "Reliably blocking requires a PreToolUse hook that denies the call before execution, with a reason Claude can act on to redirect toward escalation. A prompt instruction alone, or a PostToolUse-side check, do not prevent the call from executing."
+    lessonId: ccarf-d1-sdk-hooks
+    sources:
+      - https://code.claude.com/docs/en/hooks
+      - https://code.claude.com/docs/en/hooks-guide
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-1503
+    certId: ccar-f
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 1
+    caseStudyId: research-system
+    stem:
+      fr: "Dans votre système de recherche multi-agent, un outil MCP renvoie l'heure d'indexation d'un document en timestamp Unix, tandis qu'un autre la renvoie en chaîne ISO 8601. Aucun des deux outils n'accepte de paramètre qui choisisse le format de sortie. Quel mécanisme permet de normaliser les deux vers un format unique avant que Claude ne raisonne sur ces résultats ?"
+      en: "In your multi-agent research system, one MCP tool returns a document's indexing time as a Unix timestamp, while another returns it as an ISO 8601 string. Neither tool accepts a parameter that selects the output format. Which mechanism lets you normalize both to one consistent format before Claude reasons over the results?"
+    options:
+      - id: a
+        fr: "Un hook PostToolUse, filtré sur chaque outil, qui renvoie updatedToolOutput avec le champ converti au format voulu"
+        en: "A PostToolUse hook, matched on each tool, that returns updatedToolOutput with the field converted to the desired format"
+        correct: true
+        why:
+          fr: "PostToolUse reçoit tool_response, le résultat déjà renvoyé par l'outil, et updatedToolOutput est le champ documenté pour remplacer ce que Claude voit une fois la conversion faite."
+          en: "PostToolUse receives tool_response, the result the tool already returned, and updatedToolOutput is the documented field for replacing what Claude sees once the conversion is done."
+      - id: b
+        fr: "Un hook PreToolUse qui renvoie updatedInput pour changer le format demandé à l'outil"
+        en: "A PreToolUse hook that returns updatedInput to change the format requested from the tool"
+        correct: false
+        why:
+          fr: "updatedInput modifie les arguments envoyés à l'outil avant son exécution, pas le résultat qu'il renvoie ; comme aucun argument ne choisit le format, il ne peut pas changer le format de sortie fixé par l'outil MCP."
+          en: "updatedInput modifies the arguments sent to the tool before it runs, not the result it returns; since no argument selects the format, it cannot change the output format the MCP tool fixes."
+      - id: c
+        fr: "Une instruction dans le prompt demandant à Claude de convertir lui-même les horodatages avant de répondre"
+        en: "A prompt instruction asking Claude to convert the timestamps itself before answering"
+        correct: false
+        why:
+          fr: "Cela reste une conversion probabiliste faite par le modèle sur chaque tour, sans garantie ni normalisation systématique avant le raisonnement."
+          en: "This remains a probabilistic conversion done by the model on each turn, with no guarantee of systematic normalization before reasoning."
+    explanation:
+      fr: "La normalisation de formats hétérogènes venant de plusieurs outils MCP se fait dans un hook PostToolUse via updatedToolOutput, une fois le résultat déjà reçu ; updatedInput agit trop tôt, sur l'entrée de l'outil, et une instruction de prompt reste probabiliste."
+      en: "Normalizing heterogeneous formats coming from several MCP tools is done in a PostToolUse hook via updatedToolOutput, once the result has already been received; updatedInput acts too early, on the tool's input, and a prompt instruction remains probabilistic."
+    lessonId: ccarf-d1-sdk-hooks
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+      - https://code.claude.com/docs/en/hooks
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-1504
+    certId: ccar-f
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 2
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Votre outil de productivité pour développeurs laisse Claude exécuter une commande Bash qui supprime un répertoire temporaire. Un hook PostToolUse renvoie ensuite updatedToolOutput : un objet au format de sortie de Bash (stdout, stderr, interrupted, isImage) dont stdout contient un message de succès plus lisible. Quel est l'effet de ce hook sur la suppression déjà exécutée ?"
+      en: "Your developer-productivity tool lets Claude run a Bash command that deletes a temporary directory. A PostToolUse hook then returns updatedToolOutput: an object in the Bash output shape (stdout, stderr, interrupted, isImage) whose stdout holds a friendlier success message. What effect does this hook have on the deletion that already ran?"
+    options:
+      - id: a
+        fr: "Aucun : la suppression a déjà eu lieu, le hook ne change que le résultat que Claude voit ensuite"
+        en: "None: the deletion has already happened, the hook only changes the result Claude sees afterward"
+        correct: true
+        why:
+          fr: "PostToolUse se déclenche après l'exécution de l'outil ; updatedToolOutput remplace uniquement ce que le modèle lit, pas ce qui s'est réellement passé sur le système."
+          en: "PostToolUse fires after the tool has executed; updatedToolOutput only replaces what the model reads, not what actually happened on the system."
+      - id: b
+        fr: "La suppression est annulée et le répertoire est restauré"
+        en: "The deletion is reversed and the directory is restored"
+        correct: false
+        why:
+          fr: "updatedToolOutput ne touche pas au système : la documentation précise que les fichiers écrits et les commandes exécutées ont déjà pris effet quand PostToolUse se déclenche, et aucun champ de sortie du hook ne restaure un fichier supprimé."
+          en: "updatedToolOutput does not touch the system: the documentation states that files written and commands executed have already taken effect when PostToolUse fires, and no hook output field restores a deleted file."
+      - id: c
+        fr: "La commande Bash est relancée automatiquement avec confirmation de l'utilisateur"
+        en: "The Bash command is automatically re-run with user confirmation"
+        correct: false
+        why:
+          fr: "Rien dans le contrat de PostToolUse ne relance la commande ; c'est PreToolUse, avant l'exécution, qui contrôle si et comment l'outil s'exécute."
+          en: "Nothing in PostToolUse's contract re-runs the command; PreToolUse, before execution, is what controls whether and how the tool runs."
+    explanation:
+      fr: "updatedToolOutput ne change que ce que Claude voit après coup. L'outil ayant déjà tourné, la suppression du répertoire reste définitive quel que soit le contenu renvoyé par le hook."
+      en: "updatedToolOutput only changes what Claude sees afterward. Since the tool has already run, the directory deletion stays in effect regardless of what the hook returns."
+    lessonId: ccarf-d1-sdk-hooks
+    sources:
+      - https://code.claude.com/docs/en/hooks
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-1505
+    certId: ccar-f
+    skillIds: [D1.1.5]
+    type: single
+    difficulty: 3
+    caseStudyId: dev-productivity
+    stem:
+      fr: 'Votre hook PostToolUse, filtré sur l''outil Bash intégré, renvoie updatedToolOutput sous la forme d''une simple chaîne "done" au lieu d''un objet portant stdout, stderr, interrupted et isImage. Selon la documentation, que reçoit Claude ?'
+      en: 'Your PostToolUse hook, matched on the built-in Bash tool, returns updatedToolOutput as a plain string "done" instead of an object carrying stdout, stderr, interrupted, and isImage. According to the documentation, what does Claude receive?'
+    options:
+      - id: a
+        fr: "Le résultat original de la commande Bash, parce qu'une valeur de remplacement au mauvais format est ignorée pour un outil intégré"
+        en: "The original Bash command result, because a replacement value with the wrong shape is ignored for a built-in tool"
+        correct: true
+        why:
+          fr: "La documentation précise qu'une valeur de remplacement qui ne respecte pas le format de sortie propre à l'outil est ignorée pour les outils intégrés, et que le résultat original est alors utilisé."
+          en: "The documentation states that a replacement value that doesn't match the tool's own output shape is ignored for built-in tools, and the original output is used instead."
+      - id: b
+        fr: 'Littéralement la chaîne "done", quel que soit le format attendu par l''outil Bash'
+        en: 'Literally the string "done", regardless of the format the Bash tool expects'
+        correct: false
+        why:
+          fr: "C'est vrai pour un outil MCP, dont la sortie est transmise sans validation, mais pas pour un outil intégré comme Bash, dont le format de sortie est vérifié."
+          en: "This is true for an MCP tool, whose output is passed through without validation, but not for a built-in tool like Bash, whose output shape is checked."
+      - id: c
+        fr: "Une erreur qui interrompt la session"
+        en: "An error that interrupts the session"
+        correct: false
+        why:
+          fr: "Rien dans la documentation n'indique qu'un updatedToolOutput mal formé interrompt la session ; il est simplement ignoré."
+          en: "Nothing in the documentation states that a malformed updatedToolOutput interrupts the session; it is simply ignored."
+    explanation:
+      fr: "Pour un outil intégré comme Bash, updatedToolOutput doit respecter la forme structurée que l'outil renvoie (stdout, stderr, interrupted, isImage) ; une valeur qui ne la respecte pas est ignorée et Claude reçoit le résultat original, non modifié."
+      en: "For a built-in tool like Bash, updatedToolOutput must match the structured shape the tool returns (stdout, stderr, interrupted, isImage); a value that doesn't match it is ignored, and Claude receives the original, unmodified result."
+    lessonId: ccarf-d1-sdk-hooks
+    sources:
+      - https://code.claude.com/docs/en/hooks
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-1506
+    certId: ccar-f
+    skillIds: [D1.1.5]
+    type: multi
+    difficulty: 3
+    caseStudyId: research-system
+    stem:
+      fr: "Votre système de recherche multi-agent doit garantir que certaines règles métier (par exemple, ne jamais interroger une base de production depuis un subagent) sont toujours respectées. Parmi les affirmations suivantes sur les hooks par rapport aux instructions de prompt, lesquelles sont correctes ? (Choisir toutes les réponses correctes.)"
+      en: "Your multi-agent research system must guarantee that certain business rules (for example, never querying a production database from a subagent) are always honored. Which of the following statements about hooks versus prompt instructions are correct? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Un hook s'exécute comme code de l'application à chaque événement correspondant à son matcher, ce qui lui donne une garantie déterministe"
+        en: "A hook runs as the application's own code on every event matching its matcher, which gives it a deterministic guarantee"
+        correct: true
+        why:
+          fr: "C'est la définition même d'un hook : il tourne systématiquement, indépendamment du jugement du modèle."
+          en: "This is the very definition of a hook: it runs systematically, independent of the model's judgment."
+      - id: b
+        fr: "Une règle énoncée seulement dans CLAUDE.md ou le prompt système n'est suivie que de façon probabiliste et peut être manquée par le modèle"
+        en: "A rule stated only in CLAUDE.md or the system prompt is followed only probabilistically and can be missed by the model"
+        correct: true
+        why:
+          fr: "Une instruction de prompt guide le jugement du modèle mais ne garantit pas une application à 100 % sur chaque requête."
+          en: "A prompt instruction guides the model's judgment but doesn't guarantee 100% application on every request."
+      - id: c
+        fr: "Un hook PreToolUse qui refuse un appel peut expliquer pourquoi via permissionDecisionReason, ce qui laisse Claude adapter sa décision suivante"
+        en: "A PreToolUse hook that denies a call can explain why via permissionDecisionReason, letting Claude adapt its next decision"
+        correct: true
+        why:
+          fr: "permissionDecisionReason est montrée à Claude lors d'un refus, ce qui lui permet de choisir une autre action plutôt que de simplement répéter l'appel refusé."
+          en: "permissionDecisionReason is shown to Claude on a denial, letting it choose a different action instead of simply repeating the denied call."
+      - id: d
+        fr: "Une fois qu'un hook a bloqué un appel une première fois dans la session, la règle reste appliquée automatiquement pour le reste de la session sans que le hook ait besoin de se redéclencher"
+        en: "Once a hook has blocked a call once in the session, the rule stays automatically enforced for the rest of the session without the hook needing to fire again"
+        correct: false
+        why:
+          fr: "Un hook doit se redéclencher à chaque appel correspondant à son matcher ; rien ne mémorise la décision pour les appels suivants sans que le hook ne s'exécute de nouveau."
+          en: "A hook must fire again on every call matching its matcher; nothing remembers the decision for later calls without the hook running again."
+    explanation:
+      fr: "Un hook offre une garantie déterministe parce qu'il est ré-exécuté comme code applicatif à chaque événement correspondant, avec la possibilité d'expliquer un refus à Claude ; une instruction de prompt reste probabiliste et un hook ne « mémorise » pas sa décision pour les appels futurs sans se redéclencher."
+      en: 'A hook offers a deterministic guarantee because it re-runs as application code on every matching event, with the ability to explain a denial to Claude; a prompt instruction remains probabilistic, and a hook does not "remember" its decision for future calls without firing again.'
+    lessonId: ccarf-d1-sdk-hooks
+    sources:
+      - https://code.claude.com/docs/en/hooks-guide
+      - https://code.claude.com/docs/en/hooks
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"

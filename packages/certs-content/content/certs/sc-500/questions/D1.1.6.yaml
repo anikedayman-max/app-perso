@@ -1,0 +1,377 @@
+questions:
+  - id: sc500-q-d1-1-6-01
+    certId: sc-500
+    skillIds: [D1.1.6]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Quatre VM de production doivent lire le même compte de stockage et le même coffre Key Vault. Les attributions de rôle doivent être prêtes avant le déploiement des VM, et l'équipe veut gérer le moins d'attributions de rôle possible et aucun secret. Quelle configuration convient le mieux ?"
+      en: "Four production VMs must read the same storage account and the same Key Vault. The role assignments must be ready before the VMs are deployed, and the team wants to manage as few role assignments as possible and no secrets. Which configuration fits best?"
+    options:
+      - id: a
+        fr: "Une user-assigned managed identity créée à l'avance, avec ses rôles, attribuée aux quatre VM"
+        en: "One user-assigned managed identity created in advance, with its roles, assigned to all four VMs"
+        correct: true
+        why:
+          fr: "Une user-assigned identity et ses attributions de rôle peuvent être configurées avant les ressources ; une seule identité partagée réduit le nombre d'identités et d'attributions à gérer."
+          en: "A user-assigned identity and its role assignments can be configured ahead of the resources; a single shared identity reduces the number of identities and role assignments to manage."
+      - id: b
+        fr: "Une system-assigned managed identity sur chaque VM, avec les mêmes rôles attribués à chacune"
+        en: "A system-assigned managed identity on each VM, with the same roles assigned to each"
+        correct: false
+        why:
+          fr: "Une system-assigned identity est créée avec la ressource : les rôles ne peuvent pas être attribués à l'avance, et il faudrait quatre fois plus d'attributions."
+          en: "A system-assigned identity is created with the resource: roles cannot be assigned in advance, and four times as many assignments would be needed."
+      - id: c
+        fr: "Une system-assigned managed identity partagée entre les quatre VM"
+        en: "One system-assigned managed identity shared across the four VMs"
+        correct: false
+        why:
+          fr: "Une system-assigned identity ne peut être associée qu'à une seule ressource ; elle ne peut pas être partagée."
+          en: "A system-assigned identity can be associated with a single resource only; it cannot be shared."
+      - id: d
+        fr: "Une seule app registration avec un secret client copié sur les quatre VM"
+        en: "One app registration with a client secret copied to all four VMs"
+        correct: false
+        why:
+          fr: "Cela réintroduit un secret à gérer et à copier sur chaque VM, précisément ce que les managed identities évitent, alors que l'équipe ne veut gérer aucun secret."
+          en: "This reintroduces a secret to manage and copy to every VM, exactly what managed identities avoid, whereas the team wants no secrets to manage."
+    explanation:
+      fr: "Les user-assigned identities sont recommandées pour les ressources répliquées, l'accès nécessaire avant le déploiement et la réduction des attributions de rôle ; les system-assigned identities sont liées au cycle de vie d'une seule ressource."
+      en: "User-assigned identities are recommended for replicated resources, access needed before deployment and fewer role assignments; system-assigned identities are tied to the life cycle of a single resource."
+    lessonId: sc500-d1-managed-identities
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identity-best-practice-recommendations
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview
+    tags: [managed-identity, user-assigned]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-6-02
+    certId: sc-500
+    skillIds: [D1.1.6]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une application sur une VM obtenait des jetons via IMDS avec une seule user-assigned identity, sans préciser laquelle. Après l'ajout d'une seconde user-assigned identity à la VM, les requêtes de jeton échouent avec l'erreur « Multiple user assigned identities exist ». Quelle correction s'impose ?"
+      en: "An application on a VM used to get tokens from IMDS with a single user-assigned identity, without naming it. After a second user-assigned identity was added to the VM, token requests fail with the error 'Multiple user assigned identities exist'. Which fix is required?"
+    options:
+      - id: a
+        fr: "Ajouter client_id, object_id ou msi_res_id à la requête pour désigner l'identité voulue"
+        en: "Add client_id, object_id or msi_res_id to the request to name the intended identity"
+        correct: true
+        why:
+          fr: "Avec plusieurs user-assigned identities et sans system-assigned identity, IMDS exige que la requête précise l'identité."
+          en: "With several user-assigned identities and no system-assigned identity, IMDS requires the request to specify the identity."
+      - id: b
+        fr: "Passer l'en-tête Metadata à false"
+        en: "Set the Metadata header to false"
+        correct: false
+        why:
+          fr: "L'en-tête Metadata doit valoir true, en minuscules, dans toutes les requêtes ; il protège contre les attaques SSRF."
+          en: "The Metadata header must be true, in lower case, on every request; it mitigates SSRF attacks."
+      - id: c
+        fr: "Demander un refresh token puis l'échanger contre un jeton d'accès"
+        en: "Request a refresh token and exchange it for an access token"
+        correct: false
+        why:
+          fr: "Les managed identities n'utilisent pas de refresh token : le champ refresh_token de la réponse est inutilisé."
+          en: "Managed identities do not use refresh tokens: the refresh_token field in the response is unused."
+      - id: d
+        fr: "Utiliser une api-version antérieure à 2018-02-01"
+        en: "Use an api-version older than 2018-02-01"
+        correct: false
+        why:
+          fr: "La documentation demande api-version 2018-02-01 ou plus ; une version plus ancienne n'apporte rien à la désambiguïsation."
+          en: "The documentation calls for api-version 2018-02-01 or later; an older version does nothing for disambiguation."
+    explanation:
+      fr: "Sans identité précisée, IMDS utilise la system-assigned identity si elle est activée, sinon l'unique user-assigned identity. Dès qu'il y en a plusieurs, client_id, object_id ou msi_res_id devient obligatoire ; Microsoft recommande de toujours le préciser."
+      en: "With no identity specified, IMDS uses the system-assigned identity if enabled, otherwise the sole user-assigned identity. Once there are several, client_id, object_id or msi_res_id becomes mandatory; Microsoft recommends always specifying it."
+    lessonId: sc500-d1-managed-identities
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identities-faq
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-to-use-vm-token
+    tags: [managed-identity, imds, token]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-6-03
+    certId: sc-500
+    skillIds: [D1.1.6]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Un ingénieur doit attribuer une user-assigned managed identity existante à une machine virtuelle existante. Selon la documentation Microsoft, quelles deux attributions de rôle lui suffisent ?"
+      en: "An engineer must assign an existing user-assigned managed identity to an existing virtual machine. According to Microsoft documentation, which two role assignments are sufficient?"
+    options:
+      - id: a
+        fr: "Virtual Machine Contributor sur la VM"
+        en: "Virtual Machine Contributor on the VM"
+        correct: true
+        why:
+          fr: "L'attribution exige un droit d'écriture sur la ressource (Microsoft.Compute/virtualMachines/write), inclus dans Virtual Machine Contributor."
+          en: "Assigning requires write permission on the resource (Microsoft.Compute/virtualMachines/write), included in Virtual Machine Contributor."
+      - id: b
+        fr: "Managed Identity Operator sur l'identité"
+        en: "Managed Identity Operator on the identity"
+        correct: true
+        why:
+          fr: "Le rôle Managed Identity Operator inclut l'action Microsoft.ManagedIdentity/userAssignedIdentities/*/assign/action, nécessaire pour attribuer l'identité."
+          en: "Managed Identity Operator includes the Microsoft.ManagedIdentity/userAssignedIdentities/*/assign/action action, needed to assign the identity."
+      - id: c
+        fr: "Reader sur la VM et sur l'identité"
+        en: "Reader on the VM and on the identity"
+        correct: false
+        why:
+          fr: "Reader n'accorde qu'un accès en lecture : il n'inclut ni l'écriture sur la VM ni l'action assign sur l'identité."
+          en: "Reader only grants read access: it includes neither write on the VM nor the assign action on the identity."
+      - id: d
+        fr: "User Access Administrator sur la VM"
+        en: "User Access Administrator on the VM"
+        correct: false
+        why:
+          fr: "User Access Administrator sert à gérer les attributions de rôle pour accorder à l'identité l'accès à une cible, pas à attribuer l'identité à la VM."
+          en: "User Access Administrator manages role assignments, to grant the identity access to a target; it is not what assigns the identity to the VM."
+    explanation:
+      fr: "Attribuer une user-assigned identity exige l'écriture sur la ressource (ici Virtual Machine Contributor) et l'action assign sur l'identité (incluse dans Managed Identity Operator). Créer ou supprimer l'identité relève de Managed Identity Contributor ; donner des rôles à l'identité, d'Owner ou User Access Administrator sur la cible. Aucun rôle d'annuaire Microsoft Entra n'est requis."
+      en: "Assigning a user-assigned identity needs write access on the resource (here Virtual Machine Contributor) and the assign action on the identity (included in Managed Identity Operator). Creating or deleting the identity is Managed Identity Contributor; granting roles to the identity is Owner or User Access Administrator on the target. No Microsoft Entra directory role is required."
+    lessonId: sc500-d1-managed-identities
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identities-faq
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-to-configure-managed-identities
+    tags: [managed-identity, rbac]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-6-04
+    certId: sc-500
+    skillIds: [D1.1.6]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une application sur une App Service avec une system-assigned managed identity doit lire des tables dans une base Azure SQL Database. Le serveur a déjà un administrateur Microsoft Entra. Quelle est l'étape d'autorisation correcte ?"
+      en: "An application on an App Service with a system-assigned managed identity must read tables in an Azure SQL Database. The server already has a Microsoft Entra admin. Which is the correct authorization step?"
+    options:
+      - id: a
+        fr: "Dans la base, créer un utilisateur avec CREATE USER [nom de l'identité] FROM EXTERNAL PROVIDER et l'ajouter à un rôle de base comme db_datareader"
+        en: "In the database, create a user with CREATE USER [identity name] FROM EXTERNAL PROVIDER and add it to a database role such as db_datareader"
+        correct: true
+        why:
+          fr: "L'identité doit exister comme principal dans la base ; on lui donne ensuite des rôles de base de données."
+          en: "The identity must exist as a principal in the database; it is then given database roles."
+      - id: b
+        fr: "Attribuer le rôle SQL DB Contributor à l'identité sur la base"
+        en: "Assign the SQL DB Contributor role to the identity on the database"
+        correct: false
+        why:
+          fr: "SQL DB Contributor protège les opérations de gestion et de déploiement, pas la connexion ni la lecture des données."
+          en: "SQL DB Contributor secures management and deployment operations, not connectivity or reading data."
+      - id: c
+        fr: "Attribuer le rôle Storage Blob Data Reader à l'identité sur le serveur"
+        en: "Assign the Storage Blob Data Reader role to the identity on the server"
+        correct: false
+        why:
+          fr: "C'est un rôle de données Azure Storage ; il n'a aucun effet sur Azure SQL."
+          en: "It is an Azure Storage data role; it has no effect on Azure SQL."
+      - id: d
+        fr: "Attribuer le rôle Reader à l'identité sur le serveur SQL"
+        en: "Assign the Reader role to the identity on the SQL server"
+        correct: false
+        why:
+          fr: "Un rôle Azure RBAC n'ouvre pas l'accès aux données d'Azure SQL : l'authentification Microsoft Entra ne s'intègre pas à Azure RBAC, l'identité doit exister comme principal dans la base."
+          en: "An Azure RBAC role does not open access to Azure SQL data: Microsoft Entra authentication does not integrate with Azure RBAC, the identity must exist as a principal in the database."
+    explanation:
+      fr: "L'authentification Microsoft Entra pour Azure SQL ne s'intègre pas à Azure RBAC : l'identité doit être créée comme principal dans chaque base concernée, puis recevoir des rôles de base. La chaîne de connexion utilise Authentication=Active Directory Managed Identity."
+      en: "Microsoft Entra authentication for Azure SQL does not integrate with Azure RBAC: the identity must be created as a principal in each relevant database, then given database roles. The connection string uses Authentication=Active Directory Managed Identity."
+    lessonId: sc500-d1-managed-identities
+    sources:
+      - https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-overview
+      - https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-configure
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/tutorial-windows-vm-access-nonaad
+    tags: [managed-identity, azure-sql]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-6-05
+    certId: sc-500
+    skillIds: [D1.1.6]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un coffre Key Vault utilise le modèle d'autorisation Azure RBAC. Une managed identity doit seulement lire la valeur de secrets, sans rien pouvoir modifier ni gérer. Quelle attribution respecte le moindre privilège ?"
+      en: "A Key Vault uses the Azure RBAC permission model. A managed identity must only read secret values, with no ability to modify or manage anything. Which assignment follows least privilege?"
+    options:
+      - id: a
+        fr: "Key Vault Secrets User à l'étendue du coffre"
+        en: "Key Vault Secrets User at the vault scope"
+        correct: true
+        why:
+          fr: "Ce rôle lit le contenu des secrets ; l'attribution à l'étendue du coffre est la pratique recommandée."
+          en: "This role reads secret contents; assigning at the vault scope is the recommended practice."
+      - id: b
+        fr: "Key Vault Contributor à l'étendue du coffre"
+        en: "Key Vault Contributor at the vault scope"
+        correct: false
+        why:
+          fr: "C'est un rôle de plan de contrôle : il gère le coffre mais ne donne aucun accès aux clés, secrets ou certificats."
+          en: "It is a control plane role: it manages the vault but gives no access to keys, secrets or certificates."
+      - id: c
+        fr: "Key Vault Reader à l'étendue du coffre"
+        en: "Key Vault Reader at the vault scope"
+        correct: false
+        why:
+          fr: "Key Vault Reader lit les métadonnées, pas les valeurs sensibles comme le contenu d'un secret."
+          en: "Key Vault Reader reads metadata, not sensitive values such as secret contents."
+      - id: d
+        fr: "Key Vault Secrets Officer à l'étendue du coffre"
+        en: "Key Vault Secrets Officer at the vault scope"
+        correct: false
+        why:
+          fr: "Ce rôle autorise toute action sur les secrets (y compris en créer et en supprimer), au-delà de la simple lecture demandée."
+          en: "This role allows any action on secrets (including creating and deleting them), beyond the read-only access requested."
+    explanation:
+      fr: "Les rôles de données Key Vault se distinguent des rôles de plan de contrôle : Secrets User lit les secrets, Secrets Officer les administre, Reader ne voit que les métadonnées et Contributor gère le coffre sans accès aux données."
+      en: "Key Vault data roles differ from control plane roles: Secrets User reads secrets, Secrets Officer administers them, Reader sees metadata only and Contributor manages the vault with no data access."
+    lessonId: sc500-d1-managed-identities
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+    tags: [managed-identity, key-vault, rbac]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-6-06
+    certId: sc-500
+    skillIds: [D1.1.6]
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Une équipe a donné à un groupe Microsoft Entra le rôle qui permet à ses applications de lire un compte de stockage, puis y a ajouté la system-assigned identity d'une VM. Six heures plus tard, l'accès de la VM échoue encore. Quelles deux affirmations sont exactes ?"
+      en: "A team gave a Microsoft Entra group the role that lets its applications read a storage account, then added a VM's system-assigned identity to that group. Six hours later, the VM's access still fails. Which two statements are correct?"
+    options:
+      - id: a
+        fr: "Les jetons des managed identities sont mis en cache par Azure par URI de ressource pendant environ 24 heures, et l'appartenance à un groupe figure dans les revendications du jeton : un changement peut mettre des heures à agir"
+        en: "Azure caches managed identity tokens per resource URI for about 24 hours, and group membership is carried in the token claims: a change can take hours to take effect"
+        correct: true
+        why:
+          fr: "C'est la limite documentée de l'autorisation par groupe ou par rôle d'application pour les managed identities."
+          en: "This is the documented limitation of group- or app role-based authorization for managed identities."
+      - id: b
+        fr: "Pour un effet rapide, il vaut mieux regrouper les ressources derrière une user-assigned identity qui porte directement les attributions de rôle"
+        en: "For a fast effect, it is better to group the resources behind a user-assigned identity that carries the role assignments directly"
+        correct: true
+        why:
+          fr: "Microsoft recommande d'appliquer les permissions directement à une user-assigned identity plutôt que de jouer sur l'appartenance à un groupe."
+          en: "Microsoft recommends applying permissions directly to a user-assigned identity rather than relying on group membership changes."
+      - id: c
+        fr: "Redémarrer l'application force l'identité à obtenir un nouveau jeton avec les revendications à jour"
+        en: "Restarting the application forces the identity to obtain a new token with up-to-date claims"
+        correct: false
+        why:
+          fr: "Il est impossible de forcer le renouvellement du jeton d'une managed identity avant son expiration."
+          en: "It is not possible to force a managed identity's token to be refreshed before it expires."
+      - id: d
+        fr: "L'appartenance à un groupe n'est jamais prise en compte pour une managed identity ; il faut toujours une attribution directe"
+        en: "Group membership is never honored for a managed identity; a direct assignment is always required"
+        correct: false
+        why:
+          fr: "Un groupe fonctionne pour les managed identities, avec la limite du délai lié au cache des jetons."
+          en: "Groups do work for managed identities, with the limit of the token cache delay."
+    explanation:
+      fr: "Les appartenances à des groupes ou rôles d'application sont des revendications du jeton ; les jetons des managed identities sont mis en cache environ 24 heures par URI de ressource et ne peuvent pas être renouvelés de force. Microsoft recommande une user-assigned identity avec permissions directes pour un effet rapide."
+      en: "Group and app role memberships are token claims; managed identity tokens are cached for about 24 hours per resource URI and cannot be force-refreshed. Microsoft recommends a user-assigned identity with direct permissions for a fast effect."
+    lessonId: sc500-d1-managed-identities
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identity-best-practice-recommendations
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identities-faq
+    tags: [managed-identity, token-cache, groups]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-6-07
+    certId: sc-500
+    skillIds: [D1.1.6]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Une application Microsoft Entra hébergée sur une VM Azure doit obtenir des jetons sans aucun secret ni certificat, en s'appuyant sur une managed identity de la VM (cloud global). Quelle configuration de federated identity credential sur l'application est valide ?"
+      en: "A Microsoft Entra application hosted on an Azure VM must obtain tokens without any secret or certificate, relying on a managed identity of the VM (global cloud). Which federated identity credential configuration on the application is valid?"
+    options:
+      - id: a
+        fr: "Issuer https://login.microsoftonline.com/{tenant}/v2.0, subject = Object (principal) ID d'une user-assigned identity, audience api://AzureADTokenExchange"
+        en: "Issuer https://login.microsoftonline.com/{tenant}/v2.0, subject = Object (principal) ID of a user-assigned identity, audience api://AzureADTokenExchange"
+        correct: true
+        why:
+          fr: "Ce sont les valeurs attendues : seule une user-assigned managed identity est utilisable, l'issuer et le subject sont vérifiés à l'échange, et l'audience du cloud global est api://AzureADTokenExchange."
+          en: "These are the expected values: only a user-assigned managed identity can be used, issuer and subject are checked at exchange, and the global cloud audience is api://AzureADTokenExchange."
+      - id: b
+        fr: "Le même paramétrage, mais avec le client ID de la managed identity comme subject"
+        en: "The same setup, but with the managed identity's client ID as the subject"
+        correct: false
+        why:
+          fr: "Le subject doit être exactement l'Object (principal) ID de l'identité ; sinon l'échange de jeton est rejeté, et l'erreur n'apparaît qu'à ce moment-là."
+          en: "The subject must exactly match the identity's Object (principal) ID; otherwise the token exchange is rejected, and the error only shows at that point."
+      - id: c
+        fr: "Le même paramétrage, mais avec un caractère générique dans le subject pour couvrir toutes les identités du groupe de ressources"
+        en: "The same setup, but with a wildcard in the subject to cover every identity of the resource group"
+        correct: false
+        why:
+          fr: "Les caractères génériques ne sont pris en charge dans aucune propriété d'un federated identity credential."
+          en: "Wildcard characters are not supported in any federated identity credential property."
+      - id: d
+        fr: "Le même paramétrage, mais avec la system-assigned identity de la VM comme credential"
+        en: "The same setup, but with the VM's system-assigned identity as the credential"
+        correct: false
+        why:
+          fr: "Seules les user-assigned managed identities peuvent servir de credential."
+          en: "Only user-assigned managed identities can be used as the credential."
+    explanation:
+      fr: "Une managed identity peut servir de federated identity credential sur une application Microsoft Entra : user-assigned uniquement, issuer et subject validés à l'échange, subject = Object (principal) ID, audience api://AzureADTokenExchange dans le cloud global. Maximum 20 federated identity credentials, sans caractère générique."
+      en: "A managed identity can act as a federated identity credential on a Microsoft Entra application: user-assigned only, issuer and subject validated at exchange, subject = Object (principal) ID, audience api://AzureADTokenExchange in the global cloud. Maximum 20 federated identity credentials, no wildcards."
+    lessonId: sc500-d1-managed-identities
+    sources:
+      - https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-config-app-trust-managed-identity
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview
+    tags: [managed-identity, federated-identity-credential, workload-identity-federation]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-1-6-08
+    certId: sc-500
+    skillIds: [D1.1.6]
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Une équipe supprime une user-assigned managed identity qui avait des rôles sur un compte de stockage. Quelles deux affirmations sont exactes ?"
+      en: "A team deletes a user-assigned managed identity that held roles on a storage account. Which two statements are correct?"
+    options:
+      - id: a
+        fr: "Les attributions de rôle de l'identité ne sont pas supprimées automatiquement ; elles apparaissent avec Identity not found et doivent être retirées à la main"
+        en: "The identity's role assignments are not deleted automatically; they show as Identity not found and must be removed manually"
+        correct: true
+        why:
+          fr: "Les attributions de rôle subsistent après la suppression d'une identité, system-assigned ou user-assigned, et comptent dans la limite d'attributions de l'abonnement."
+          en: "Role assignments remain after an identity is deleted, system-assigned or user-assigned, and count toward the subscription's assignment limit."
+      - id: b
+        fr: "Les jetons déjà émis restent valables jusqu'à leur expiration, et Azure RBAC continue de les accepter"
+        en: "Tokens already issued remain valid until they expire, and Azure RBAC keeps accepting them"
+        correct: true
+        why:
+          fr: "Une ressource ne peut plus demander de nouveaux jetons, mais les jetons existants valent jusqu'à leur expiration ; certains systèmes, dont Azure RBAC, les acceptent jusque-là."
+          en: "A resource can no longer request new tokens, but existing tokens are valid until they expire; some systems, including Azure RBAC, accept them until then."
+      - id: c
+        fr: "Les attributions de rôle sont supprimées en cascade, comme pour une system-assigned identity"
+        en: "Role assignments are deleted in cascade, as with a system-assigned identity"
+        correct: false
+        why:
+          fr: "Ni l'une ni l'autre ne supprime les attributions de rôle ; ce nettoyage est manuel dans les deux cas."
+          en: "Neither type removes role assignments; cleanup is manual in both cases."
+      - id: d
+        fr: "L'identité peut être restaurée depuis la suppression réversible pendant 30 jours"
+        en: "The identity can be restored from soft delete within 30 days"
+        correct: false
+        why:
+          fr: "Le service principal est conservé 30 jours en suppression réversible et reste visible, mais il ne peut être ni restauré ni supprimé définitivement."
+          en: "The service principal is kept for 30 days in soft delete and can be viewed, but it can be neither restored nor permanently deleted."
+    explanation:
+      fr: "Supprimer une managed identity n'efface pas ses attributions de rôle (Identity not found, ObjectType Unknown) et n'invalide pas les jetons déjà émis avant leur expiration. La suppression est réversible 30 jours pour l'affichage seulement, sans restauration possible."
+      en: "Deleting a managed identity does not erase its role assignments (Identity not found, ObjectType Unknown) and does not invalidate tokens already issued before they expire. Soft delete lasts 30 days for viewing only, with no restore."
+    lessonId: sc500-d1-managed-identities
+    sources:
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identity-best-practice-recommendations
+      - https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identities-faq
+    tags: [managed-identity, lifecycle, role-assignment]
+    status: verified
+    verifiedAt: 2026-09-27

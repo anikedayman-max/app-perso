@@ -1,0 +1,249 @@
+questions:
+  - id: ccarf-q-1601
+    certId: ccar-f
+    skillIds: [D1.1.6]
+    type: single
+    difficulty: 1
+    caseStudyId: claude-code-ci
+    stem:
+      fr: "Votre revue automatique en CI examine chaque pull request selon les trois mêmes aspects, dans le même ordre : style, sécurité, puis couverture de tests. La liste des aspects ne change jamais selon le contenu de la PR. Un prompt unique qui traite les trois aspects à la fois donne des résultats superficiels sur certains d'entre eux. Quelle stratégie de décomposition correspond le mieux à ce cas ?"
+      en: "Your automated CI review examines every pull request for the same three aspects, in the same order: style, security, then test coverage. The list of aspects never changes with the content of the PR. A single prompt covering all three aspects at once gives shallow results on some of them. Which decomposition strategy best fits this case?"
+    options:
+      - id: a
+        fr: "Un pipeline séquentiel fixe (prompt chaining) : une étape par vérification, dans un ordre fixé à l'avance"
+        en: "A fixed sequential pipeline (prompt chaining): one step per check, in an order fixed in advance"
+        correct: true
+        why:
+          fr: "Le nombre et l'ordre des étapes sont connus et stables pour chaque PR : c'est exactement le cas où un pipeline fixe convient, au prix d'un peu de latence contre plus de précision par étape."
+          en: "The number and order of steps are known and stable for every PR: this is exactly the case a fixed pipeline fits, trading a little latency for higher accuracy per step."
+      - id: b
+        fr: "Une décomposition adaptative : laisser un processus pilote générer les vérifications à effectuer à partir de ce que révèle chaque PR"
+        en: "Adaptive decomposition: let a lead process generate the checks to run from what each PR reveals"
+        correct: false
+        why:
+          fr: "La décomposition adaptative sert quand l'étape suivante dépend de ce que révèle la précédente ; ici, les mêmes vérifications s'appliquent toujours, sans rien à découvrir avant de les fixer."
+          en: "Adaptive decomposition fits when the next step depends on what the previous one reveals; here, the same checks always apply, with nothing to discover before fixing them."
+      - id: c
+        fr: "Une seule vérification qui traite le style, la sécurité et la couverture de tests dans le même appel, sans les séparer en étapes"
+        en: "A single check that handles style, security, and test coverage in the same call, without separating them into steps"
+        correct: false
+        why:
+          fr: "C'est la configuration qui donne déjà des résultats superficiels ; traiter chaque aspect dans un appel dédié rend chaque appel plus simple et lui permet de concentrer son attention sur un seul aspect."
+          en: "This is the setup already giving shallow results; handling each aspect in a dedicated call makes each call an easier task and lets it focus its attention on one aspect."
+    explanation:
+      fr: "Quand les étapes d'une revue sont connues et stables à l'avance et qu'un appel unique ne suffit pas, un pipeline séquentiel fixe (prompt chaining) est le bon choix ; la décomposition adaptative se réserve aux cas où l'étape suivante dépend de ce qui est découvert."
+      en: "When a review's steps are known and stable in advance and a single call is not enough, a fixed sequential pipeline (prompt chaining) is the right choice; adaptive decomposition is reserved for cases where the next step depends on what is discovered."
+    lessonId: ccarf-d1-task-decomposition
+    sources:
+      - https://www.anthropic.com/engineering/building-effective-agents
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-1602
+    certId: ccar-f
+    skillIds: [D1.1.6]
+    type: single
+    difficulty: 2
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Un outil de productivité pour développeurs doit revoir un diff de plusieurs centaines de fichiers dans une base legacy. Une première tentative traite tout le diff en une seule passe et manque des incohérences entre fichiers. Comment redécomposer cette revue pour éviter ce problème ?"
+      en: "A developer-productivity tool must review a several-hundred-file diff in a legacy codebase. A first attempt handles the whole diff in one pass and misses inconsistencies between files. How should this review be redecomposed to avoid that problem?"
+    options:
+      - id: a
+        fr: "En une passe d'analyse locale par fichier, suivie d'une passe distincte d'intégration inter-fichiers sur l'ensemble des constats"
+        en: "As a per-file local analysis pass, followed by a separate cross-file integration pass over the accumulated findings"
+        correct: true
+        why:
+          fr: "Séparer l'analyse locale de l'intégration garde chaque appel concentré sur un fichier, et donne à l'intégration une étape dédiée pour repérer les incohérences entre fichiers."
+          en: "Separating local analysis from integration keeps each call focused on one file, and gives integration a dedicated step to catch cross-file inconsistencies."
+      - id: b
+        fr: "En augmentant le nombre maximal de tokens de sortie pour que la passe unique puisse tout couvrir en plus de détail"
+        en: "By raising the maximum output tokens so the single pass can cover everything in more detail"
+        correct: false
+        why:
+          fr: "Le problème n'est pas la longueur de la sortie mais la dilution de l'attention sur trop de fichiers dans un même appel ; une seule passe plus longue ne crée toujours pas d'étape dédiée à l'intégration."
+          en: "The problem is not output length but attention diluted across too many files in one call; a longer single pass still creates no dedicated integration step."
+      - id: c
+        fr: "En ne gardant qu'une passe d'intégration inter-fichiers, sans analyse locale préalable par fichier"
+        en: "By keeping only a cross-file integration pass, with no prior per-file local analysis"
+        correct: false
+        why:
+          fr: "Sans analyse locale préalable, l'étape d'intégration n'a aucun constat par fichier à comparer ; les deux passes sont complémentaires, pas substituables."
+          en: "Without prior local analysis, the integration step has no per-file findings to compare; the two passes are complementary, not substitutable."
+    explanation:
+      fr: "La revue d'un gros diff se décompose en passes d'analyse locale par fichier plus une passe séparée d'intégration inter-fichiers, ce qui évite de diluer l'attention sur tout le diff et donne un espace dédié aux problèmes de cohérence entre fichiers."
+      en: "Reviewing a large diff decomposes into per-file local analysis passes plus a separate cross-file integration pass, which avoids diluting attention across the whole diff and gives cross-file consistency issues a dedicated space."
+    lessonId: ccarf-d1-task-decomposition
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+      - https://www.anthropic.com/engineering/building-effective-agents
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-1603
+    certId: ccar-f
+    skillIds: [D1.1.6]
+    type: multi
+    difficulty: 2
+    caseStudyId: research-system
+    stem:
+      fr: "Dans un système de recherche multi-agents, un processus pilote décompose une requête en sous-tâches avant de lancer les unités qui font le travail. Parmi les affirmations suivantes sur la décomposition adaptative de ce processus pilote, lesquelles sont correctes ? (Choisir toutes les réponses correctes.)"
+      en: "In a multi-agent research system, a lead process decomposes a query into subtasks before the units doing the work run. Which of the following statements about that lead process's adaptive decomposition are correct? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Après un cycle de recherche, le processus pilote synthétise les résultats et décide si des recherches supplémentaires sont nécessaires"
+        en: "After a round of research, the lead process synthesizes the results and decides whether more research is needed"
+        correct: true
+        why:
+          fr: "C'est exactement le mécanisme décrit : le processus pilote évalue les résultats du cycle pour décider de la suite."
+          en: "This is exactly the described mechanism: the lead process evaluates the round's results to decide what comes next."
+      - id: b
+        fr: "S'il détermine que d'autres recherches sont nécessaires, le processus pilote peut créer des sous-agents supplémentaires chargés de nouvelles sous-tâches, ou affiner sa stratégie"
+        en: "If it determines more research is needed, the lead process can create additional subagents with new subtasks, or refine its strategy"
+        correct: true
+        why:
+          fr: "C'est ce que décrit Anthropic pour son système de recherche : le pilote peut créer des sous-agents supplémentaires ou affiner sa stratégie à partir de ce qui a été découvert."
+          en: "This is what Anthropic describes for its research system: the lead can create additional subagents or refine its strategy from what was found."
+      - id: c
+        fr: "L'ensemble complet des sous-tâches est figé dès la décomposition initiale de la requête et ne change jamais ensuite"
+        en: "The complete set of subtasks is fixed at the initial query decomposition and never changes afterward"
+        correct: false
+        why:
+          fr: "C'est le contraire de la décomposition adaptative : le plan peut évoluer après chaque cycle selon les découvertes intermédiaires."
+          en: "This is the opposite of adaptive decomposition: the plan can evolve after each round based on intermediate findings."
+      - id: d
+        fr: "Cette adaptation s'appuie sur les découvertes intermédiaires faites pendant l'exécution, pas seulement sur la requête initiale"
+        en: "This adaptation is driven by intermediate findings gathered during execution, not only by the initial query"
+        correct: true
+        why:
+          fr: "Le modèle doit opérer de façon autonome sur plusieurs cycles et décider des directions à suivre à partir des découvertes intermédiaires, pas seulement de la requête de départ."
+          en: "The model must operate autonomously across several rounds and decide which directions to pursue from intermediate findings, not just the starting query."
+    explanation:
+      fr: "La décomposition adaptative d'un processus pilote se caractérise par une synthèse après chaque cycle, la possibilité de créer des sous-agents (sous-tâches) supplémentaires ou d'affiner la stratégie, et une dépendance aux découvertes intermédiaires ; un ensemble de sous-tâches figé dès le départ correspondrait plutôt à un pipeline fixe."
+      en: "A lead process's adaptive decomposition is characterized by synthesizing after each round, the ability to create additional subagents (subtasks) or refine strategy, and a dependence on intermediate findings; a subtask set fixed from the start would instead describe a fixed pipeline."
+    lessonId: ccarf-d1-task-decomposition
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-1604
+    certId: ccar-f
+    skillIds: [D1.1.6]
+    type: single
+    difficulty: 1
+    caseStudyId: support-agent
+    stem:
+      fr: "Pour valider une demande de remboursement standard, votre agent de support suit toujours les mêmes étapes dans le même ordre : vérifier l'identité du client, consulter la commande, appliquer la politique de remboursement. Pour ce cas précis, quelle décomposition est la mieux adaptée ?"
+      en: "To validate a standard refund request, your support agent always follows the same steps in the same order: verify the customer's identity, look up the order, apply the refund policy. For this specific case, which decomposition best fits?"
+    options:
+      - id: a
+        fr: "Un pipeline séquentiel fixe, puisque les étapes et leur ordre sont connus et identiques pour chaque demande standard"
+        en: "A fixed sequential pipeline, since the steps and their order are known and identical for every standard request"
+        correct: true
+        why:
+          fr: "Quand le nombre et l'ordre des étapes sont prévisibles à l'avance, la décomposition en pipeline fixe convient exactement à ce cas."
+          en: "When the number and order of steps are predictable in advance, a fixed-pipeline decomposition fits exactly this case."
+      - id: b
+        fr: "Une décomposition adaptative, pour laisser l'agent générer de nouvelles étapes à chaque demande selon ce qu'il découvre"
+        en: "An adaptive decomposition, to let the agent generate new steps for each request based on what it discovers"
+        correct: false
+        why:
+          fr: "Rien dans cette demande standard ne varie d'un cas à l'autre au point de justifier de régénérer les étapes ; la décomposition adaptative sert les cas où l'étape suivante dépend vraiment de ce qui est découvert."
+          en: "Nothing in this standard request varies enough case to case to justify regenerating the steps; adaptive decomposition serves cases where the next step truly depends on what is discovered."
+    explanation:
+      fr: "Une demande standard aux étapes connues et stables se décompose en pipeline séquentiel fixe ; la décomposition adaptative se réserve aux demandes ambiguës où le chemin ne peut pas être prévu à l'avance."
+      en: "A standard request with known, stable steps decomposes as a fixed sequential pipeline; adaptive decomposition is reserved for ambiguous requests whose path cannot be predicted in advance."
+    lessonId: ccarf-d1-task-decomposition
+    sources:
+      - https://www.anthropic.com/engineering/building-effective-agents
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-1605
+    certId: ccar-f
+    skillIds: [D1.1.6]
+    type: single
+    difficulty: 2
+    caseStudyId: data-extraction
+    stem:
+      fr: "Un système d'extraction de données traite chaque document en deux appels séquentiels au modèle : le premier extrait les champs, le second les normalise pour le système en aval. Entre les deux, du code valide la sortie du premier appel contre un schéma JSON et arrête le traitement du document si elle n'est pas conforme. Comment décrire ce contrôle ?"
+      en: "A data-extraction system processes each document with two sequential model calls: the first extracts the fields, the second normalizes them for the downstream system. Between the two, code validates the first call's output against a JSON schema and stops processing the document if it does not conform. How is that check best described?"
+    options:
+      - id: a
+        fr: "Un contrôle programmatique (gate) dans un pipeline de prompt chaining, qui vérifie une sortie intermédiaire avant de laisser la chaîne continuer"
+        en: "A programmatic gate in a prompt-chaining pipeline, checking an intermediate output before letting the chain continue"
+        correct: true
+        why:
+          fr: "Le prompt chaining admet des contrôles programmatiques sur les étapes intermédiaires pour vérifier que le processus reste sur la bonne voie ; ici, le contrôle laisse passer ou arrête, sans ajouter ni réordonner d'étape."
+          en: "Prompt chaining allows programmatic checks on intermediate steps to make sure the process is still on track; here the check passes or stops the chain, without adding or reordering steps."
+      - id: b
+        fr: "Une décomposition adaptative, puisque le traitement peut s'arrêter selon le contenu du document"
+        en: "Adaptive decomposition, since processing can stop depending on the document's content"
+        correct: false
+        why:
+          fr: "S'arrêter sur un échec de validation ne crée aucune nouvelle sous-tâche : les deux étapes et leur ordre restent fixés à l'avance, ce qui est la marque d'un pipeline fixe."
+          en: "Stopping on a validation failure creates no new subtask: the two steps and their order remain fixed in advance, which is the hallmark of a fixed pipeline."
+      - id: c
+        fr: "Une boucle évaluateur-optimiseur, dans laquelle un appel au modèle évalue la sortie et renvoie un retour pour l'améliorer"
+        en: "An evaluator-optimizer loop, in which a model call evaluates the output and feeds back improvements"
+        correct: false
+        why:
+          fr: "Dans un évaluateur-optimiseur, c'est un appel au modèle qui évalue et renvoie un retour en boucle ; ici, la vérification est du code déterministe qui ne renvoie rien au modèle."
+          en: "In an evaluator-optimizer, an LLM call provides the evaluation and feedback in a loop; here the check is deterministic code that sends nothing back to the model."
+    explanation:
+      fr: "Dans un pipeline séquentiel fixe, un contrôle programmatique (gate) peut valider la sortie d'une étape intermédiaire avant de continuer ; il laisse passer ou arrête la chaîne sans changer le nombre ni l'ordre des étapes, et il n'est pas un appel au modèle."
+      en: "In a fixed sequential pipeline, a programmatic gate can validate an intermediate step's output before continuing; it passes or stops the chain without changing the number or order of steps, and it is not a model call."
+    lessonId: ccarf-d1-task-decomposition
+    sources:
+      - https://www.anthropic.com/engineering/building-effective-agents
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-1606
+    certId: ccar-f
+    skillIds: [D1.1.6]
+    type: single
+    difficulty: 3
+    caseStudyId: claude-code-dev
+    stem:
+      fr: "On vous demande d'« ajouter une couverture de tests complète » à une base de code legacy dont vous ne connaissez pas encore la structure. Quelle décomposition initiale respecte le mieux la valeur des plans d'investigation adaptatifs pour ce type de tâche ouverte ?"
+      en: 'You are asked to "add comprehensive test coverage" to a legacy codebase whose structure you do not yet know. Which initial decomposition best respects the value of adaptive investigation plans for this kind of open-ended task?'
+    options:
+      - id: a
+        fr: "Cartographier d'abord la structure et la couverture existante, identifier ensuite les zones à plus fort impact, puis bâtir un plan priorisé qui continue de s'adapter aux dépendances découvertes"
+        en: "First map the existing structure and coverage, then identify the highest-impact areas, then build a prioritized plan that keeps adapting to discovered dependencies"
+        correct: true
+        why:
+          fr: "C'est la mise en œuvre de la décomposition adaptative pour une tâche ouverte : explorer avant de fixer les sous-tâches, puis laisser le plan évoluer à mesure que les dépendances apparaissent."
+          en: "This is adaptive decomposition applied to an open-ended task: investigate before fixing subtasks, then let the plan evolve as dependencies appear."
+      - id: b
+        fr: "Écrire dès le premier jour la liste complète et définitive des fichiers à tester, dans l'ordre alphabétique, sans étape d'exploration préalable"
+        en: "Write, on day one, the complete and final list of files to test, in alphabetical order, with no prior exploration step"
+        correct: false
+        why:
+          fr: "Fixer la liste complète avant toute exploration ignore ce que la cartographie de la base de code aurait révélé, et l'ordre alphabétique ne priorise pas selon l'impact."
+          en: "Fixing the complete list before any exploration ignores what mapping the codebase would have revealed, and alphabetical order does not prioritize by impact."
+      - id: c
+        fr: "Lancer immédiatement l'écriture de tests sur tous les fichiers en parallèle, sans étape de cartographie ni de priorisation préalable"
+        en: "Immediately start writing tests for every file in parallel, with no prior mapping or prioritization step"
+        correct: false
+        why:
+          fr: "Sans cartographie ni priorisation, l'effort ne cible pas les zones à fort impact et ne peut pas s'adapter aux dépendances entre modules découvertes en cours de route."
+          en: "Without mapping or prioritization, the effort does not target high-impact areas and cannot adapt to module dependencies discovered along the way."
+    explanation:
+      fr: "Pour une tâche ouverte comme ajouter des tests à une base legacy, la décomposition adaptative commence par explorer la structure, priorise ensuite les zones à fort impact, puis continue d'ajuster le plan à mesure que les dépendances sont découvertes, plutôt que de fixer une liste de tâches dès le départ."
+      en: "For an open-ended task like adding tests to a legacy codebase, adaptive decomposition starts by exploring the structure, then prioritizes high-impact areas, then keeps adjusting the plan as dependencies are discovered, rather than fixing a task list from the start."
+    lessonId: ccarf-d1-task-decomposition
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+      - https://code.claude.com/docs/en/best-practices
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"

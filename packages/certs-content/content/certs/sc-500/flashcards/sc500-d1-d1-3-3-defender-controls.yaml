@@ -1,0 +1,135 @@
+lessonId: sc500-d1-d1-3-3-defender-controls
+cards:
+  - id: mcsb-default
+    kind: definition
+    front:
+      fr: Quelle est la norme de sécurité appliquée par défaut à Azure, AWS et GCP dans Defender for Cloud?
+      en: What is the default security standard applied to Azure, AWS, and GCP in Defender for Cloud?
+    back:
+      fr: "Microsoft Cloud Security Benchmark (MCSB). Elle est automatiquement assignée à chaque abonnement Azure, compte AWS et projet GCP."
+      en: "Microsoft Cloud Security Benchmark (MCSB). It is automatically assigned to every Azure subscription, AWS account, and GCP project."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/concept-regulatory-compliance
+
+  - id: recommendation-vs-alert
+    kind: trap
+    front:
+      fr: "Expliquez la différence critique entre une RECOMMENDATION et une THREAT ALERT dans Defender for Cloud."
+      en: "Explain the critical difference between a RECOMMENDATION and a THREAT ALERT in Defender for Cloud."
+    back:
+      fr: "RECOMMENDATION = évaluation de POSTURE. THREAT ALERT = détection TEMPS RÉEL d'une attaque active. Les recommandations améliorent Secure Score; les alertes ne le font pas directement."
+      en: "RECOMMENDATION = assessment of CONFIGURATION POSTURE. THREAT ALERT = REAL-TIME detection of active attack. Recommendations improve Secure Score; alerts do not directly."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/security-policy-concept
+      - https://learn.microsoft.com/azure/defender-for-cloud/alerts-overview
+
+  - id: secure-score-all-or-nothing
+    kind: trap
+    front:
+      fr: "Si vous corrigez 3 recommandations sur 4 dans un contrôle de sécurité, le Secure Score augmente-t-il?"
+      en: "If you fix 3 out of 4 recommendations in a security control, does Secure Score increase?"
+    back:
+      fr: "NON. Le Secure Score n'augmente que quand TOUS les défauts d'une ressource sont corrigés dans ce contrôle."
+      en: "NO. Secure Score only increases when ALL issues for a resource are remediated in that control."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/secure-score-security-controls
+
+  - id: compliance-states
+    kind: definition
+    front:
+      fr: "Listez les trois états d'un contrôle de conformité dans Defender for Cloud."
+      en: "List the three states of a compliance control in Defender for Cloud."
+    back:
+      fr: "1. CONFORME (cercle vert). 2. NON-CONFORME (cercle rouge). 3. NON ÉVALUABLE (gris) = évaluation manuelle requise."
+      en: "1. COMPLIANT (green circle). 2. NON-COMPLIANT (red circle). 3. UNAVAILABLE (gray) = manual evaluation required."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/concept-regulatory-compliance-standards
+
+  - id: cspm-plans
+    kind: comparison
+    front:
+      fr: "Quelle est la différence entre Foundational CSPM et Defender CSPM?"
+      en: "What is the difference between Foundational CSPM and Defender CSPM?"
+    back:
+      fr: "Foundational (GRATUIT) = recommandations, Secure Score. Defender CSPM (PAYANT) = attack path analysis, risk prioritization, custom recommendations, governance rules."
+      en: "Foundational (FREE) = recommendations, Secure Score. Defender CSPM (PAID) = attack path analysis, risk prioritization, custom recommendations, governance rules."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/concept-cloud-security-posture-management
+
+  - id: multicloud-coverage
+    kind: fact
+    front:
+      fr: "Quels plans Defender sont disponibles sur AWS ET Azure ET GCP de manière cohérente?"
+      en: "Which Defender plans are available on AWS AND Azure AND GCP consistently?"
+    back:
+      fr: "Defender for Servers, Containers, CSPM, DevOps. Autres plans (Storage, App Service, SQL) = Azure uniquement."
+      en: "Defender for Servers, Containers, CSPM, DevOps. Other plans (Storage, App Service, SQL) = Azure only."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/multicloud-support-matrix
+
+  - id: defender-storage
+    kind: definition
+    front:
+      fr: "Defender for Storage protège contre quels types de menaces principales?"
+      en: "What main threat types does Defender for Storage protect against?"
+    back:
+      fr: "Malware distribué, fuite de données sensibles, abus de jeton SAS, corruption de données. Protège Blob, Files, Data Lake."
+      en: "Malware distribution, sensitive data exfiltration, SAS token abuse, data corruption. Protects Blob, Files, Data Lake."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/defender-for-storage-introduction
+
+  - id: dangling-dns
+    kind: fact
+    front:
+      fr: "Quel plan Defender offre la détection DNS 'dangling' pour App Service?"
+      en: "Which Defender plan offers 'dangling DNS' detection for App Service?"
+    back:
+      fr: "Defender for App Service. Détecte les entrées DNS orphelines pointant vers des ressources supprimées, prévenant les attaques de takeover."
+      en: "Defender for App Service. Detects orphaned DNS entries pointing to deleted resources, preventing subdomain takeover attacks."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/defender-for-app-service-introduction
+
+  - id: alert-retention
+    kind: fact
+    front:
+      fr: "Combien de temps les alertes de menace restent-elles visibles dans Defender for Cloud?"
+      en: "How long do threat alerts remain visible in Defender for Cloud?"
+    back:
+      fr: "90 jours. Les organisations doivent exporter continuellement vers SIEM pour archivage long-terme."
+      en: "90 days. Organizations must continuously export to SIEM for long-term archive."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/alerts-overview
+
+  - id: governance-rules
+    kind: definition
+    front:
+      fr: "Qu'est-ce qu'une 'règle de gouvernance' dans Defender CSPM?"
+      en: "What is a 'governance rule' in Defender CSPM?"
+    back:
+      fr: "Permet d'assigner des tâches de correction aux propriétaires de ressources et tracker la progression. Note: c'est du tracking, pas de l'enforcement."
+      en: "Enables assigning remediation tasks to resource owners and tracking progress. Note: it is tracking, not enforcement."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/governance-rules
+
+  - id: foundational-opt-in
+    kind: fact
+    front:
+      fr: "Vrai ou faux: Foundational CSPM sera opt-in pour tous les abonnements Azure existants à partir du 27 oct 2026?"
+      en: "True or false: Foundational CSPM will be opt-in for all existing Azure subscriptions starting Oct 27, 2026?"
+    back:
+      fr: "FAUX. Opt-in UNIQUEMENT pour les NOUVEAUX abonnements. Les existants gardent Foundational CSPM activé."
+      en: "FALSE. Opt-in ONLY for NEW subscriptions. Existing subscriptions keep Foundational CSPM enabled."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/foundational-cspm-opt-in
+
+  - id: databases-subplans
+    kind: definition
+    front:
+      fr: "Décrivez les 4 sous-plans de Defender for Databases."
+      en: "Describe the 4 sub-plans of Defender for Databases."
+    back:
+      fr: "1. Azure SQL (Azure) 2. SQL Servers on Machines (multicloud via Arc) 3. Open-source Databases (PostgreSQL, MySQL) 4. Cosmos DB (Azure)."
+      en: "1. Azure SQL (Azure) 2. SQL Servers on Machines (multicloud via Arc) 3. Open-source Databases (PostgreSQL, MySQL) 4. Cosmos DB (Azure)."
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/defender-sql-introduction
+      - https://learn.microsoft.com/azure/defender-for-cloud/defender-for-databases-introduction

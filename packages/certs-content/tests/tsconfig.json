@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.json",
+  // Tests portés de CertSprint, écrits sans cette option : les index
+  // y sont garantis par les fixtures.
+  "compilerOptions": { "noUncheckedIndexedAccess": false },
+  "include": [".", "../src", "../vitest.config.ts"]
+}

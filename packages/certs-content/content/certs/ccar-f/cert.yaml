@@ -1,0 +1,241 @@
+# CCAR-F blueprint. Domains and task statements are copied verbatim from the official exam guide
+# (studyGuideUrl, version 1.0, effective July 2026). The guide numbers task statements 1.1 to 5.6
+# directly under each domain; CertSprint's three-level model gets one section per domain, and each
+# skill keeps the guide's number in `ref`. The guide is a PDF, so `pnpm content:drift` cannot check
+# it: re-read it by hand and update blueprintVerifiedAt.
+id: ccar-f
+code: CCAR-F
+title:
+  en: Claude Certified Architect – Foundations
+  fr: Claude Certified Architect – Foundations
+sourceHosts:
+  - platform.claude.com
+  - code.claude.com
+  - modelcontextprotocol.io
+  - www.anthropic.com
+  - everpath-course-content.s3-accelerate.amazonaws.com
+studyGuideUrl: https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+blueprintVerifiedAt: "2026-09-27"
+# Scaled score from 100 to 1,000; the cut score is 720.
+passingScore: 720
+
+exam:
+  questionCount:
+    value: 60
+    confirmed: true
+    source: https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  durationMinutes:
+    value: 120
+    confirmed: true
+    source: https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+
+officialResources:
+  - kind: study-guide
+    label: { en: "Exam guide (PDF)", fr: "Guide d'examen (PDF)" }
+    url: https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+  - kind: certification-page
+    label:
+      {
+        en: "Certification page (Anthropic Partner Academy)",
+        fr: "Page de la certification (Anthropic Partner Academy)",
+      }
+    url: https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification
+  - kind: training
+    label: { en: "Anthropic Academy courses", fr: "Cours Anthropic Academy" }
+    url: https://anthropic.skilljar.com/
+
+domains:
+  - id: D1
+    title:
+      { en: "Agentic Architecture & Orchestration", fr: "Architecture agentique et orchestration" }
+    weight: { min: 27, max: 27 }
+    sections:
+      - id: D1.1
+        title: { en: "Task statements", fr: "Énoncés de tâches" }
+        skills:
+          - id: D1.1.1
+            ref: "1.1"
+            title:
+              en: "Design and implement agentic loops for autonomous task execution"
+              fr: "Concevoir et implémenter des boucles agentiques pour l'exécution autonome de tâches"
+          - id: D1.1.2
+            ref: "1.2"
+            title:
+              en: "Orchestrate multi-agent systems with coordinator-subagent patterns"
+              fr: "Orchestrer des systèmes multi-agents avec des patterns coordinateur-sous-agents"
+          - id: D1.1.3
+            ref: "1.3"
+            title:
+              en: "Configure subagent invocation, context passing, and spawning"
+              fr: "Configurer l'invocation, le passage de contexte et le lancement des sous-agents"
+          - id: D1.1.4
+            ref: "1.4"
+            title:
+              en: "Implement multi-step workflows with enforcement and handoff patterns"
+              fr: "Implémenter des workflows multi-étapes avec contrôle d'exécution et passage de relais"
+          - id: D1.1.5
+            ref: "1.5"
+            title:
+              en: "Apply Agent SDK hooks for tool call interception and data normalization"
+              fr: "Utiliser les hooks de l'Agent SDK pour intercepter les appels d'outils et normaliser les données"
+          - id: D1.1.6
+            ref: "1.6"
+            title:
+              en: "Design task decomposition strategies for complex workflows"
+              fr: "Concevoir des stratégies de décomposition de tâches pour des workflows complexes"
+          - id: D1.1.7
+            ref: "1.7"
+            title:
+              en: "Manage session state, resumption, and forking"
+              fr: "Gérer l'état de session, la reprise et le fork"
+  - id: D2
+    title: { en: "Tool Design & MCP Integration", fr: "Conception d'outils et intégration MCP" }
+    weight: { min: 18, max: 18 }
+    sections:
+      - id: D2.1
+        title: { en: "Task statements", fr: "Énoncés de tâches" }
+        skills:
+          - id: D2.1.1
+            ref: "2.1"
+            title:
+              en: "Design effective tool interfaces with clear descriptions and boundaries"
+              fr: "Concevoir des interfaces d'outils efficaces, avec des descriptions et des limites claires"
+          - id: D2.1.2
+            ref: "2.2"
+            title:
+              en: "Implement structured error responses for MCP tools"
+              fr: "Implémenter des réponses d'erreur structurées pour les outils MCP"
+          - id: D2.1.3
+            ref: "2.3"
+            title:
+              en: "Distribute tools appropriately across agents and configure tool choice"
+              fr: "Répartir les outils entre les agents et configurer tool choice"
+          - id: D2.1.4
+            ref: "2.4"
+            title:
+              en: "Integrate MCP servers into Claude Code and agent workflows"
+              fr: "Intégrer des serveurs MCP dans Claude Code et dans les workflows d'agents"
+          - id: D2.1.5
+            ref: "2.5"
+            title:
+              en: "Select and apply built-in tools (Read, Write, Edit, Bash, Grep, Glob) effectively"
+              fr: "Choisir et utiliser efficacement les outils intégrés (Read, Write, Edit, Bash, Grep, Glob)"
+  - id: D3
+    title:
+      {
+        en: "Claude Code Configuration & Workflows",
+        fr: "Configuration et workflows de Claude Code",
+      }
+    weight: { min: 20, max: 20 }
+    sections:
+      - id: D3.1
+        title: { en: "Task statements", fr: "Énoncés de tâches" }
+        skills:
+          - id: D3.1.1
+            ref: "3.1"
+            title:
+              en: "Configure CLAUDE.md files with appropriate hierarchy, scoping, and modular organization"
+              fr: "Configurer les fichiers CLAUDE.md avec la bonne hiérarchie, la bonne portée et une organisation modulaire"
+          - id: D3.1.2
+            ref: "3.2"
+            title:
+              en: "Create and configure custom slash commands and skills"
+              fr: "Créer et configurer des slash commands et des skills personnalisés"
+          - id: D3.1.3
+            ref: "3.3"
+            title:
+              en: "Apply path-specific rules for conditional convention loading"
+              fr: "Appliquer des règles par chemin pour charger les conventions de façon conditionnelle"
+          - id: D3.1.4
+            ref: "3.4"
+            title:
+              en: "Determine when to use plan mode vs direct execution"
+              fr: "Choisir entre plan mode et exécution directe"
+          - id: D3.1.5
+            ref: "3.5"
+            title:
+              en: "Apply iterative refinement techniques for progressive improvement"
+              fr: "Appliquer des techniques de raffinement itératif pour une amélioration progressive"
+          - id: D3.1.6
+            ref: "3.6"
+            title:
+              en: "Integrate Claude Code into CI/CD pipelines"
+              fr: "Intégrer Claude Code dans les pipelines CI/CD"
+  - id: D4
+    title:
+      {
+        en: "Prompt Engineering & Structured Output",
+        fr: "Prompt engineering et sortie structurée",
+      }
+    weight: { min: 20, max: 20 }
+    sections:
+      - id: D4.1
+        title: { en: "Task statements", fr: "Énoncés de tâches" }
+        skills:
+          - id: D4.1.1
+            ref: "4.1"
+            title:
+              en: "Design prompts with explicit criteria to improve precision and reduce false positives"
+              fr: "Concevoir des prompts aux critères explicites pour gagner en précision et réduire les faux positifs"
+          - id: D4.1.2
+            ref: "4.2"
+            title:
+              en: "Apply few-shot prompting to improve output consistency and quality"
+              fr: "Utiliser le few-shot prompting pour rendre les sorties plus cohérentes et de meilleure qualité"
+          - id: D4.1.3
+            ref: "4.3"
+            title:
+              en: "Enforce structured output using tool use and JSON schemas"
+              fr: "Imposer une sortie structurée avec le tool use et des schémas JSON"
+          - id: D4.1.4
+            ref: "4.4"
+            title:
+              en: "Implement validation, retry, and feedback loops for extraction quality"
+              fr: "Implémenter des boucles de validation, de nouvelle tentative et de feedback pour fiabiliser l'extraction"
+          - id: D4.1.5
+            ref: "4.5"
+            title:
+              en: "Design efficient batch processing strategies"
+              fr: "Concevoir des stratégies de traitement par lots efficaces"
+          - id: D4.1.6
+            ref: "4.6"
+            title:
+              en: "Design multi-instance and multi-pass review architectures"
+              fr: "Concevoir des architectures de revue multi-instances et multi-passes"
+  - id: D5
+    title: { en: "Context Management & Reliability", fr: "Gestion du contexte et fiabilité" }
+    weight: { min: 15, max: 15 }
+    sections:
+      - id: D5.1
+        title: { en: "Task statements", fr: "Énoncés de tâches" }
+        skills:
+          - id: D5.1.1
+            ref: "5.1"
+            title:
+              en: "Manage conversation context to preserve critical information across long interactions"
+              fr: "Gérer le contexte de conversation pour préserver les informations critiques au fil de longues interactions"
+          - id: D5.1.2
+            ref: "5.2"
+            title:
+              en: "Design effective escalation and ambiguity resolution patterns"
+              fr: "Concevoir des patterns efficaces d'escalade et de levée d'ambiguïté"
+          - id: D5.1.3
+            ref: "5.3"
+            title:
+              en: "Implement error propagation strategies across multi-agent systems"
+              fr: "Implémenter des stratégies de propagation d'erreurs dans les systèmes multi-agents"
+          - id: D5.1.4
+            ref: "5.4"
+            title:
+              en: "Manage context effectively in large codebase exploration"
+              fr: "Gérer efficacement le contexte lors de l'exploration de grandes bases de code"
+          - id: D5.1.5
+            ref: "5.5"
+            title:
+              en: "Design human review workflows and confidence calibration"
+              fr: "Concevoir des workflows de revue humaine et calibrer la confiance"
+          - id: D5.1.6
+            ref: "5.6"
+            title:
+              en: "Preserve information provenance and handle uncertainty in multi-source synthesis"
+              fr: "Préserver la provenance des informations et gérer l'incertitude dans les synthèses multi-sources"

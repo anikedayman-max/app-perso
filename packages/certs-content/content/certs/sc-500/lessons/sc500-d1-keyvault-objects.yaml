@@ -1,0 +1,371 @@
+id: sc500-d1-keyvault-objects
+certId: sc-500
+kind: skill
+skillIds: [D1.2.5]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-keyvault-foundations]
+title:
+  fr: "Key Vault : gérer les clés, les secrets et les certificats"
+  en: "Key Vault: managing keys, secrets and certificates"
+tldr:
+  fr:
+    - "Un vault contient trois types d'objets versionnés : clés, secrets, certificats. Créer un objet du même nom crée une nouvelle version ; on ne peut pas supprimer les versions précédentes."
+    - "Clés : jamais exportables (backup/restore uniquement). La rotation automatique repose sur une key rotation policy qui génère une nouvelle version avec un nouveau matériau de clé."
+    - "Secrets : pas de rotation native. On combine l'événement Event Grid SecretNearExpiry et une Azure Function ; une application qui lit le secret sans préciser de version obtient la dernière."
+    - "Certificats : un certificat crée une clé et un secret adressables du même nom. La stratégie du certificat (lifetime actions) pilote le renouvellement automatique, possible seulement avec un émetteur intégré (DigiCert, GlobalSign) ou Self."
+    - "Sauvegarde : objet par objet, en blob chiffré restaurable uniquement dans la même subscription et la même géographie Azure."
+  en:
+    - "A vault holds three kinds of versioned objects: keys, secrets, certificates. Creating an object with the same name creates a new version; previous versions cannot be deleted."
+    - "Keys are never exportable (backup/restore only). Automatic rotation relies on a key rotation policy that generates a new version with new key material."
+    - "Secrets have no built-in rotation. Combine the Event Grid SecretNearExpiry event with an Azure Function; an application that reads a secret without a version gets the latest one."
+    - "A certificate creates an addressable key and secret with the same name. The certificate policy (lifetime actions) drives automatic renewal, which works only with an integrated issuer (DigiCert, GlobalSign) or Self."
+    - "Backup works object by object, as an encrypted blob that can only be restored in the same Azure subscription and geography."
+visual:
+  kind: matrix
+  caption:
+    fr: "Trois types d'objets, trois mécanismes différents pour les faire vivre : rotation (clés), remplacement piloté par événement (secrets), renouvellement selon une stratégie (certificats)."
+    en: "Three object types, three different ways to keep them fresh: rotation (keys), event-driven replacement (secrets), policy-based renewal (certificates)."
+  recall: true
+  columns:
+    - Keys
+    - Secrets
+    - Certificates
+  rows:
+    - label: { fr: "Ce que c'est", en: "What it is" }
+      cells:
+        - fr: "Clé cryptographique JWK ; le matériau n'est jamais libéré (pas d'export)"
+          en: "JWK cryptographic key; the key material is never released (no export)"
+        - fr: "Valeur opaque (mot de passe, chaîne de connexion), 25 Ko maximum"
+          en: "Opaque value (password, connection string), 25 KB maximum"
+        - fr: "Certificat X.509 géré par Key Vault, construit sur une clé et un secret"
+          en: "X.509 certificate managed by Key Vault, built on a key and a secret"
+    - label:
+        { fr: "Effet de la date d'expiration (exp)", en: "Effect of the expiration date (exp)" }
+      cells:
+        - fr: "Opérations cryptographiques refusées hors fenêtre nbf/exp, sauf decrypt, release, unwrap et verify"
+          en: "Cryptographic operations refused outside the nbf/exp window, except decrypt, release, unwrap and verify"
+        - fr: "Informative : l'opération get fonctionne toujours sur un secret expiré"
+          en: "Informational: the get operation still works on an expired secret"
+        - fr: "Reflète l'expiration du certificat X.509 (lecture seule) ; utilisable pour la lecture, mais rejeté par une validation TLS"
+          en: "Mirrors the X.509 expiry (read-only); still readable, but rejected where TLS validates expiry"
+    - label: { fr: "Renouvellement automatique", en: "Automatic renewal" }
+      cells:
+        - fr: "Key rotation policy : action Rotate après la création ou avant l'expiration"
+          en: "Key rotation policy: Rotate action after creation or before expiry"
+        - fr: "Aucune stratégie native : Event Grid SecretNearExpiry + Azure Function qui crée une nouvelle version"
+          en: "No native policy: Event Grid SecretNearExpiry + an Azure Function that creates a new version"
+        - fr: "Lifetime action autoRenew de la stratégie du certificat (émetteur intégré ou Self uniquement)"
+          en: "autoRenew lifetime action in the certificate policy (integrated issuer or Self only)"
+    - label: { fr: "Alerte avant expiration", en: "Warning before expiry" }
+      cells:
+        - fr: "Événement Event Grid KeyNearExpiry, délai réglé dans la rotation policy"
+          en: "Event Grid KeyNearExpiry event, timing set in the rotation policy"
+        - fr: "Événement Event Grid SecretNearExpiry, 30 jours avant l'expiration"
+          en: "Event Grid SecretNearExpiry event, 30 days before expiry"
+        - fr: "E-mail aux certificate contacts (lifetime action) ; événement Event Grid CertificateNearExpiry, 30 jours avant"
+          en: "Email to certificate contacts (lifetime action); Event Grid CertificateNearExpiry event, 30 days before"
+    - label: { fr: "Sauvegarde / restauration", en: "Backup / restore" }
+      cells:
+        - fr: "Par clé (az keyvault key backup / restore)"
+          en: "Per key (az keyvault key backup / restore)"
+        - fr: "Par secret (az keyvault secret backup / restore)"
+          en: "Per secret (az keyvault secret backup / restore)"
+        - fr: "Par certificat (az keyvault certificate backup / restore)"
+          en: "Per certificate (az keyvault certificate backup / restore)"
+concepts:
+  - fr: >-
+      Clés, secrets et certificats forment les « objets » d'un vault. Chacun a un identifiant de la forme
+      https://<vault>.vault.azure.net/<type>/<nom>/<version>. La version est une chaîne de 32 caractères
+      générée par le système ; sans elle, on obtient la dernière version. Chaque création d'un objet du même
+      nom ajoute une version et la rend courante ; les versions précédentes ne peuvent pas être supprimées.
+      Un objet porte aussi des attributs (enabled, nbf, exp) et jusqu'à 15 tags.
+    en: >-
+      Keys, secrets and certificates are the "objects" of a vault. Each has an identifier shaped like
+      https://<vault>.vault.azure.net/<type>/<name>/<version>. The version is a 32-character string generated
+      by the system; leave it out and you get the latest version. Creating an object with the same name adds a
+      version and makes it current; previous versions cannot be deleted. An object also carries attributes
+      (enabled, nbf, exp) and up to 15 tags.
+  - fr: >-
+      Une clé est un objet JWK que le service crée et garde : le matériau n'est jamais renvoyé au client, et
+      l'opération get ne rend que la partie publique. Il n'existe pas d'export ; on déplace une clé avec
+      backup et restore. Un vault accepte les clés logicielles (RSA, EC) et, en Premium, les clés protégées par
+      HSM (RSA-HSM, EC-HSM). Les clés servent à signer, chiffrer ou envelopper (wrap) une autre clé, notamment
+      les customer-managed keys des services Azure. On peut limiter les opérations autorisées par clé avec key_ops.
+    en: >-
+      A key is a JWK object that the service creates and keeps: the key material is never returned to the client,
+      and the get operation returns only the public part. There is no export; you move a key with backup and
+      restore. A vault accepts software keys (RSA, EC) and, in Premium, HSM-protected keys (RSA-HSM, EC-HSM).
+      Keys sign, encrypt or wrap another key, notably the customer-managed keys of Azure services. You can limit
+      the allowed operations per key with key_ops.
+  - fr: >-
+      La rotation d'une clé génère une nouvelle version avec un nouveau matériau ; elle se déclenche à la demande
+      (Rotate) ou par une key rotation policy définie clé par clé. Les services doivent référencer l'URI de clé sans
+      version pour suivre la dernière version. La rotation ne rechiffre pas les données : elle ré-enveloppe les
+      clés de chiffrement de données (DEK), donc l'ancienne version reste activée jusqu'à la fin. Un secret
+      n'a pas de stratégie équivalente : on réagit à l'événement SecretNearExpiry avec une Azure Function.
+    en: >-
+      Rotating a key generates a new version with new key material; it runs on demand (Rotate) or through a key
+      rotation policy defined per key. Services should reference the versionless key URI to follow the latest
+      version. Rotation does not re-encrypt data: it re-wraps the data encryption keys (DEKs), so the old
+      version must stay enabled until re-wrapping is complete. A secret has no equivalent policy: you react to
+      the SecretNearExpiry event with an Azure Function.
+  - fr: >-
+      Créer un certificat crée aussi une clé et un secret du même nom (gérés, en lecture seule) : la clé sert aux
+      opérations cryptographiques, le secret restitue le certificat, avec sa clé privée au format PFX ou PEM si la
+      stratégie la déclare exportable. La stratégie du certificat, unique pour toutes ses versions, définit le sujet,
+      la clé, l'émetteur et les lifetime actions (autoRenew ou emailContacts). Une importation crée elle-même une
+      stratégie par défaut en lisant le certificat. Le renouvellement automatique n'existe qu'avec Self ou un
+      émetteur intégré ; sinon, e-mail puis nouvelle version manuelle.
+    en: >-
+      Creating a certificate also creates a key and a secret with the same name (managed, read-only): the key serves
+      cryptographic operations, the secret returns the certificate, with its private key in PFX or PEM format if the
+      policy marks it exportable. The certificate policy, single for all its versions, sets the subject, key, issuer
+      and lifetime actions (autoRenew or emailContacts). An import creates a default policy by reading the certificate.
+      Automatic renewal exists only with Self or an integrated issuer; otherwise, email and then a manual new version.
+  - fr: >-
+      Key Vault ne sauvegarde pas un vault entier : on sauvegarde chaque objet, ce qui produit un blob chiffré
+      inutilisable hors d'Azure, restaurable seulement dans un vault de la même subscription et de la même géographie.
+      Pour surveiller les objets, Event Grid publie des événements NewVersionCreated, NearExpiry et Expired pour les
+      trois types d'objets, à condition de s'abonner sur le vault. Les applications lisent les secrets avec une
+      managed identity, par exemple via une Key Vault reference dans App Service.
+    en: >-
+      Key Vault does not back up a whole vault: you back up each object, which produces an encrypted blob that is
+      unusable outside Azure and can only be restored into a vault in the same subscription and Azure geography.
+      To watch objects, Event Grid publishes NewVersionCreated, NearExpiry and Expired events for all three object
+      types, provided you subscribe on the vault. Applications read secrets with a managed identity, for example
+      through a Key Vault reference in App Service.
+keyPoints:
+  - id: kp-objects-versions
+    fr: >-
+      Un vault contient trois types d'objets : clés, secrets, certificats. Chaque création d'un objet du même nom
+      crée une nouvelle version (identifiant de 32 caractères) qui devient la version courante ; l'identifiant sans
+      version renvoie la dernière, et les versions précédentes ne peuvent pas être supprimées.
+    en: >-
+      A vault holds three object types: keys, secrets, certificates. Each creation of an object with the same name
+      creates a new version (32-character identifier) that becomes current; the versionless identifier returns the
+      latest, and previous versions cannot be deleted.
+    examWeight: high
+  - id: kp-key-types-hsm
+    fr: >-
+      Un vault accepte les clés RSA (2048, 3072, 4096 bits) et EC (P-256, P-384, P-521, P-256K). Les clés protégées
+      par HSM (RSA-HSM, EC-HSM) exigent le niveau Premium ; les clés symétriques oct-HSM (AES, Premium seulement)
+      sont en préversion.
+    en: >-
+      A vault accepts RSA keys (2048, 3072, 4096 bits) and EC keys (P-256, P-384, P-521, P-256K). HSM-protected
+      keys (RSA-HSM, EC-HSM) need the Premium tier; symmetric oct-HSM keys (AES, Premium only) are in preview.
+    examWeight: high
+  - id: kp-no-export
+    fr: >-
+      Il n'existe pas d'opération d'export : le service génère et garde le matériau de la clé, et get ne rend que la
+      partie publique. Pour déplacer une clé, on utilise backup et restore ; un backup ne peut pas servir hors du service.
+    en: >-
+      There is no export operation: the service generates and keeps the key material, and get returns only the
+      public part. To move a key, use backup and restore; a backup cannot be used outside the service.
+    examWeight: high
+  - id: kp-date-attributes
+    fr: >-
+      Pour une clé, hors de la fenêtre nbf/exp seules decrypt, release, unwrap et verify restent permises (tests et
+      récupération de données) ; enabled=false coupe l'accès. Pour un secret, exp et nbf sont informatifs : l'opération
+      get fonctionne même sur un secret expiré ou pas encore valide.
+    en: >-
+      For a key, outside the nbf/exp window only decrypt, release, unwrap and verify are still allowed (testing and
+      data recovery); enabled=false cuts access. For a secret, exp and nbf are informational: the get operation works
+      even on an expired or not-yet-valid secret.
+    examWeight: high
+  - id: kp-rotation-policy
+    fr: >-
+      La key rotation policy se définit clé par clé : Expiry time (expiration de la nouvelle version), Enabled, type
+      de rotation (après la création, par défaut, ou avant l'expiration), Rotation time (minimum sept jours depuis la
+      création et sept jours avant l'expiration) et Notification time pour l'événement Event Grid. Rotation avant
+      l'expiration et notification exigent un Expiry time dans la policy et une Expiration Date sur la clé.
+    en: >-
+      The key rotation policy is defined per key: Expiry time (expiry of the new version), Enabled, rotation type
+      (after creation, the default, or before expiry), Rotation time (minimum seven days from creation and seven days
+      from expiration) and Notification time for the Event Grid event. Rotating before expiry and notification both
+      need an Expiry time in the policy and an Expiration Date on the key.
+    examWeight: high
+  - id: kp-rotation-effect
+    fr: >-
+      La rotation crée une nouvelle version avec un nouveau matériau ; elle ne rechiffre pas les données mais
+      ré-enveloppe les DEK, donc l'ancienne version doit rester activée jusqu'à la fin. Les services cibles doivent
+      utiliser l'URI de clé sans version ; ils détectent la nouvelle version en 1 heure à 24 heures ou plus.
+    en: >-
+      Rotation creates a new version with new key material; it does not re-encrypt data but re-wraps the DEKs, so the old
+      version must stay enabled until re-wrapping is done. Target services should use the versionless key URI; they
+      detect the new version within 1 hour to 24 hours or more.
+    examWeight: high
+  - id: kp-secret-rotation-read
+    fr: >-
+      Un secret n'a pas de rotation policy : l'événement Event Grid SecretNearExpiry (30 jours avant l'expiration)
+      déclenche une Azure Function qui crée une nouvelle version et met à jour le service cible. Une Key Vault
+      reference App Service sans version utilise la dernière version, actualisée au plus tard sous 24 heures.
+    en: >-
+      A secret has no rotation policy: the Event Grid SecretNearExpiry event (30 days before expiry) triggers an Azure
+      Function that creates a new version and updates the target service. An App Service Key Vault reference without a
+      version uses the latest version, refreshed within 24 hours at the latest.
+    examWeight: high
+  - id: kp-cert-composition
+    fr: >-
+      Un certificat Key Vault se compose de métadonnées X.509 plus une clé et un secret adressables du même nom (gérés,
+      en lecture seule). Le secret restitue le certificat en PFX ou PEM, avec la clé privée seulement si la stratégie la
+      déclare exportable ; les clés HSM sont non exportables. Si le certificat expire ou est désactivé, la clé et le
+      secret adressables deviennent inutilisables.
+    en: >-
+      A Key Vault certificate is made of X.509 metadata plus an addressable key and secret with the same name (managed,
+      read-only). The secret returns the certificate in PFX or PEM, with the private key only if the policy marks it
+      exportable; HSM keys are non-exportable. If the certificate expires or is disabled, the addressable key and
+      secret become inoperable.
+    examWeight: high
+  - id: kp-cert-lifecycle
+    fr: >-
+      La stratégie du certificat (une seule pour toutes les versions) porte les lifetime actions : déclencheur en jours
+      avant l'expiration ou en pourcentage de la durée de vie, action autoRenew ou emailContacts. Par défaut, validité de
+      12 mois et renouvellement à 80 %. autoRenew ne fonctionne qu'avec Self ou un émetteur intégré (DigiCert, GlobalSign) ;
+      avec une autre autorité, seul l'e-mail est possible.
+    en: >-
+      The certificate policy (a single one for all versions) holds the lifetime actions: a trigger in days before expiry or
+      percentage of lifetime, and an autoRenew or emailContacts action. Defaults are a 12-month validity and renewal at 80%.
+      autoRenew works only with Self or an integrated issuer (DigiCert, GlobalSign); with another authority, only email is
+      possible.
+    examWeight: high
+  - id: kp-backup-restore
+    fr: >-
+      Backup et restore se font objet par objet (pas de sauvegarde du vault entier), au plus 500 versions passées. Le blob
+      chiffré n'est restaurable que dans un vault de la même subscription et de la même géographie Azure ; la copie
+      restaurée est indépendante de l'original.
+    en: >-
+      Backup and restore work object by object (no whole-vault backup), with at most 500 past versions. The encrypted blob
+      can only be restored into a vault in the same subscription and Azure geography; the restored copy is independent of
+      the original.
+    examWeight: high
+comparison:
+  title:
+    fr: "Renouvellement d'un certificat selon l'émetteur"
+    en: "Certificate renewal by issuer type"
+  columns:
+    - Self
+    - { fr: "Autorité intégrée (DigiCert, GlobalSign)", en: "Integrated CA (DigiCert, GlobalSign)" }
+    - { fr: "Autorité non intégrée", en: "Non-integrated CA" }
+  rows:
+    - label: { fr: "Qui obtient le certificat X.509", en: "Who gets the X.509 certificate" }
+      cells:
+        - fr: "Key Vault le signe avec sa propre clé (émetteur Self)"
+          en: "Key Vault signs it with its own key (Self issuer)"
+        - fr: "Key Vault le commande à l'autorité avec l'issuer object du vault"
+          en: "Key Vault orders it from the CA using the vault's issuer object"
+        - fr: "Key Vault génère une CSR (l'issuer de la stratégie reste « Unknown » si aucun n'est précisé) ; on la fait signer par l'autorité puis on fusionne la réponse"
+          en: 'Key Vault generates a CSR (the policy issuer stays "Unknown" when none is specified); you have the CA sign it, then merge the signed response'
+    - label: { fr: "Renouvellement automatique", en: "Automatic renewal" }
+      cells:
+        - fr: "Oui (lifetime action autoRenew)"
+          en: "Yes (autoRenew lifetime action)"
+        - fr: "Oui (lifetime action autoRenew)"
+          en: "Yes (autoRenew lifetime action)"
+        - fr: "Non : l'autorenouvellement ne s'applique pas"
+          en: "No: autorenewal does not apply"
+    - label: { fr: "Notification", en: "Notification" }
+      cells:
+        - fr: "E-mail avant et après le renouvellement"
+          en: "Email before and after renewal"
+        - fr: "E-mail avant et après le renouvellement"
+          en: "Email before and after renewal"
+        - fr: "E-mail quand il est temps de renouveler"
+          en: "Email when it is time to renew"
+    - label: { fr: "Nouvelle version", en: "New version" }
+      cells:
+        - fr: "Créée automatiquement"
+          en: "Created automatically"
+        - fr: "Créée automatiquement, avec un nouveau secret versionné"
+          en: "Created automatically, with a new secret version"
+        - fr: "Créée à la main : New Version, télécharger la CSR, fusionner la réponse signée"
+          en: "Created by hand: New Version, download the CSR, merge the signed response"
+decisionRules:
+  - fr: "Si les données d'un service Azure sont chiffrées avec une customer-managed key et que la rotation doit être sans intervention → key rotation policy avec l'action Rotate, et le service configuré pour suivre l'URI de clé sans version."
+    en: "If an Azure service's data is encrypted with a customer-managed key and rotation must be hands-off → key rotation policy with the Rotate action, and the service set up to follow the versionless key URI."
+  - fr: "Si une clé ne peut pas être renouvelée automatiquement (par exemple importée depuis un HSM local) → notification near expiry dans la key rotation policy, avec Event Grid, comme rappel ou déclencheur d'une rotation personnalisée."
+    en: "If a key cannot be rotated automatically (for example imported from an on-premises HSM) → near-expiry notification in the key rotation policy, with Event Grid, as a reminder or trigger for custom rotation."
+  - fr: "Si une clé doit rester dans un module matériel → clé protégée par HSM (RSA-HSM ou EC-HSM), donc un vault Premium."
+    en: "If a key must stay in a hardware module → HSM-protected key (RSA-HSM or EC-HSM), therefore a Premium vault."
+  - fr: "Si un mot de passe ou une chaîne de connexion doit être renouvelé avant expiration → événement SecretNearExpiry vers une Azure Function qui crée une nouvelle version et met à jour le service cible."
+    en: "If a password or connection string must be renewed before it expires → SecretNearExpiry event to an Azure Function that creates a new version and updates the target service."
+  - fr: "Si une application App Service doit suivre automatiquement les nouvelles versions d'un secret → Key Vault reference sans version, avec une managed identity autorisée à lire les secrets."
+    en: "If an App Service app must follow new versions of a secret automatically → Key Vault reference without a version, with a managed identity allowed to read secrets."
+  - fr: "Si un certificat doit se renouveler seul → émetteur Self ou autorité intégrée (DigiCert, GlobalSign) avec la lifetime action autoRenew."
+    en: "If a certificate must renew by itself → Self issuer or an integrated CA (DigiCert, GlobalSign) with the autoRenew lifetime action."
+  - fr: "Si le certificat vient d'une autre autorité → lifetime action emailContacts, certificate contacts renseignés, puis nouvelle version avec CSR à faire signer et à fusionner."
+    en: "If the certificate comes from another authority → emailContacts lifetime action, certificate contacts filled in, then a new version with a CSR to be signed and merged."
+  - fr: "Si la clé privée du certificat ne doit jamais quitter Key Vault → stratégie avec clé non exportable ; les opérations passent par la clé adressable."
+    en: "If the certificate's private key must never leave Key Vault → policy with a non-exportable key; operations go through the addressable key."
+  - fr: "Si un objet doit être copié vers un autre vault (autre région, même géographie) → backup de l'objet puis restore dans un vault de la même subscription."
+    en: "If an object must be copied to another vault (another region, same geography) → back up the object, then restore into a vault in the same subscription."
+examTraps:
+  - fr: "Croire qu'une clé peut être exportée : il n'existe pas d'opération d'export ; get rend la partie publique, et le blob de backup n'est utilisable qu'à l'intérieur du service."
+    en: "Believing a key can be exported: there is no export operation; get returns the public part, and the backup blob is usable only inside the service."
+  - fr: "Croire que la rotation d'une clé rechiffre les données : elle crée une nouvelle version et ré-enveloppe les DEK. Désactiver trop tôt l'ancienne version casse le déchiffrement."
+    en: "Believing key rotation re-encrypts the data: it creates a new version and re-wraps the DEKs. Disabling the old version too early breaks decryption."
+  - fr: "Régler l'Expiry time de la rotation policy en pensant raccourcir la clé actuelle : il fixe l'expiration de la nouvelle version, pas celle de la clé courante."
+    en: "Setting the rotation policy Expiry time expecting to shorten the current key: it sets the expiry of the newly rotated key, not of the current one."
+  - fr: "Attendre une notification near expiry sur une clé sans Expiry time dans la policy et sans Expiration Date sur la clé : les deux sont exigés."
+    en: "Expecting a near-expiry notification on a key with no Expiry time in the policy and no Expiration Date on the key: both are required."
+  - fr: "Croire qu'un secret expiré ne peut plus être lu : exp est informatif et get fonctionne, utile pour la récupération. Pour bloquer l'accès, mettre enabled à false."
+    en: "Believing an expired secret can no longer be read: exp is informational and get works, which helps recovery. To block access, set enabled to false."
+  - fr: "Chercher une « rotation policy » sur les secrets : elle n'existe que pour les clés. Pour un secret, Event Grid (SecretNearExpiry) plus une Azure Function."
+    en: 'Looking for a "rotation policy" on secrets: it exists only for keys. For a secret, use Event Grid (SecretNearExpiry) plus an Azure Function.'
+  - fr: "Configurer autoRenew pour un certificat d'une autorité non partenaire : le renouvellement automatique ne s'applique pas, seul l'e-mail est possible."
+    en: "Configuring autoRenew for a certificate from a non-partner authority: automatic renewal does not apply, only email is possible."
+  - fr: "Récupérer le secret d'un certificat non exportable en espérant un PFX avec la clé privée : la clé privée n'est pas incluse. Les clés HSM sont non exportables."
+    en: "Retrieving the secret of a non-exportable certificate expecting a PFX with the private key: the private key is not included. HSM keys are non-exportable."
+  - fr: "Fusionner dans un certificat une réponse signée issue d'une autre CSR que celle du Key Vault : la clé ne correspond pas. Il faut fusionner la réponse à la CSR d'origine."
+    en: "Merging into a certificate a signed response that comes from a different CSR than Key Vault's: the key won't match. Merge the response to the original CSR."
+  - fr: "Compter sur un événement Event Grid sans avoir créé l'abonnement sur le vault : les notifications ne partent que pour les nouvelles versions, et seulement si un abonnement existe."
+    en: "Counting on an Event Grid event without subscribing on the vault: notifications fire only on new versions, and only if a subscription exists."
+  - fr: "Prévoir la sauvegarde du vault entier ou la restauration dans une autre géographie : le backup est objet par objet, et la restauration exige la même subscription et la même géographie."
+    en: "Planning a whole-vault backup or a restore into another geography: backup is object by object, and restore needs the same subscription and geography."
+miniLab:
+  goal:
+    fr: "Définir une key rotation policy (rotation à 18 mois, alerte 30 jours avant l'expiration, expiration à 2 ans), déclencher une rotation à la demande, puis sauvegarder et restaurer la clé."
+    en: "Set a key rotation policy (rotate at 18 months, alert 30 days before expiry, expire at 2 years), trigger an on-demand rotation, then back up and restore the key."
+  language: azcli
+  code: |
+    # policy.json
+    {
+      "lifetimeActions": [
+        { "trigger": { "timeAfterCreate": "P18M", "timeBeforeExpiry": null },
+          "action": { "type": "Rotate" } },
+        { "trigger": { "timeBeforeExpiry": "P30D" },
+          "action": { "type": "Notify" } }
+      ],
+      "attributes": { "expiryTime": "P2Y" }
+    }
+
+    az keyvault key rotation-policy update --vault-name <vault-name> --name <key-name> --value </path/to/policy.json>
+    az keyvault key rotate --vault-name <vault-name> --name <key-name>
+
+    az keyvault key backup --file <file-path> --name <key-name> --vault-name <vault-name>
+    az keyvault key restore --file <file-path> --vault-name <vault-name>
+  notes:
+    fr: "Les durées sont au format ISO 8601 (P18M, P30D, P2Y). La clé doit exister dans le vault ; la restauration se fait dans un vault de la même subscription et de la même géographie. La rotation planifiée est facturée en plus."
+    en: "Durations use ISO 8601 (P18M, P30D, P2Y). The key must already exist in the vault; restore must target a vault in the same subscription and geography. Each scheduled rotation has an extra cost."
+sources:
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/about-keys-secrets-certificates
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/basic-concepts
+  - https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys
+  - https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys-details
+  - https://learn.microsoft.com/en-us/azure/key-vault/keys/how-to-configure-key-rotation
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/autorotation
+  - https://learn.microsoft.com/en-us/azure/key-vault/secrets/about-secrets
+  - https://learn.microsoft.com/en-us/azure/key-vault/secrets/tutorial-rotation
+  - https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references
+  - https://learn.microsoft.com/en-us/azure/key-vault/certificates/about-certificates
+  - https://learn.microsoft.com/en-us/azure/key-vault/certificates/create-certificate
+  - https://learn.microsoft.com/en-us/azure/key-vault/certificates/tutorial-rotate-certificates
+  - https://learn.microsoft.com/en-us/azure/key-vault/certificates/overview-renew-certificate
+  - https://learn.microsoft.com/en-us/azure/key-vault/certificates/tutorial-import-certificate
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/backup
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/event-grid-overview
+  - https://learn.microsoft.com/en-us/azure/event-grid/event-schema-key-vault
+status: verified
+verifiedAt: 2026-09-27
+previewFeature: true
+needsHumanReview: false

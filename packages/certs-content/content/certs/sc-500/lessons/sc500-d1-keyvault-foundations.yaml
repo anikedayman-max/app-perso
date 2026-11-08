@@ -1,0 +1,303 @@
+id: sc500-d1-keyvault-foundations
+certId: sc-500
+kind: foundation
+sectionIds: [D1.2]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-entra-foundations]
+title:
+  fr: "Briques de sécurité d'Azure Key Vault"
+  en: "Azure Key Vault building blocks"
+tldr:
+  fr:
+    - "Key Vault stocke trois types d'objets : clés, secrets et certificats. L'application ne conserve qu'un URI, plus aucun secret dans le code ni dans la configuration."
+    - "Deux types de conteneurs : les vaults (niveaux Standard et Premium, multilocataires) et Managed HSM (service HSM mono-locataire, clés protégées par HSM uniquement)."
+    - "Deux plans indépendants : le plan de contrôle gère le vault (Azure RBAC), le plan de données manipule clés, secrets et certificats (Azure RBAC ou access policy héritée)."
+    - "Les applications s'authentifient auprès de Microsoft Entra ID, de préférence avec une managed identity ; les contrôles réseau (pare-feu, Private Endpoint, Network Security Perimeter) protègent l'accès réseau au vault, et les règles de pare-feu ne s'appliquent qu'au plan de données."
+    - "Les journaux de ressources ne sont collectés qu'après création d'un diagnostic setting ; Defender for Key Vault alerte sur les activités suspectes."
+  en:
+    - "Key Vault stores three kinds of objects: keys, secrets and certificates. The application keeps only a URI, with no secret left in code or configuration."
+    - "Two container types: vaults (Standard and Premium tiers, multitenant) and Managed HSM (single-tenant HSM service, HSM-protected keys only)."
+    - "Two independent planes: the control plane manages the vault (Azure RBAC), the data plane works with keys, secrets and certificates (Azure RBAC or legacy access policy)."
+    - "Applications authenticate with Microsoft Entra ID, preferably with a managed identity; network controls (firewall, Private Endpoint, Network Security Perimeter) protect network access to the vault, and firewall rules only apply to the data plane."
+    - "Resource logs are collected only after you create a diagnostic setting; Defender for Key Vault alerts on suspicious activity."
+visual:
+  kind: architecture
+  direction: LR
+  caption:
+    fr: "Un appelant s'authentifie auprès de Microsoft Entra ID, traverse les contrôles réseau, puis le plan de données vérifie ses droits ; le plan de contrôle, lui, ne fait que gérer la ressource."
+    en: "A caller authenticates with Microsoft Entra ID, passes the network controls, then the data plane checks its permissions; the control plane only manages the resource."
+  recall: true
+  nodes:
+    - id: admin
+      label: { fr: "Administrateur", en: "Administrator" }
+      shape: box
+      detail:
+        fr: "Crée et configure le vault via le plan de contrôle avec un rôle Azure, par exemple Key Vault Contributor. Ce rôle ne donne aucun accès aux secrets."
+        en: "Creates and configures the vault through the control plane with an Azure role, for example Key Vault Contributor. That role gives no access to secrets."
+    - id: app
+      label: { fr: "Application", en: "Application" }
+      shape: box
+      detail:
+        fr: "Charge de travail qui utilise une managed identity, sans identifiant dans son code. Elle ne connaît que l'URI de l'objet dont elle a besoin."
+        en: "Workload that uses a managed identity, with no credential in its code. It only knows the URI of the object it needs."
+    - id: entra
+      label: "Microsoft Entra ID"
+      shape: round
+      detail:
+        fr: "Authentifie tous les appelants des deux plans et délivre le jeton OAuth. Chaque vault est associé au locataire de son abonnement."
+        en: "Authenticates every caller in both planes and issues the OAuth token. Each vault is tied to the tenant of its subscription."
+    - id: arm
+      label: { fr: "Plan de contrôle", en: "Control plane" }
+      shape: box
+      detail:
+        fr: "Point d'accès management.azure.com, autorisé par Azure RBAC : créer, supprimer, lire les propriétés et les tags d'un vault."
+        en: "Endpoint management.azure.com, authorized by Azure RBAC: create, delete, read properties and tags of a vault."
+    - id: net
+      label: { fr: "Contrôles réseau", en: "Network controls" }
+      shape: decision
+      detail:
+        fr: "Pare-feu Key Vault, Private Endpoint, services approuvés, Network Security Perimeter. Les règles de pare-feu ne s'appliquent qu'aux opérations du plan de données."
+        en: "Key Vault firewall, Private Endpoint, trusted services, Network Security Perimeter. Firewall rules only apply to data plane operations."
+    - id: dp
+      label: { fr: "Plan de données", en: "Data plane" }
+      shape: box
+      detail:
+        fr: "Point d'accès propre au vault (nom du vault, suffixe vault.azure.net) ou au Managed HSM (suffixe managedhsm.azure.net). Autorisation par Azure RBAC ou access policy pour un vault, par Managed HSM local RBAC pour un Managed HSM."
+        en: "Endpoint specific to the vault (vault name, vault.azure.net suffix) or the Managed HSM (managedhsm.azure.net suffix). Authorization by Azure RBAC or access policy for a vault, by Managed HSM local RBAC for a Managed HSM."
+    - id: vault
+      label: "Key Vault"
+      shape: database
+      detail:
+        fr: "Conteneur multilocataire (Standard ou Premium) qui stocke clés, secrets et certificats. Le niveau Premium ajoute des clés protégées par HSM."
+        en: "Multitenant container (Standard or Premium) that stores keys, secrets and certificates. The Premium tier adds HSM-protected keys."
+    - id: mhsm
+      label: "Managed HSM"
+      shape: database
+      detail:
+        fr: "Service HSM mono-locataire, entièrement géré, réservé aux clés protégées par HSM. Son propre RBAC de plan de données échappe aux administrateurs d'abonnement."
+        en: "Fully managed single-tenant HSM service for HSM-protected keys only. Its own data plane RBAC can't be overridden by subscription administrators."
+    - id: logs
+      label: { fr: "Journaux", en: "Logs" }
+      shape: round
+      detail:
+        fr: "Les journaux de ressources (AuditEvent) partent, via un diagnostic setting, vers un compte de stockage, un event hub ou Azure Monitor Logs. Le journal d'activité est collecté automatiquement."
+        en: "Resource logs (AuditEvent) go, through a diagnostic setting, to a storage account, an event hub or Azure Monitor Logs. The Activity log is collected automatically."
+  edges:
+    - { from: admin, to: arm, label: "Azure RBAC" }
+    - { from: arm, to: vault, label: { fr: "gère la ressource", en: "manages the resource" } }
+    - {
+        from: app,
+        to: entra,
+        label: { fr: "jeton (managed identity)", en: "token (managed identity)" },
+      }
+    - { from: app, to: net, label: { fr: "requête HTTPS + jeton", en: "HTTPS request + token" } }
+    - { from: net, to: dp, label: { fr: "requête autorisée", en: "allowed request" } }
+    - { from: dp, to: vault, label: { fr: "RBAC ou access policy", en: "RBAC or access policy" } }
+    - { from: dp, to: mhsm, label: "Managed HSM local RBAC" }
+    - { from: dp, to: logs, label: "Diagnostic settings" }
+  recap:
+    - title:
+        fr: Gérer la ressource
+        en: Manage the resource
+      nodeIds:
+        - admin
+        - arm
+    - title:
+        fr: Présenter une identité
+        en: Present an identity
+      nodeIds:
+        - app
+        - entra
+    - title:
+        fr: Contrôler l’accès
+        en: Check access
+      nodeIds:
+        - net
+        - dp
+    - title:
+        fr: Stocker et tracer
+        en: Store and log
+      nodeIds:
+        - vault
+        - mhsm
+        - logs
+concepts:
+  - fr: "Key Vault stocke trois types d'objets. Les clés servent aux opérations cryptographiques : Key Vault peut chiffrer, déchiffrer, signer ou encapsuler pour le compte de l'application, qui n'a alors pas à manipuler le matériel de clé. Les secrets sont des valeurs opaques : mots de passe, clés d'API, chaînes de connexion. Les certificats reposent sur des clés et des secrets et ajoutent le renouvellement automatisé ; en créer un crée aussi une clé et un secret adressables du même nom. Le problème résolu : plutôt que de disperser les secrets dans le code ou la configuration, on les centralise, on contrôle leur distribution et on journalise les accès."
+    en: "Key Vault stores three kinds of objects. Keys serve cryptographic operations: Key Vault can encrypt, decrypt, sign or wrap on the application's behalf, so the app doesn't have to handle key material. Secrets are opaque values: passwords, API keys, connection strings. Certificates are built on keys and secrets and add automated renewal; creating one also creates an addressable key and secret with the same name. The problem it solves: instead of scattering secrets across code or configuration, you centralize them, control their distribution and log access."
+  - fr: "Le service propose deux types de conteneurs. Un vault stocke clés (logicielles ou protégées par HSM), secrets et certificats et existe en deux niveaux : Standard chiffre avec des bibliothèques logicielles validées FIPS 140 niveau 1 ; Premium ajoute des clés protégées par HSM, générées dans des HSM Marvell LiquidSecurity validés FIPS 140-3 niveau 3 (la plateforme HSM 2, FIPS 140-3 niveau 3, protège toutes les nouvelles clés et versions de clé ; la plateforme HSM 1 relève de FIPS 140-2 niveau 2). Managed HSM est un conteneur distinct : service entièrement géré, hautement disponible, mono-locataire, qui ne stocke que des clés protégées par HSM, avec son propre domaine de sécurité par client. Les deux partagent les mêmes API et interfaces de gestion."
+    en: "The service offers two container types. A vault stores keys (software or HSM-protected), secrets and certificates and comes in two tiers: Standard encrypts with software libraries validated to FIPS 140 Level 1; Premium adds HSM-protected keys, generated in Marvell LiquidSecurity HSMs validated to FIPS 140-3 Level 3 (HSM platform 2, FIPS 140-3 Level 3, protects all new keys and key versions; HSM platform 1 is FIPS 140-2 Level 2). Managed HSM is a separate container: a fully managed, highly available, single-tenant service that stores only HSM-protected keys, with its own customer-specific security domain. Both share the same APIs and management interfaces."
+  - fr: "L'accès passe par deux interfaces indépendantes. Le plan de contrôle (management.azure.com) gère la ressource : création, suppression, propriétés, tags. Le plan de données (point d'accès propre au vault) manipule les objets : lire un secret, signer avec une clé. Les deux s'authentifient auprès de Microsoft Entra ID. Le plan de contrôle est toujours autorisé par Azure RBAC. Sur un vault, le plan de données l'est par Azure RBAC (recommandé) ou par une access policy (modèle hérité, plan de données seulement) ; Managed HSM utilise son propre Managed HSM local RBAC."
+    en: "Access goes through two independent interfaces. The control plane (management.azure.com) manages the resource: creation, deletion, properties, tags. The data plane (an endpoint specific to the vault) works with the objects: read a secret, sign with a key. Both authenticate with Microsoft Entra ID. The control plane is always authorized by Azure RBAC. On a vault, the data plane is authorized by Azure RBAC (recommended) or by an access policy (legacy model, data plane only); Managed HSM uses its own Managed HSM local RBAC."
+  - fr: "Pour appeler Key Vault, l'application a besoin d'une identité qui ne soit pas elle-même un secret stocké. La bonne pratique est une managed identity : Azure gère et fait tourner ses identifiants, et l'identité reçoit un rôle de plan de données sur le vault. Un service principal avec certificat ou secret fonctionne mais est déconseillé, car quelqu'un doit renouveler l'identifiant d'amorçage. Chaque requête suit le même chemin : jeton Microsoft Entra ID, contrôle réseau, validation du jeton, vérification des droits, puis exécution de l'opération."
+    en: "To call Key Vault, the application needs an identity that isn't itself a stored secret. The best practice is a managed identity: Azure manages and rotates its credentials, and the identity receives a data plane role on the vault. A service principal with a certificate or secret works but isn't recommended, because someone must rotate the bootstrap credential. Every request follows the same path: Microsoft Entra ID token, network check, token validation, permission check, then the operation runs."
+  - fr: "À la création, le pare-feu d'un nouveau vault est désactivé : tout réseau peut l'atteindre, mais l'authentification Microsoft Entra et les autorisations restent exigées. Du plus au moins restrictif : accès public désactivé avec Private Endpoint seulement, pare-feu Key Vault (plages IPv4 ou réseaux virtuels), Network Security Perimeter. Côté supervision, les journaux de ressources (catégorie AuditEvent) ne sont collectés qu'après création d'un diagnostic setting vers un compte de stockage, un event hub ou Azure Monitor Logs. Defender for Key Vault signale les activités suspectes."
+    en: "A new vault's firewall is disabled when created: any network can reach it, though Microsoft Entra authentication and permissions are still required. From most to least restrictive: public access disabled with Private Endpoint only, the Key Vault firewall (IPv4 ranges or virtual networks), Network Security Perimeter. For monitoring, resource logs (AuditEvent category) are collected only after you create a diagnostic setting to a storage account, an event hub or Azure Monitor Logs. Defender for Key Vault flags suspicious activity."
+keyPoints:
+  - id: kp-three-objects
+    fr: "Keys, secrets et certificates sont les trois types d'objets. Un certificat s'appuie sur une clé et un secret et ajoute le renouvellement automatisé ; sa création crée aussi une clé et un secret adressables du même nom. Chaque objet a un URI (préfixe du vault, type, nom, version) ; sans version, on obtient la dernière."
+    en: "Keys, secrets and certificates are the three object types. A certificate is built on a key and a secret and adds automated renewal; creating it also creates an addressable key and secret with the same name. Each object has a URI (vault prefix, type, name, version); omit the version to get the latest."
+    examWeight: high
+  - id: kp-containers
+    fr: "Un vault stocke clés (logicielles ou protégées par HSM), secrets et certificats. Un Managed HSM ne prend en charge que les clés protégées par HSM : ni secrets, ni certificats."
+    en: "A vault stores keys (software or HSM-protected), secrets and certificates. A Managed HSM supports only HSM-protected keys: no secrets, no certificates."
+    examWeight: high
+  - id: kp-tiers
+    fr: "Standard : bibliothèques logicielles validées FIPS 140 niveau 1. Premium : clés protégées par HSM (Marvell LiquidSecurity, FIPS 140-3 niveau 3). Managed HSM : HSM mono-locataire, entièrement géré, FIPS 140-3 niveau 3, avec des administrateurs de cluster HSM que les administrateurs d'abonnement ne peuvent pas contourner."
+    en: "Standard: software libraries validated to FIPS 140 Level 1. Premium: HSM-protected keys (Marvell LiquidSecurity, FIPS 140-3 Level 3). Managed HSM: single-tenant, fully managed HSM, FIPS 140-3 Level 3, with HSM cluster administrators that subscription administrators can't override."
+    examWeight: high
+  - id: kp-planes
+    fr: "Plan de contrôle : management.azure.com, autorisé par Azure RBAC (créer, supprimer, propriétés, tags). Plan de données : point d'accès du vault, autorisé par Azure RBAC ou access policy (Managed HSM : Managed HSM local RBAC). Les deux contrôles sont indépendants : un droit sur l'un n'accorde rien sur l'autre."
+    en: "Control plane: management.azure.com, authorized by Azure RBAC (create, delete, properties, tags). Data plane: the vault's endpoint, authorized by Azure RBAC or access policy (Managed HSM: Managed HSM local RBAC). The two controls are independent: a right on one grants nothing on the other."
+    examWeight: high
+  - id: kp-permission-models
+    fr: "Azure RBAC est le modèle recommandé pour le plan de données ; l'access policy est un modèle hérité, propre à Key Vault et limité au plan de données, sans prise en charge de PIM. Depuis la version d'API 2026-02-01, Azure RBAC est le modèle par défaut des vaults nouvellement créés ; les vaults existants gardent leur modèle."
+    en: "Azure RBAC is the recommended model for the data plane; the access policy is a legacy Key Vault-native model limited to the data plane, with no PIM support. Since API version 2026-02-01, Azure RBAC is the default model for newly created vaults; existing vaults keep their model."
+    examWeight: high
+  - id: kp-switch-invalidates
+    fr: "Passer un vault au modèle Azure RBAC invalide toutes les autorisations des access policies et peut provoquer des pannes si les rôles Azure équivalents ne sont pas attribués. Selon le guide RBAC, changer de modèle exige Microsoft.Authorization/roleAssignments/write sans restriction (inclus dans Owner et User Access Administrator ; ce dernier exige aussi Microsoft.KeyVault/vaults/write)."
+    en: "Switching a vault to the Azure RBAC model invalidates all access policy permissions and can cause outages if equivalent Azure roles aren't assigned. Per the RBAC guide, changing the model needs unrestricted Microsoft.Authorization/roleAssignments/write (part of Owner and User Access Administrator; the latter also needs Microsoft.KeyVault/vaults/write)."
+    examWeight: high
+  - id: kp-managed-identity
+    fr: "Une managed identity est la méthode d'authentification recommandée pour une application : aucun identifiant dans le code, et Azure gère la rotation. Un service principal avec certificat ou avec secret est déconseillé : il faut faire tourner l'identifiant d'amorçage."
+    en: "A managed identity is the recommended authentication method for an application: no credential in code, and Azure handles rotation. A service principal with a certificate or a secret is not recommended: the bootstrap credential must be rotated."
+    examWeight: high
+  - id: kp-network
+    fr: "Le pare-feu d'un nouveau vault est désactivé par défaut (accès réseau ouvert, Microsoft Entra ID et autorisations toujours exigés). Du plus au moins restrictif : accès public désactivé + Private Endpoint, pare-feu Key Vault, Network Security Perimeter. Les règles de pare-feu ne s'appliquent qu'au plan de données."
+    en: "A new vault's firewall is disabled by default (network access open, Microsoft Entra ID and permissions still required). From most to least restrictive: public access disabled + Private Endpoint, Key Vault firewall, Network Security Perimeter. Firewall rules only apply to the data plane."
+    examWeight: high
+  - id: kp-logging
+    fr: "Les journaux de ressources (AuditEvent) ne sont ni collectés ni conservés tant qu'un diagnostic setting ne les envoie pas vers un compte de stockage, un event hub ou Azure Monitor Logs. Les métriques de plateforme et le journal d'activité sont collectés automatiquement."
+    en: "Resource logs (AuditEvent) aren't collected or stored until a diagnostic setting sends them to a storage account, an event hub or Azure Monitor Logs. Platform metrics and the Activity log are collected automatically."
+    examWeight: medium
+  - id: kp-hygiene
+    fr: "Bonnes pratiques de conception : un vault par application, région et environnement ; ne pas s'en servir comme magasin de configuration (Azure App Configuration ou Azure Storage) ; stocker les certificats comme certificats, pas comme secrets ; activer la suppression réversible (rétention de 7 à 90 jours) et la protection contre la purge."
+    en: "Design best practices: one vault per application, region and environment; don't use it as a configuration store (Azure App Configuration or Azure Storage); store certificates as certificates, not as secrets; enable soft delete (7 to 90 days retention) and purge protection."
+    examWeight: medium
+comparison:
+  title:
+    {
+      fr: "Vault Standard, vault Premium ou Managed HSM",
+      en: "Standard vault, Premium vault or Managed HSM",
+    }
+  columns: ["Standard", "Premium", "Managed HSM"]
+  rows:
+    - label: { fr: "Objets pris en charge", en: "Supported objects" }
+      cells:
+        - {
+            fr: "Clés logicielles, secrets, certificats",
+            en: "Software keys, secrets, certificates",
+          }
+        - { fr: "Idem, plus clés protégées par HSM", en: "Same, plus HSM-protected keys" }
+        - { fr: "Clés protégées par HSM uniquement", en: "HSM-protected keys only" }
+    - label: { fr: "Protection des clés", en: "Key protection" }
+      cells:
+        - {
+            fr: "Bibliothèques logicielles FIPS 140 niveau 1",
+            en: "Software libraries, FIPS 140 Level 1",
+          }
+        - {
+            fr: "HSM Marvell LiquidSecurity, FIPS 140-3 niveau 3",
+            en: "Marvell LiquidSecurity HSMs, FIPS 140-3 Level 3",
+          }
+        - {
+            fr: "HSM Marvell LiquidSecurity, FIPS 140-3 niveau 3",
+            en: "Marvell LiquidSecurity HSMs, FIPS 140-3 Level 3",
+          }
+    - label: { fr: "Locataires du service", en: "Service tenancy" }
+      cells:
+        - { fr: "Multilocataire", en: "Multitenant" }
+        - { fr: "Multilocataire", en: "Multitenant" }
+        - {
+            fr: "Mono-locataire, domaine de sécurité par client",
+            en: "Single-tenant, customer-specific security domain",
+          }
+    - label: { fr: "Autorisation du plan de contrôle", en: "Control plane authorization" }
+      cells: ["Azure RBAC", "Azure RBAC", "Azure RBAC"]
+    - label: { fr: "Autorisation du plan de données", en: "Data plane authorization" }
+      cells:
+        - {
+            fr: "Azure RBAC ou access policy (héritée)",
+            en: "Azure RBAC or access policy (legacy)",
+          }
+        - {
+            fr: "Azure RBAC ou access policy (héritée)",
+            en: "Azure RBAC or access policy (legacy)",
+          }
+        - "Managed HSM local RBAC"
+    - label: { fr: "Suffixe du point d'accès de données", en: "Data endpoint suffix" }
+      cells: [".vault.azure.net", ".vault.azure.net", ".managedhsm.azure.net"]
+decisionRules:
+  - fr: "Si une application hébergée dans Azure doit lire un secret sans identifiant stocké → managed identity avec un rôle de plan de données (par exemple Key Vault Secrets User) attribué à la portée du vault."
+    en: "If an Azure-hosted application must read a secret with no stored credential → managed identity with a data plane role (for example Key Vault Secrets User) assigned at vault scope."
+  - fr: "Si un administrateur doit gérer le vault (créer, propriétés, tags) sans lire les secrets → rôle de plan de contrôle comme Key Vault Contributor, qui ne donne aucun accès aux clés, secrets ni certificats."
+    en: "If an administrator must manage the vault (create, properties, tags) without reading secrets → a control plane role such as Key Vault Contributor, which grants no access to keys, secrets or certificates."
+  - fr: "Si des clés protégées par HSM sont requises en plus de secrets et de certificats dans un même conteneur → vault Premium."
+    en: "If HSM-protected keys are required alongside secrets and certificates in one container → Premium vault."
+  - fr: "Si le besoin est un HSM mono-locataire dédié, réservé aux clés, avec un contrôle d'accès que les administrateurs d'abonnement ne peuvent pas contourner → Managed HSM."
+    en: "If the need is a dedicated single-tenant HSM, for keys only, with access control that subscription administrators can't override → Managed HSM."
+  - fr: "Si des administrateurs de vault doivent obtenir leurs droits juste-à-temps avec PIM → modèle de permissions Azure RBAC (les access policies ne prennent pas en charge PIM)."
+    en: "If vault administrators must get their rights just-in-time with PIM → Azure RBAC permission model (access policies don't support PIM)."
+  - fr: "Si le vault ne doit pas être joignable depuis Internet → désactiver l'accès réseau public et utiliser des Private Endpoint ; si l'exception pour les services approuvés est activée, ceux-ci contournent toujours le pare-feu."
+    en: "If the vault must not be reachable from the internet → disable public network access and use Private Endpoints; if the trusted services exception is enabled, those services still bypass the firewall."
+  - fr: "Si les accès au vault doivent être audités ou corrélés avec d'autres journaux → diagnostic setting (AuditEvent) vers Azure Monitor Logs, un compte de stockage ou un event hub."
+    en: "If vault access must be audited or correlated with other logs → diagnostic setting (AuditEvent) to Azure Monitor Logs, a storage account or an event hub."
+  - fr: "Si les données sont de la configuration ordinaire et non des secrets → Azure App Configuration ou Azure Storage, pas Key Vault."
+    en: "If the data is ordinary configuration rather than secrets → Azure App Configuration or Azure Storage, not Key Vault."
+examTraps:
+  - fr: "Croire que Key Vault Contributor permet de lire les secrets : ce rôle ne couvre que le plan de contrôle et ne donne accès ni aux clés, ni aux secrets, ni aux certificats."
+    en: "Assuming Key Vault Contributor can read secrets: that role covers the control plane only and gives no access to keys, secrets or certificates."
+  - fr: "Sous le modèle access policy, un utilisateur avec Contributor (ou tout rôle incluant Microsoft.KeyVault/vaults/write) peut s'attribuer lui-même l'accès au plan de données en modifiant l'access policy."
+    en: "Under the access policy model, a user with Contributor (or any role including Microsoft.KeyVault/vaults/write) can grant themselves data plane access by editing the access policy."
+  - fr: "Croire que Key Vault Reader révèle le contenu des secrets : il lit les métadonnées seulement, jamais les valeurs de secrets ni le matériel de clé."
+    en: "Assuming Key Vault Reader reveals secret contents: it reads metadata only, never secret values or key material."
+  - fr: "Basculer un vault existant vers Azure RBAC sans attribuer les rôles équivalents : les permissions des access policies sont invalidées et les applications peuvent tomber en panne."
+    en: "Switching an existing vault to Azure RBAC without assigning the equivalent roles: access policy permissions are invalidated and applications can break."
+  - fr: "Croire que la version d'API 2026-02-01 convertit les vaults existants : le modèle Azure RBAC par défaut ne concerne que les créations ; un vault existant garde son modèle tant que enableRbacAuthorization n'est pas modifié."
+    en: "Believing API version 2026-02-01 converts existing vaults: the Azure RBAC default only applies to creation; an existing vault keeps its model until enableRbacAuthorization is changed."
+  - fr: "Croire qu'un vault au pare-feu désactivé est ouvert à tous : le réseau est ouvert, mais l'authentification Microsoft Entra et les autorisations restent obligatoires."
+    en: "Assuming a vault with the firewall disabled is open to everyone: the network is open, but Microsoft Entra authentication and permissions are still mandatory."
+  - fr: "Compter sur les règles de pare-feu pour bloquer un déploiement ARM de secrets : elles ne visent que le plan de données ; un déploiement de modèle passe par le plan de contrôle."
+    en: "Relying on firewall rules to block an ARM deployment of secrets: they only target the data plane; a template deployment goes through the control plane."
+  - fr: "Croire que la liste des services approuvés couvre tous les services Microsoft : Azure DevOps n'y figure pas et exige une règle IP, une règle de réseau virtuel ou un Private Endpoint."
+    en: "Assuming the trusted services list covers every Microsoft service: Azure DevOps isn't on it and needs an IP rule, a virtual network rule or a Private Endpoint."
+  - fr: "Sur un Managed HSM, croire qu'un Contributor d'abonnement accède aux clés : il peut supprimer l'instance, mais sans rôle Managed HSM local RBAC il ne peut ni utiliser les clés ni gérer les attributions. Exception voulue : un Global Administrator Microsoft Entra peut attribuer le rôle Managed HSM Administrator."
+    en: "On a Managed HSM, assuming a subscription Contributor can reach the keys: they can delete the instance, but without a Managed HSM local RBAC role they can't use keys or manage assignments. Deliberate exception: a Microsoft Entra Global Administrator can assign the Managed HSM Administrator role."
+  - fr: "Croire que les journaux d'audit sont actifs par défaut : les journaux de ressources n'existent qu'après création d'un diagnostic setting."
+    en: "Assuming audit logs are on by default: resource logs only exist after you create a diagnostic setting."
+  - fr: "Utiliser un service principal avec secret comme méthode d'authentification recommandée : le secret d'amorçage est difficile à faire tourner automatiquement ; la managed identity est la réponse attendue."
+    en: "Choosing a service principal with a secret as the recommended authentication method: the bootstrap secret is hard to rotate automatically; managed identity is the expected answer."
+  - fr: "Attribuer des rôles sur des objets individuels pour isoler des équipes d'application : les opérations d'administration exigent des droits au niveau du vault ; la bonne isolation est un vault par application et par environnement."
+    en: "Assigning roles on individual objects to isolate application teams: administrative operations need vault-level rights; the right isolation is one vault per application and environment."
+miniLab:
+  goal:
+    fr: "Repérer le modèle de permissions de chaque vault d'un abonnement, puis lister les règles réseau d'un vault."
+    en: "Find the permission model of every vault in a subscription, then list one vault's network rules."
+  language: azcli
+  code: |
+    az keyvault list --query "[].{name:name, rbacEnabled:properties.enableRbacAuthorization}" --output table
+
+    az keyvault network-rule list --resource-group "myresourcegroup" --name "mykeyvault"
+  notes:
+    fr: "Dans la procédure Microsoft Learn, enableRbacAuthorization vaut true pour Azure RBAC ; false ou null signifie access policies (modèle hérité). Remplacer myresourcegroup et mykeyvault par les valeurs de l'environnement."
+    en: "In the Microsoft Learn procedure, enableRbacAuthorization is true for Azure RBAC; false or null means access policies (legacy model). Replace myresourcegroup and mykeyvault with your own values."
+sources:
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/overview
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/basic-concepts
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/about-keys-secrets-certificates
+  - https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys
+  - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/overview
+  - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/firmware-update
+  - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/access-control
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-access-policy
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/authentication
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/security-features
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/logging
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/monitor-key-vault
+status: verified
+verifiedAt: 2026-09-27
+previewFeature: false
+needsHumanReview: false

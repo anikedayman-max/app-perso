@@ -1,0 +1,330 @@
+questions:
+  - id: sc500-q-d1-2-1-01
+    certId: sc-500
+    skillIds: [D1.2.1]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Un administrateur crée un coffre dans le portail Azure et accepte les valeurs par défaut de l'onglet Recovery options. Quel est le résultat ?"
+      en: "An administrator creates a vault in the Azure portal and accepts the defaults of the Recovery options tab. What is the result?"
+    options:
+      - id: a
+        fr: "Soft delete est activé et la purge protection est désactivée"
+        en: "Soft delete is enabled and purge protection is disabled"
+        correct: true
+        why:
+          fr: "Soft delete est activé par défaut sur tout nouveau coffre ; la purge protection est facultative et désactivée par défaut."
+          en: "Soft delete is on by default for every new vault; purge protection is optional and off by default."
+      - id: b
+        fr: "Soft delete et purge protection sont tous deux activés"
+        en: "Both soft delete and purge protection are enabled"
+        correct: false
+        why:
+          fr: "Les réglages par défaut de l'onglet n'activent pas la purge protection ; le démarrage rapide l'active explicitement."
+          en: "The tab's default settings do not enable purge protection; the quickstart turns it on explicitly."
+      - id: c
+        fr: "Soft delete est désactivé et la purge protection est désactivée"
+        en: "Soft delete is disabled and purge protection is disabled"
+        correct: false
+        why:
+          fr: "Soft delete est activé par défaut sur les nouveaux coffres."
+          en: "Soft delete is on by default on new vaults."
+      - id: d
+        fr: "Soft delete est désactivé et la purge protection est activée"
+        en: "Soft delete is disabled and purge protection is enabled"
+        correct: false
+        why:
+          fr: "La purge protection ne peut être activée que si soft delete l'est, et aucune des deux n'est dans cet état par défaut."
+          en: "Purge protection can be enabled only when soft delete is, and neither default matches this state."
+    explanation:
+      fr: "Sur un nouveau coffre, soft delete est activé par défaut (rétention de 90 jours) alors que la purge protection reste à activer volontairement."
+      en: "On a new vault, soft delete is on by default (90-day retention) while purge protection must be turned on deliberately."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-portal
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-1-02
+    certId: sc-500
+    skillIds: [D1.2.1]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un pipeline crée des coffres avec un ancien modèle ARM qui ne définit pas enableRbacAuthorization et des applications qui reposent sur des access policies. Le pipeline passe à l'API 2026-02-01 pour créer un nouveau coffre. Quel modèle de permissions le nouveau coffre utilise-t-il ?"
+      en: "A pipeline creates vaults with an old ARM template that does not set enableRbacAuthorization, and applications rely on access policies. The pipeline moves to API 2026-02-01 to create a new vault. Which permission model does the new vault use?"
+    options:
+      - id: a
+        fr: "Azure RBAC, car c'est le défaut à la création avec cette version d'API"
+        en: "Azure RBAC, because it is the creation default with that API version"
+        correct: true
+        why:
+          fr: "Avec l'API 2026-02-01 ou plus récente, la propriété absente vaut true (Azure RBAC) ; il faut la mettre à false pour utiliser des access policies."
+          en: "With API 2026-02-01 or later, the missing property defaults to true (Azure RBAC); you must set it to false to use access policies."
+      - id: b
+        fr: "Les access policies, car le modèle ARM ne mentionne pas Azure RBAC"
+        en: "Access policies, because the ARM template does not mention Azure RBAC"
+        correct: false
+        why:
+          fr: "Ce comportement valait avant ; le défaut a changé pour les créations avec l'API 2026-02-01 ou plus récente."
+          en: "That was the earlier behavior; the default changed for creations with API 2026-02-01 or later."
+      - id: c
+        fr: "Les deux modèles sont actifs en même temps jusqu'à ce qu'on choisisse"
+        en: "Both models are active at the same time until you choose"
+        correct: false
+        why:
+          fr: "Un coffre utilise un seul modèle de permissions pour le plan de données, déterminé par enableRbacAuthorization."
+          en: "A vault uses a single data plane permission model, determined by enableRbacAuthorization."
+      - id: d
+        fr: "Le déploiement échoue tant que la propriété n'est pas renseignée"
+        en: "The deployment fails until the property is set"
+        correct: false
+        why:
+          fr: "La propriété est facultative : si elle est omise, elle prend la valeur par défaut, true."
+          en: "The property is optional: if omitted, it takes the default value, true."
+    explanation:
+      fr: "Le défaut Azure RBAC vaut pour les créations avec l'API 2026-02-01 ou plus récente. Pour conserver des access policies sur un nouveau coffre, définir explicitement enableRbacAuthorization à false ; les applications sans rôles Azure RBAC seraient sinon refusées."
+      en: "The Azure RBAC default applies to creations with API 2026-02-01 or later. To keep access policies on a new vault, set enableRbacAuthorization to false explicitly; otherwise applications without Azure RBAC roles are denied."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-1-03
+    certId: sc-500
+    skillIds: [D1.2.1]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une équipe supprime le groupe de ressources d'un environnement de test contenant un coffre créé avec purge protection, puis tente de redéployer un coffre portant le même nom. Que faut-il faire pour continuer ?"
+      en: "A team deletes the resource group of a test environment that holds a vault created with purge protection, then tries to redeploy a vault with the same name. What must they do to proceed?"
+    options:
+      - id: a
+        fr: "Choisir un autre nom, ou récupérer le coffre soft-deleted"
+        en: "Pick a different name, or recover the soft-deleted vault"
+        correct: true
+        why:
+          fr: "Le coffre est soft-deleted, son nom reste réservé pendant la rétention et la purge protection interdit de le purger avant son terme."
+          en: "The vault is soft-deleted, its name stays reserved during the retention and purge protection forbids purging it before it ends."
+      - id: b
+        fr: "Purger le coffre avec le rôle Key Vault Purge Operator"
+        en: "Purge the vault with the Key Vault Purge Operator role"
+        correct: false
+        why:
+          fr: "Avec la purge protection, aucun rôle ne permet de purger avant la fin de la rétention."
+          en: "With purge protection, no role can purge before the retention ends."
+      - id: c
+        fr: "Désactiver la purge protection puis purger le coffre"
+        en: "Turn purge protection off, then purge the vault"
+        correct: false
+        why:
+          fr: "La purge protection ne peut être désactivée par personne, Microsoft compris, une fois activée."
+          en: "Purge protection cannot be turned off by anyone, Microsoft included, once enabled."
+      - id: d
+        fr: "Raccourcir la rétention à 7 jours pour libérer le nom plus vite"
+        en: "Shorten the retention to 7 days to free the name sooner"
+        correct: false
+        why:
+          fr: "La rétention se fixe uniquement à la création du coffre et ne peut plus être modifiée."
+          en: "The retention is set only at vault creation and cannot be changed afterwards."
+    explanation:
+      fr: "Supprimer le groupe de ressources supprime seulement logiquement le coffre : il passe en état soft-deleted, garde son nom réservé et, avec la purge protection, reste non purgeable jusqu'à la fin de la rétention."
+      en: "Deleting the resource group only soft-deletes the vault: it keeps its name reserved and, with purge protection, cannot be purged until the retention ends."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-cli
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/key-vault-recovery
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-1-04
+    certId: sc-500
+    skillIds: [D1.2.1]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Une équipe provisionne un Managed HSM avec Azure CLI. Quelles actions sont indispensables pour qu'il devienne utilisable ? (Sélectionner deux réponses.)"
+      en: "A team provisions a Managed HSM with Azure CLI. Which actions are required for it to become usable? (Select two.)"
+    options:
+      - id: a
+        fr: "Désigner une liste d'administrateurs initiaux à la création"
+        en: "Name a list of initial administrators at creation"
+        correct: true
+        why:
+          fr: "La liste d'administrateurs initiaux fait partie des entrées de création ; eux seuls peuvent activer l'HSM."
+          en: "The list of initial administrators is part of the creation inputs; only they can activate the HSM."
+      - id: b
+        fr: "Activer l'HSM en téléchargeant le security domain avec au moins trois clés publiques RSA"
+        en: "Activate the HSM by downloading the security domain with at least three RSA public keys"
+        correct: true
+        why:
+          fr: "Tant que le security domain n'est pas téléchargé, les commandes du plan de données sont désactivées ; il faut de 3 à 10 clés RSA et un quorum."
+          en: "Until the security domain is downloaded, data plane commands are disabled; 3 to 10 RSA keys and a quorum are needed."
+      - id: c
+        fr: "Activer la purge protection avec --enable-purge-protection"
+        en: "Enable purge protection with --enable-purge-protection"
+        correct: false
+        why:
+          fr: "La purge protection est facultative ; l'activer n'est pas requis pour utiliser l'HSM."
+          en: "Purge protection is optional; enabling it is not required to use the HSM."
+      - id: d
+        fr: "Fixer explicitement la rétention à 90 jours avec --retention-days"
+        en: "Explicitly set the retention to 90 days with --retention-days"
+        correct: false
+        why:
+          fr: "Sans valeur précisée, la rétention par défaut de 90 jours s'applique : le paramètre n'est pas obligatoire."
+          en: "Without a value, the default 90-day retention applies: the parameter is not mandatory."
+    explanation:
+      fr: "Créer un Managed HSM se fait en deux temps : provisionner la ressource (avec ses administrateurs initiaux), puis l'activer en téléchargeant le security domain. La purge protection et la valeur de rétention sont des réglages facultatifs."
+      en: "Creating a Managed HSM is a two-step process: provision the resource (with its initial administrators), then activate it by downloading the security domain. Purge protection and the retention value are optional settings."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/quick-create-cli
+      - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/soft-delete-overview
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-1-05
+    certId: sc-500
+    skillIds: [D1.2.1]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Pour limiter les coûts, une équipe supprime un coffre Key Vault standard et un Managed HSM de test, tous deux avec la purge protection désactivée, sans les purger. Quelle affirmation décrit la facturation pendant la rétention ?"
+      en: "To limit costs, a team deletes a test standard Key Vault and a test Managed HSM, both with purge protection off, without purging them. Which statement describes billing during the retention?"
+    options:
+      - id: a
+        fr: "Le coffre standard n'est pas facturé ; le Managed HSM l'est au plein tarif horaire jusqu'à sa purge"
+        en: "The standard vault is not billed; the Managed HSM is billed at the full hourly rate until purged"
+        correct: true
+        why:
+          fr: "Un coffre standard soft-deleted n'occasionne pas de frais ; les ressources d'un Managed HSM restent allouées, donc il reste facturé."
+          en: "A soft-deleted standard vault incurs no charges; a Managed HSM's resources stay allocated, so it keeps being billed."
+      - id: b
+        fr: "Aucun des deux n'est facturé tant qu'ils sont soft-deleted"
+        en: "Neither is billed while soft-deleted"
+        correct: false
+        why:
+          fr: "Le Managed HSM soft-deleted continue d'être facturé."
+          en: "The soft-deleted Managed HSM keeps being billed."
+      - id: c
+        fr: "Les deux sont facturés au plein tarif jusqu'à leur purge"
+        en: "Both are billed at the full rate until purged"
+        correct: false
+        why:
+          fr: "Pour un coffre standard, les coffres soft-deleted ne sont pas facturés."
+          en: "For a standard vault, soft-deleted vaults are not billed."
+      - id: d
+        fr: "Le Managed HSM n'est pas facturé et le coffre standard l'est jusqu'à sa purge"
+        en: "The Managed HSM is not billed and the standard vault is billed until purged"
+        correct: false
+        why:
+          fr: "C'est l'inverse : le coffre standard soft-deleted n'est pas facturé, le Managed HSM l'est."
+          en: "It is the other way round: the soft-deleted standard vault is not billed, the Managed HSM is."
+    explanation:
+      fr: "Managed HSM est un service mono-locataire dont les ressources restent réservées même à l'état supprimé : il est facturé jusqu'à sa purge. Pour un coffre standard, les coffres soft-deleted ne génèrent pas de frais."
+      en: "Managed HSM is a single-tenant service whose resources stay reserved even when deleted: it is billed until purged. For a standard vault, soft-deleted vaults incur no charges."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/soft-delete-overview
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-cli
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-1-06
+    certId: sc-500
+    skillIds: [D1.2.1]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Quel nom de coffre respecte les règles de nommage de Key Vault ?"
+      en: "Which vault name follows the Key Vault naming rules?"
+    options:
+      - id: a
+        fr: "kv-prod-eu-01"
+        en: "kv-prod-eu-01"
+        correct: true
+        why:
+          fr: "Il compte moins de 24 caractères et n'utilise que des lettres, chiffres et tirets ; il doit encore être unique au niveau mondial."
+          en: "It is under 24 characters and uses only letters, digits and hyphens; it must still be globally unique."
+      - id: b
+        fr: "kv_prod_eu_01"
+        en: "kv_prod_eu_01"
+        correct: false
+        why:
+          fr: "Les traits de soulignement ne sont pas autorisés : seuls les lettres, chiffres et tirets le sont."
+          en: "Underscores are not allowed: only letters, digits and hyphens are."
+      - id: c
+        fr: "kv"
+        en: "kv"
+        correct: false
+        why:
+          fr: "Le nom doit compter au moins 3 caractères."
+          en: "The name must be at least 3 characters long."
+      - id: d
+        fr: "kv-production-secrets-europe-west-2026"
+        en: "kv-production-secrets-europe-west-2026"
+        correct: false
+        why:
+          fr: "Ce nom dépasse la limite de 24 caractères."
+          en: "This name exceeds the 24-character limit."
+    explanation:
+      fr: "Un nom de coffre compte 3 à 24 caractères parmi les lettres, chiffres et tirets, et doit être unique au niveau mondial car il forme l'URI https://<nom>.vault.azure.net."
+      en: "A vault name is 3 to 24 characters from letters, digits and hyphens, and must be globally unique because it forms the URI https://<name>.vault.azure.net."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-cli
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-bicep
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-1-07
+    certId: sc-500
+    skillIds: [D1.2.1]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Dans un modèle Bicep qui déploie un coffre (type Microsoft.KeyVault/vaults), quelle propriété exige Azure RBAC comme modèle de permissions du plan de données ?"
+      en: "In a Bicep template that deploys a vault (type Microsoft.KeyVault/vaults), which property selects Azure RBAC as the data plane permission model?"
+    options:
+      - id: a
+        fr: "enableRbacAuthorization: true"
+        en: "enableRbacAuthorization: true"
+        correct: true
+        why:
+          fr: "Le modèle de démarrage rapide active Azure RBAC avec enableRbacAuthorization: true."
+          en: "The quickstart template enables Azure RBAC with enableRbacAuthorization: true."
+      - id: b
+        fr: "enabledForTemplateDeployment: true"
+        en: "enabledForTemplateDeployment: true"
+        correct: false
+        why:
+          fr: "Cette propriété autorise Azure Resource Manager à récupérer des secrets du coffre ; elle ne choisit pas le modèle de permissions."
+          en: "This property lets Azure Resource Manager retrieve secrets from the vault; it does not select the permission model."
+      - id: c
+        fr: "enableSoftDelete: true"
+        en: "enableSoftDelete: true"
+        correct: false
+        why:
+          fr: "Elle règle soft delete, pas l'autorisation du plan de données."
+          en: "It configures soft delete, not data plane authorization."
+      - id: d
+        fr: "networkAcls.defaultAction: 'Deny'"
+        en: "networkAcls.defaultAction: 'Deny'"
+        correct: false
+        why:
+          fr: "networkAcls règle l'accès réseau, pas le modèle de permissions."
+          en: "networkAcls configures network access, not the permission model."
+    explanation:
+      fr: "Dans Bicep ou ARM, enableRbacAuthorization choisit le modèle du plan de données : true pour Azure RBAC, false pour les access policies."
+      en: "In Bicep or ARM, enableRbacAuthorization selects the data plane model: true for Azure RBAC, false for access policies."
+    lessonId: sc500-d1-keyvault-deploy-settings
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-bicep
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default
+    tags: []
+    status: verified
+    verifiedAt: 2026-09-27

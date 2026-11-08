@@ -1,0 +1,294 @@
+questions:
+  - id: sc500-q-0101
+    certId: sc-500
+    skillIds:
+      - D1.3.6
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Vous créez un custom role pour permettre aux développeurs de redémarrer les VMs et lire les blobs d'un Storage account. Laquelle des structures suivantes est correcte?"
+      en: "You are creating a custom role to allow developers to restart VMs and read Storage blobs. Which of the following structures is correct?"
+    options:
+      - id: a
+        fr: "Actions: ['Microsoft.Compute/virtualMachines/restart/action'], DataActions: ['Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read']"
+        en: "Actions: ['Microsoft.Compute/virtualMachines/restart/action'], DataActions: ['Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read']"
+        correct: true
+        why:
+          fr: "Redémarrer une VM est une action control plane (Actions), lire les blobs est une data action (DataActions). La séparation control/data plane est respectée."
+          en: "Restarting a VM is a control plane action (Actions), reading blobs is a data action (DataActions). The control/data plane separation is respected."
+      - id: b
+        fr: "Actions: ['Microsoft.Compute/virtualMachines/restart/action', 'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read']"
+        en: "Actions: ['Microsoft.Compute/virtualMachines/restart/action', 'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read']"
+        correct: false
+        why:
+          fr: "Les data actions (lire les blobs) ne vont pas dans Actions, elles vont dans DataActions. Les mélanger viole la séparation intentionnelle des plans."
+          en: "Data actions (reading blobs) don't go in Actions, they go in DataActions. Mixing them violates the intentional plane separation."
+      - id: c
+        fr: "Actions: ['Microsoft.Compute/*', 'Microsoft.Storage/*']"
+        en: "Actions: ['Microsoft.Compute/*', 'Microsoft.Storage/*']"
+        correct: false
+        why:
+          fr: "Les wildcards génériques accordent trop de permissions (y compris futures). Mauvaise pratique least privilege."
+          en: "Broad wildcards grant too much (including future permissions). Poor least privilege practice."
+      - id: d
+        fr: "DataActions: ['Microsoft.Compute/virtualMachines/restart/action', 'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read']"
+        en: "DataActions: ['Microsoft.Compute/virtualMachines/restart/action', 'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read']"
+        correct: false
+        why:
+          fr: "Redémarrer une VM est une action control plane, pas une data action. Elle doit aller dans Actions."
+          en: "Restarting a VM is a control plane action, not a data action. It goes in Actions."
+    explanation:
+      fr: "Chaque permission dans un custom role doit spécifier clairement si elle s'applique au plan de contrôle (Actions) ou au plan de données (DataActions). Ne pas les mélanger."
+      en: "Each permission in a custom role must clearly specify whether it applies to the control plane (Actions) or data plane (DataActions). Do not mix them."
+    lessonId: sc500-d1-d1-3-6-custom-roles
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/role-definitions
+    tags: [control-plane, data-plane]
+    status: verified
+    verified: true
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-0102
+    certId: sc-500
+    skillIds:
+      - D1.3.6
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Quels énoncés concernant AssignableScopes sont vrais? (2 réponses)"
+      en: "Which statements about AssignableScopes are true? (2 answers)"
+    options:
+      - id: a
+        fr: "Un custom role créé avec AssignableScopes = ['/subscriptions/sub1'] peut être assigné à n'importe quel RG de sub1"
+        en: "A custom role created with AssignableScopes = ['/subscriptions/sub1'] can be assigned to any RG of sub1"
+        correct: true
+        why:
+          fr: "AssignableScopes verrouille l'étendue minimale ; l'assignation ultérieure peut être plus étroite (RG, ressource) mais pas plus large."
+          en: "AssignableScopes locks the minimum scope; later assignment can be narrower (RG, resource) but not broader."
+      - id: b
+        fr: "Un custom role ne peut pas avoir de wildcard dans AssignableScopes"
+        en: "A custom role cannot have a wildcard in AssignableScopes"
+        correct: true
+        why:
+          fr: "Pas de wildcard dans AssignableScopes. Raison : éviter que quelqu'un mette à jour le rôle et accorde l'accès à d'autres scopes."
+          en: "No wildcards in AssignableScopes. Reason: prevent someone updating the role and granting access to other scopes."
+      - id: c
+        fr: "AssignableScopes peut inclure la racine (/) pour un custom role"
+        en: "AssignableScopes can include root (/) for a custom role"
+        correct: false
+        why:
+          fr: "Impossible. Racine (/) est réservée aux built-in roles. Custom roles doivent lister subscriptions, RGs ou management groups."
+          en: "Impossible. Root (/) is reserved for built-in roles. Custom roles must list subscriptions, RGs or management groups."
+      - id: d
+        fr: "Un custom role peut avoir plusieurs management groups dans AssignableScopes"
+        en: "A custom role can have multiple management groups in AssignableScopes"
+        correct: false
+        why:
+          fr: "Max 1 management group par custom role. Plusieurs management groups nécessitent des rôles séparés."
+          en: "Max 1 management group per custom role. Multiple management groups require separate roles."
+    explanation:
+      fr: "AssignableScopes contrôle où le rôle peut être créé et assigné. C'est une frontière de sécurité."
+      en: "AssignableScopes controls where the role can be created and assigned. It's a security boundary."
+    lessonId: sc500-d1-d1-3-6-custom-roles
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/custom-roles
+    tags: [scopes, assignable]
+    status: verified
+    verified: true
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-0103
+    certId: sc-500
+    skillIds:
+      - D1.3.6
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un administrateur assigne un custom role avec DataActions à un management group scope. Que se passe-t-il?"
+      en: "An administrator assigns a custom role with DataActions to a management group scope. What happens?"
+    options:
+      - id: a
+        fr: "L'assignation réussit et le rôle s'applique à toutes les subscriptions du management group"
+        en: "The assignment succeeds and the role applies to all subscriptions in the management group"
+        correct: false
+        why:
+          fr: "L'assignation échoue. Un custom role avec DataActions ne peut pas être assigné au management group scope, seulement subscription ou RG."
+          en: "The assignment fails. A custom role with DataActions cannot be assigned to management group scope, only subscription or RG."
+      - id: b
+        fr: "L'assignation échoue car les custom roles avec DataActions ne peuvent pas être assignés au management group scope"
+        en: "The assignment fails because custom roles with DataActions cannot be assigned to management group scope"
+        correct: true
+        why:
+          fr: "Restriction d'Azure RBAC : DataActions ne supportent pas le scope management group. Alternative : assigner au subscription scope pour chaque sub."
+          en: "Azure RBAC restriction: DataActions don't support management group scope. Alternative: assign at subscription scope for each sub."
+      - id: c
+        fr: "L'assignation réussit mais le rôle s'applique seulement en lecture"
+        en: "The assignment succeeds but the role applies in read-only"
+        correct: false
+        why:
+          fr: "Pas de limitation automatique. L'assignation échoue simplement."
+          en: "No automatic read-only limitation. The assignment simply fails."
+      - id: d
+        fr: "L'assignation crée une erreur mais elle peut être contournée avec NotDataActions"
+        en: "The assignment creates an error but can be worked around with NotDataActions"
+        correct: false
+        why:
+          fr: "NotDataActions n'est pas un contournement. La restriction demeure."
+          en: "NotDataActions is not a workaround. The restriction remains."
+    explanation:
+      fr: "Azure RBAC empêche l'assignation de custom roles avec DataActions au scope management group pour des raisons de sécurité."
+      en: "Azure RBAC prevents assigning custom roles with DataActions at management group scope for security reasons."
+    lessonId: sc500-d1-d1-3-6-custom-roles
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/custom-roles
+    tags: [data-plane, scopes]
+    status: verified
+    verified: true
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-0104
+    certId: sc-500
+    skillIds:
+      - D1.3.6
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Quels énoncés décrivent les risques des wildcards dans un custom role? (2 réponses)"
+      en: "Which statements describe risks of wildcards in a custom role? (2 answers)"
+    options:
+      - id: a
+        fr: "Un wildcard englobera les actions futures ajoutées par Azure, pouvant accorder des permissions non prévues"
+        en: "A wildcard will include future actions added by Azure, potentially granting unintended permissions"
+        correct: true
+        why:
+          fr: "Microsoft.Compute/* d'aujourd'hui peut inclure Microsoft.Compute/newService/* demain. Le rôle s'adapte sans révision."
+          en: "Today's Microsoft.Compute/* may include tomorrow's Microsoft.Compute/newService/*. The role adapts without review."
+      - id: b
+        fr: "Un wildcard générique comme */write accorde moins de permissions qu'une liste explicite"
+        en: "A generic wildcard like */write grants fewer permissions than an explicit list"
+        correct: false
+        why:
+          fr: "Faux : un wildcard accorde plus (toutes les actions correspondantes + futures). Une liste explicite est plus restrictive."
+          en: "False: a wildcard grants more (all matching actions + future ones). An explicit list is more restrictive."
+      - id: c
+        fr: "Microsoft recommande de spécifier les Actions explicitement au-lieu d'utiliser les wildcards"
+        en: "Microsoft recommends specifying Actions explicitly instead of using wildcards"
+        correct: true
+        why:
+          fr: "Best practice de Microsoft : énumérer les actions nécessaires pour avoir un contrôle total et prévisible."
+          en: "Microsoft best practice: enumerate needed actions for full predictable control."
+      - id: d
+        fr: "Un wildcard peut contenir plusieurs caractères * dans une seule string (ex. Microsoft.*/*/write)"
+        en: "A wildcard can contain multiple * characters in a single string (e.g. Microsoft.*/*/write)"
+        correct: false
+        why:
+          fr: "Max 1 wildcard par string d'action. Microsoft.*/*/write n'est pas valide."
+          en: "Max 1 wildcard per action string. Microsoft.*/*/write is invalid."
+    explanation:
+      fr: "Les wildcards offrent de la flexibilité mais réduisent le contrôle et l'auditabilité. Lister les actions explicites est une meilleure pratique."
+      en: "Wildcards provide flexibility but reduce control and auditability. Listing explicit actions is a best practice."
+    lessonId: sc500-d1-d1-3-6-custom-roles
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/best-practices
+    tags: [wildcards, least-privilege]
+    status: verified
+    verified: true
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-0105
+    certId: sc-500
+    skillIds:
+      - D1.3.6
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Une équipe de compliance doit auditer qui a accès à quoi via les custom roles. Quelle action RBAC d'Azure est requise pour lire les définitions des custom roles?"
+      en: "A compliance team needs to audit who has access to what via custom roles. What Azure RBAC action is required to read custom role definitions?"
+    options:
+      - id: a
+        fr: "Microsoft.Authorization/roleDefinitions/read"
+        en: "Microsoft.Authorization/roleDefinitions/read"
+        correct: true
+        why:
+          fr: "L'action /read sur les définitions de rôles permet de voir les custom roles, leurs permissions et AssignableScopes."
+          en: "The /read action on role definitions lets you view custom roles, their permissions and AssignableScopes."
+      - id: b
+        fr: "Microsoft.Authorization/roleAssignments/read"
+        en: "Microsoft.Authorization/roleAssignments/read"
+        correct: false
+        why:
+          fr: "Cette action lit les assignations (qui a le rôle), pas les définitions (quelles permissions le rôle a)."
+          en: "This action reads assignments (who has the role), not definitions (what permissions the role has)."
+      - id: c
+        fr: "Microsoft.Authorization/*/read"
+        en: "Microsoft.Authorization/*/read"
+        correct: false
+        why:
+          fr: "Wildcard trop large. Plus que nécessaire (accorde aussi la lecture de deny assignments, etc.). Mauvaise pratique."
+          en: "Wildcard too broad. More than needed (also grants reading deny assignments, etc.). Poor practice."
+      - id: d
+        fr: "Aucune action n'est requise ; les custom roles sont publiquement visibles"
+        en: "No action is required; custom roles are publicly visible"
+        correct: false
+        why:
+          fr: "Faux. Une permission explicite est requise. La définition d'un custom role n'est pas automatiquement visible."
+          en: "False. Explicit permission is required. A custom role definition is not automatically visible."
+    explanation:
+      fr: "L'action roleDefinitions/read est la permission minimale requise pour auditer les définitions de rôles personnalisés."
+      en: "The roleDefinitions/read action is the minimum permission required to audit custom role definitions."
+    lessonId: sc500-d1-d1-3-6-custom-roles
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/custom-roles
+    tags: [permissions, audit]
+    status: verified
+    verified: true
+    verifiedAt: 2026-09-27
+
+  - id: sc500-q-0106
+    certId: sc-500
+    skillIds:
+      - D1.3.6
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Vous essayez de supprimer un custom role mais recevez l'erreur 'RoleDefinitionHasAssignments'. Que faut-il faire?"
+      en: "You try to delete a custom role but get the error 'RoleDefinitionHasAssignments'. What must you do?"
+    options:
+      - id: a
+        fr: "Retirer toutes les role assignments utilisant ce rôle, puis réessayer la suppression"
+        en: "Remove all role assignments using this role, then retry deletion"
+        correct: true
+        why:
+          fr: "Avant de supprimer un custom role, toutes ses assignations (role assignments) doivent être supprimées. Sinon l'erreur persiste."
+          en: "Before deleting a custom role, all its assignments (role assignments) must be removed. Otherwise the error persists."
+      - id: b
+        fr: "Utiliser le drapeau --force pour forcer la suppression"
+        en: "Use the --force flag to force deletion"
+        correct: false
+        why:
+          fr: "Pas de --force disponible. La suppression des assignations est obligatoire et non contournable."
+          en: "No --force available. Removing assignments is mandatory and cannot be bypassed."
+      - id: c
+        fr: "Renommer le rôle et essayer de le supprimer"
+        en: "Rename the role and try deleting it"
+        correct: false
+        why:
+          fr: "Renommer le rôle ne supprime pas ses assignations. L'erreur persisterait."
+          en: "Renaming the role doesn't remove assignments. The error would persist."
+      - id: d
+        fr: "Attendre 24h pour que les assignations expirent automatiquement"
+        en: "Wait 24 hours for assignments to expire automatically"
+        correct: false
+        why:
+          fr: "Les assignations ne expirent pas automatiquement. Il faut les supprimer manuellement."
+          en: "Assignments don't expire automatically. They must be removed manually."
+    explanation:
+      fr: "Azure RBAC ne permet de supprimer un custom role que s'il n'y a aucune assignation active."
+      en: "Azure RBAC only allows deleting a custom role if it has no active assignments."
+    lessonId: sc500-d1-d1-3-6-custom-roles
+    sources:
+      - https://learn.microsoft.com/azure/role-based-access-control/custom-roles
+    tags: [operations, deletion]
+    status: verified
+    verified: true
+    verifiedAt: 2026-09-27

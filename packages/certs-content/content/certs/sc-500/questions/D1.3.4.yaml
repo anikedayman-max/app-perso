@@ -1,0 +1,232 @@
+questions:
+  - id: sc500-q-d1-3-4-01
+    certId: sc-500
+    skillIds: [D1.3.4]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Une entreprise souhaite empêcher la suppression accidentelle d'une base de données SQL de production tout en permettant aux administrateurs de gérer la base de données. Quel type de verrou faut-il appliquer ?"
+      en: "A company wants to prevent accidental deletion of a production SQL database while allowing administrators to manage it. Which lock type should be applied?"
+    options:
+      - id: a
+        fr: "ReadOnly"
+        en: "ReadOnly"
+        correct: false
+        why:
+          fr: "ReadOnly empêche toute modification, y compris la gestion courante (mise à jour du schéma, des paramètres) effectuée par les administrateurs. C'est trop restrictif pour ce besoin."
+          en: "ReadOnly prevents all modifications, including routine management (schema updates, parameter changes) by administrators. It is too restrictive for this need."
+      - id: b
+        fr: "CanNotDelete"
+        en: "CanNotDelete"
+        correct: true
+        why:
+          fr: "CanNotDelete empêche la suppression tout en autorisant la lecture et la modification par les utilisateurs autorisés. C'est le choix correct pour prévenir la suppression accidentelle sans limiter la gestion normale."
+          en: "CanNotDelete prevents deletion while allowing read and modification by authorized users. This is the correct choice to prevent accidental deletion without limiting normal management."
+      - id: c
+        fr: "Appliquer une stratégie RBAC qui refuse DeleteResource"
+        en: "Apply an RBAC policy that denies DeleteResource"
+        correct: false
+        why:
+          fr: "Le RBAC peut refuser des actions, mais un administrateur avec le rôle Owner peut toujours supprimer la ressource. Un verrou s'applique à tous les utilisateurs, indépendamment des rôles RBAC."
+          en: "RBAC can deny actions, but an administrator with Owner role can still delete the resource. A lock applies to all users regardless of RBAC roles."
+      - id: d
+        fr: "Pas de verrou, mais un audit Entra pour surveiller les suppressions"
+        en: "No lock, just Entra audit to monitor deletions"
+        correct: false
+        why:
+          fr: "L'audit enregistre les actions mais ne les prévient pas. Pour prévenir une suppression accidentelle, un verrou est le mécanisme recommandé et efficace."
+          en: "Audit logs actions but does not prevent them. To prevent accidental deletion, a lock is the recommended and effective mechanism."
+    explanation:
+      fr: "Un verrou CanNotDelete est le mécanisme Azure recommandé pour prévenir la suppression accidentelle de ressources critiques. Il s'applique au plan de contrôle (management.azure.com) et s'oppose à tous les utilisateurs, quel que soit leur rôle RBAC. Contrairement au ReadOnly, il permet la modification courante."
+      en: "A CanNotDelete lock is the Azure recommended mechanism to prevent accidental deletion of critical resources. It applies to the control plane (management.azure.com) and opposes all users regardless of RBAC role. Unlike ReadOnly, it allows routine modification."
+    lessonId: sc500-d1-d1-3-4-resource-locks
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources
+    tags: [resource-locks, cannotdelete, control-plane]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-3-4-02
+    certId: sc-500
+    skillIds: [D1.3.4]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un administrateur applique un verrou ReadOnly à un compte de stockage Azure de production pour empêcher les suppressions non autorisées. Les développeurs signalent que les applications de traitement des données ne peuvent plus modifier les blobs. Quelle est la cause ?"
+      en: "An administrator applies a ReadOnly lock to a production Azure storage account to prevent unauthorized deletions. Developers report that data processing applications can no longer modify blobs. What is the cause?"
+    options:
+      - id: a
+        fr: "Le verrou ReadOnly bloque les opérations du plan de données (écriture de blobs)."
+        en: "The ReadOnly lock blocks data plane operations (blob writes)."
+        correct: false
+        why:
+          fr: "Les verrous s'appliquent uniquement au plan de contrôle (management.azure.com), pas au plan de données. Les opérations de blob (stockageservices) ne sont pas bloquées par un verrou de ressource."
+          en: "Locks apply only to the control plane (management.azure.com), not the data plane. Blob operations (storageservices) are not blocked by a resource lock."
+      - id: b
+        fr: "Les développeurs manquent d'une permission RBAC pour accéder aux données du blob."
+        en: "Developers lack RBAC permission to access blob data."
+        correct: true
+        why:
+          fr: "Le verrou ne bloque pas les opérations de données. Le problème est un manque de permissions RBAC (par exemple, Storage Blob Data Contributor n'a pas été attribué). Vérifiez les rôles de stockage, pas le verrou."
+          en: "The lock does not block data operations. The issue is missing RBAC permissions (e.g., Storage Blob Data Contributor was not assigned). Check storage roles, not the lock."
+      - id: c
+        fr: "Le verrou ReadOnly sur le compte s'étend à tous les blobs et les empêche d'être modifiés."
+        en: "The ReadOnly lock on the account extends to all blobs and prevents them from being modified."
+        correct: false
+        why:
+          fr: "L'héritage des verrous s'applique au plan de contrôle (propriétés du compte) et aux extensions du compte (diagnosticSettings), pas aux données du plan de données comme les blobs."
+          en: "Lock inheritance applies to the control plane (account properties) and account extensions (diagnosticSettings), not to data plane data like blobs."
+      - id: d
+        fr: "Le verrou ReadOnly empêche les applications de se connecter au compte de stockage."
+        en: "The ReadOnly lock prevents applications from connecting to the storage account."
+        correct: false
+        why:
+          fr: "Les verrous n'affectent pas la connectivité ou l'authentification. Les applications peuvent se connecter et authentifier normalement ; le verrou concerne uniquement les opérations ARM du plan de contrôle."
+          en: "Locks do not affect connectivity or authentication. Applications can connect and authenticate normally; the lock concerns only ARM operations on the control plane."
+    explanation:
+      fr: "C'est un piège courant. Les verrous s'appliquent uniquement aux opérations du plan de contrôle (management.azure.com), pas aux opérations du plan de données (lire, écrire des blobs via Azure Storage APIs). Le problème vient probablement de permissions RBAC insuffisantes pour les rôles des développeurs. Vérifiez que les développeurs ont les rôles appropriés (Storage Blob Data Contributor) pour accéder aux données."
+      en: "This is a common gotcha. Locks apply only to control plane operations (management.azure.com), not data plane operations (reading, writing blobs via Azure Storage APIs). The issue is likely insufficient RBAC permissions on the developer roles. Verify developers have appropriate roles (Storage Blob Data Contributor) to access data."
+    lessonId: sc500-d1-d1-3-4-resource-locks
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#understand-scope-of-locks
+    tags: [resource-locks, data-plane, control-plane]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-3-4-03
+    certId: sc-500
+    skillIds: [D1.3.4]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un administrateur applique un verrou CanNotDelete à un groupe de ressources contenant 10 comptes de stockage. Une semaine plus tard, 3 nouveaux comptes de stockage sont créés dans le groupe. Sont-ils protégés par le verrou ?"
+      en: "An administrator applies a CanNotDelete lock to a resource group containing 10 storage accounts. A week later, 3 new storage accounts are created in the group. Are they protected by the lock?"
+    options:
+      - id: a
+        fr: "Non, parce que le verrou n'a pas été appliqué au moment de leur création."
+        en: "No, because the lock was not applied when they were created."
+        correct: false
+        why:
+          fr: "L'héritage des verrous est dynamique. Toutes les ressources enfants héritent automatiquement du verrou parent, même celles créées après l'application du verrou."
+          en: "Lock inheritance is dynamic. All child resources automatically inherit the parent lock, even those created after the lock is applied."
+      - id: b
+        fr: "Oui, ils héritent automatiquement du verrou du groupe de ressources."
+        en: "Yes, they automatically inherit the lock from the resource group."
+        correct: true
+        why:
+          fr: "L'héritage est automatique et dynamique. Les ressources créées dans un groupe verrouillé héritent le verrou immédiatement, sans action supplémentaire."
+          en: "Inheritance is automatic and dynamic. Resources created in a locked group inherit the lock immediately, with no additional action."
+      - id: c
+        fr: "Seuls s'ils sont créés par un propriétaire (Owner)."
+        en: "Only if they are created by an Owner."
+        correct: false
+        why:
+          fr: "L'héritage ne dépend pas de qui crée la ressource. Toutes les ressources enfants héritent du verrou du parent, indépendamment de l'identité du créateur."
+          en: "Inheritance does not depend on who creates the resource. All child resources inherit the parent lock regardless of the creator's identity."
+      - id: d
+        fr: "Seulement si le groupe de ressources contient moins de 10 ressources."
+        en: "Only if the resource group contains fewer than 10 resources."
+        correct: false
+        why:
+          fr: "Il n'y a pas de limite de ressources pour l'héritage des verrous. Toutes les ressources enfants héritent, quelle que soit leur quantité."
+          en: "There is no resource limit for lock inheritance. All child resources inherit, regardless of how many there are."
+    explanation:
+      fr: "L'héritage des verrous est un mécanisme clé d'Azure. Quand un verrou est appliqué à un groupe de ressources ou une ressource, tous les enfants, y compris ceux créés ultérieurement, héritent automatiquement du verrou. C'est un comportement dynamique qui ne dépend pas de l'ordre de création."
+      en: "Lock inheritance is a key Azure mechanism. When a lock is applied to a resource group or resource, all children, including those created later, automatically inherit the lock. This is dynamic behavior independent of creation order."
+    lessonId: sc500-d1-d1-3-4-resource-locks
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#lock-inheritance
+    tags: [resource-locks, inheritance, dynamic]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-3-4-04
+    certId: sc-500
+    skillIds: [D1.3.4]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Lesquels des énoncés suivants concernant les verrous de ressources Azure sont corrects ? (Sélectionnez tout ce qui s'applique.)"
+      en: "Which of the following statements about Azure resource locks are correct? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Un verrou ReadOnly sur une App Service empêche de redimensionner le plan."
+        en: "A ReadOnly lock on an App Service prevents scaling the plan."
+        correct: true
+        why:
+          fr: "Le redimensionnement exige une opération POST au plan de contrôle (management.azure.com), bloquée par ReadOnly."
+          en: "Scaling requires a POST operation to the control plane (management.azure.com), blocked by ReadOnly."
+      - id: b
+        fr: "Seul un User Access Administrator peut supprimer un verrou sur une ressource."
+        en: "Only a User Access Administrator can delete a lock on a resource."
+        correct: false
+        why:
+          fr: "Les rôles Owner et User Access Administrator peuvent tous deux créer et supprimer des verrous, car ils ont la permission Microsoft.Authorization/locks/*."
+          en: "Both Owner and User Access Administrator roles can create and delete locks because they have the Microsoft.Authorization/locks/* permission."
+      - id: c
+        fr: "Un verrou CanNotDelete sur un compte de stockage empêche la suppression des blobs stockés dans le compte."
+        en: "A CanNotDelete lock on a storage account prevents deletion of blobs stored in the account."
+        correct: false
+        why:
+          fr: "Le verrou bloque les opérations du plan de contrôle, pas les opérations du plan de données. Les blobs se suppriment via les APIs Azure Storage Data Plane, non bloquées."
+          en: "The lock blocks control plane operations, not data plane operations. Blobs are deleted via Azure Storage Data Plane APIs, which are not blocked."
+      - id: d
+        fr: "Si un verrou CanNotDelete existe sur une ressource enfant, on ne peut pas supprimer le groupe de ressources parent."
+        en: "If a CanNotDelete lock exists on a child resource, the parent resource group cannot be deleted."
+        correct: true
+        why:
+          fr: "Un verrou CanNotDelete sur une enfant protège aussi ses parents. La suppression du groupe échoue si l'une de ses ressources est verrouillée."
+          en: "A CanNotDelete lock on a child also protects its parents. Deleting the group fails if any of its resources are locked."
+    explanation:
+      fr: "Vérifiez vos connaissances sur les verrous : qui peut les créer (Owner, User Access Administrator), lesquels réglages partagent la restriction (ReadOnly pour le plan de contrôle seulement), et l'impact de l'héritage (les enfants verrouillées empêchent la suppression du parent)."
+      en: "Test your knowledge of locks: who can create them (Owner, User Access Administrator), which configurations share the restriction (ReadOnly to control plane only), and the impact of inheritance (locked children prevent parent deletion)."
+    lessonId: sc500-d1-d1-3-4-resource-locks
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#considerations-before-applying-your-locks
+    tags: [resource-locks, multi-select, control-plane, inheritance]
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-3-4-05
+    certId: sc-500
+    skillIds: [D1.3.4]
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Une équipe DevOps utilise Azure Resource Manager pour déployer des ressources. Elle applique un verrou CanNotDelete à un groupe de ressources contenant un pipeline CI/CD qui génère de nombreux déploiements historiques. Après 6 mois, les déploiements futurs échouent avec un code d'erreur lié à la limite de l'historique des déploiements. Quelle est la cause ?"
+      en: "A DevOps team uses Azure Resource Manager to deploy resources. It applies a CanNotDelete lock to a resource group containing a CI/CD pipeline that generates many historical deployments. After 6 months, future deployments fail with an error code related to deployment history limit. What is the cause?"
+    options:
+      - id: a
+        fr: "Le verrou CanNotDelete empêche Resource Manager de nettoyer automatiquement les anciens déploiements."
+        en: "The CanNotDelete lock prevents Resource Manager from automatically cleaning up old deployments."
+        correct: true
+        why:
+          fr: "Resource Manager supprime automatiquement les anciens déploiements (au-delà de 500) pour rester sous 800. Un verrou CanNotDelete bloque ce nettoyage. Quand la limite de 800 est atteinte, les nouveaux déploiements échouent."
+          en: "Resource Manager automatically deletes old deployments (beyond 500) to stay under 800. A CanNotDelete lock blocks this cleanup. When the 800 limit is reached, new deployments fail."
+      - id: b
+        fr: "Le verrou ReadOnly a été appliqué par erreur au place de CanNotDelete."
+        en: "A ReadOnly lock was mistakenly applied instead of CanNotDelete."
+        correct: false
+        why:
+          fr: "L'énoncé du problème indique clairement qu'un verrou CanNotDelete a été appliqué. ReadOnly empêcherait d'ailleurs toute opération de déploiement, pas seulement le nettoyage historique."
+          en: "The problem statement clearly indicates a CanNotDelete lock was applied. ReadOnly would prevent any deployment operation, not just historical cleanup."
+      - id: c
+        fr: "Les permissions RBAC du pipeline sont insuffisantes pour faire des déploiements."
+        en: "The pipeline's RBAC permissions are insufficient for deployments."
+        correct: false
+        why:
+          fr: "Si les permissions étaient insuffisantes, les premiers déploiements aussi auraient échoué. Le problème est spécifique au nettoyage des anciens déploiements bloqué par le verrou CanNotDelete."
+          en: "If permissions were insufficient, the initial deployments would also have failed. The issue is specific to old deployment cleanup blocked by the CanNotDelete lock."
+      - id: d
+        fr: "Il y a un quota de ressources global sur l'abonnement qui empêche les nouveaux déploiements."
+        en: "There is a global resource quota on the subscription that prevents new deployments."
+        correct: false
+        why:
+          fr: "Le problème est lié à la limite de l'historique des déploiements (800 déploiements), pas à un quota de ressources. Le verrou CanNotDelete est la cause de l'accumulation."
+          en: "The issue is related to the deployment history limit (800 deployments), not a resource quota. The CanNotDelete lock is the cause of the accumulation."
+    explanation:
+      fr: "C'est un piège opérationnel courant. Resource Manager maintient l'historique des déploiements pour le débogage. Un verrou CanNotDelete empêche le nettoyage automatique des anciens déploiements au-delà de 500, ce qui fait atteindre la limite de 800 et provoque l'échec des nouveaux déploiements. La solution est de supprimer le verrou temporairement, de nettoyer manuellement l'historique, ou de basculer vers une stratégie de déploiement avec moins d'historique (par exemple, en supprimant régulièrement les anciens déploiements)."
+      en: "This is a common operational gotcha. Resource Manager maintains deployment history for debugging. A CanNotDelete lock prevents automatic cleanup of old deployments beyond 500, causing the 800 limit to be reached and new deployments to fail. The solution is to temporarily remove the lock, manually clean the history, or switch to a deployment strategy with less history (e.g., regularly deleting old deployments)."
+    lessonId: sc500-d1-d1-3-4-resource-locks
+    sources:
+      - https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#considerations-before-applying-your-locks
+    tags: [resource-locks, deployment-history, gotchas]
+    status: verified
+    verifiedAt: 2026-09-27

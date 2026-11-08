@@ -1,0 +1,188 @@
+lessonId: sc500-d1-keyvault-foundations
+cards:
+  - id: three-object-types
+    kind: definition
+    front:
+      en: What three kinds of objects does Key Vault store, and how do certificates relate to the other two?
+      fr: Quels trois types d'objets Key Vault stocke-t-il, et quel est le lien des certificats avec les deux autres ?
+    back:
+      en: Keys, secrets and certificates. A certificate is built on a key and a secret and adds automated renewal; creating one also creates an addressable key and secret with the same name.
+      fr: Clés, secrets et certificats. Un certificat repose sur une clé et un secret et ajoute le renouvellement automatisé ; sa création crée aussi une clé et un secret adressables du même nom.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/about-keys-secrets-certificates
+  - id: vault-vs-managed-hsm-objects
+    kind: comparison
+    front:
+      en: Which objects can a vault store, and which can a Managed HSM store?
+      fr: Quels objets un vault peut-il stocker, et quels objets un Managed HSM ?
+    back:
+      en: A vault stores keys (software or HSM-protected), secrets and certificates. A Managed HSM supports only HSM-protected keys.
+      fr: Un vault stocke des clés (logicielles ou protégées par HSM), des secrets et des certificats. Un Managed HSM ne prend en charge que les clés protégées par HSM.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/basic-concepts
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/about-keys-secrets-certificates
+  - id: standard-vs-premium
+    kind: comparison
+    front:
+      en: Standard vs Premium tier of a vault?
+      fr: Niveau Standard ou Premium d'un vault ?
+    back:
+      en: Standard encrypts with software libraries validated to FIPS 140 Level 1. Premium offers HSM-protected keys generated and protected in Marvell LiquidSecurity HSMs validated to FIPS 140-3 Level 3.
+      fr: Standard chiffre avec des bibliothèques logicielles validées FIPS 140 niveau 1. Premium propose des clés protégées par HSM, générées et protégées dans des HSM Marvell LiquidSecurity validés FIPS 140-3 niveau 3.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/overview
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys
+  - id: managed-hsm-traits
+    kind: definition
+    front:
+      en: What is Managed HSM, and how does its tenancy differ from a vault?
+      fr: Qu'est-ce que Managed HSM, et en quoi sa location diffère-t-elle de celle d'un vault ?
+    back:
+      en: A fully managed, highly available, single-tenant HSM service (FIPS 140-3 Level 3). Each instance is a dedicated cluster with a customer-specific security domain; vaults are multitenant.
+      fr: Un service HSM entièrement géré, hautement disponible et mono-locataire (FIPS 140-3 niveau 3). Chaque instance est un cluster dédié avec un domaine de sécurité propre au client ; les vaults sont multilocataires.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/overview
+  - id: control-vs-data-plane
+    kind: comparison
+    front:
+      en: Control plane vs data plane in Key Vault?
+      fr: Plan de contrôle ou plan de données dans Key Vault ?
+    back:
+      en: "Control plane (management.azure.com): create or delete vaults, properties, tags, authorized by Azure RBAC. Data plane (the vault's own endpoint): work with keys, secrets and certificates, authorized by Azure RBAC or access policy. The two controls are independent."
+      fr: "Plan de contrôle (management.azure.com) : créer ou supprimer des vaults, propriétés, tags, autorisé par Azure RBAC. Plan de données (point d'accès du vault) : manipuler clés, secrets et certificats, autorisé par Azure RBAC ou access policy. Les deux contrôles sont indépendants."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - id: key-vault-contributor-trap
+    kind: trap
+    front:
+      en: Can Key Vault Contributor read a vault's secrets?
+      fr: Key Vault Contributor peut-il lire les secrets d'un vault ?
+    back:
+      en: No. It is a control plane role for managing vaults and grants no access to keys, secrets or certificates.
+      fr: Non. C'est un rôle de plan de contrôle pour gérer les vaults ; il ne donne accès ni aux clés, ni aux secrets, ni aux certificats.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - id: contributor-self-grant
+    kind: trap
+    front:
+      en: Why is Contributor risky on a vault that uses access policies?
+      fr: Pourquoi le rôle Contributor est-il risqué sur un vault qui utilise des access policies ?
+    back:
+      en: A Contributor (or any role with Microsoft.KeyVault/vaults/write) can grant themselves data plane access by editing the access policy. With Azure RBAC, the right to grant access requires Owner or User Access Administrator membership.
+      fr: Un Contributor (ou tout rôle avec Microsoft.KeyVault/vaults/write) peut s'accorder l'accès au plan de données en modifiant l'access policy. Avec Azure RBAC, le droit d'accorder l'accès exige l'appartenance à Owner ou User Access Administrator.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-access-policy
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - id: rbac-vs-access-policy
+    kind: comparison
+    front:
+      en: Azure RBAC vs access policy for the data plane?
+      fr: Azure RBAC ou access policy pour le plan de données ?
+    back:
+      en: Azure RBAC is recommended (central model, PIM integration, deny assignments). The access policy is a legacy Key Vault-native model limited to the data plane and doesn't support PIM.
+      fr: Azure RBAC est recommandé (modèle central, intégration à PIM, deny assignments). L'access policy est un modèle hérité propre à Key Vault, limité au plan de données, sans prise en charge de PIM.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-access-policy
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/security-features
+  - id: rbac-default-new-vaults
+    kind: fact
+    front:
+      en: Which permission model do new vaults get by default, and what happens to existing vaults?
+      fr: Quel modèle de permissions reçoivent par défaut les nouveaux vaults, et que deviennent les vaults existants ?
+    back:
+      en: With API version 2026-02-01 or later, new vaults default to Azure RBAC (enableRbacAuthorization = true). Existing vaults keep their model unless you change enableRbacAuthorization.
+      fr: Avec la version d'API 2026-02-01 ou ultérieure, les nouveaux vaults utilisent Azure RBAC par défaut (enableRbacAuthorization = true). Les vaults existants gardent leur modèle tant que enableRbacAuthorization n'est pas modifié.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default
+  - id: switch-to-rbac-outage
+    kind: trap
+    front:
+      en: What happens to access policies when a vault is switched to Azure RBAC?
+      fr: Que deviennent les access policies quand un vault passe à Azure RBAC ?
+    back:
+      en: All access policy permissions are invalidated, which can cause outages if equivalent Azure roles aren't assigned. Changing the model needs unrestricted roleAssignments/write (part of Owner and User Access Administrator).
+      fr: Toutes les permissions des access policies sont invalidées, ce qui peut provoquer des pannes si les rôles Azure équivalents ne sont pas attribués. Changer de modèle exige roleAssignments/write sans restriction (inclus dans Owner et User Access Administrator).
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - id: managed-identity-best-practice
+    kind: fact
+    front:
+      en: What is the recommended way for an application to authenticate to Key Vault, and why?
+      fr: Quelle est la méthode recommandée pour qu'une application s'authentifie auprès de Key Vault, et pourquoi ?
+    back:
+      en: A managed identity. Azure manages and rotates its credentials, so no credential sits in code. A service principal with a certificate or a secret isn't recommended because its bootstrap credential must be rotated.
+      fr: Une managed identity. Azure gère et fait tourner ses identifiants, donc aucun identifiant n'est dans le code. Un service principal avec certificat ou secret est déconseillé, car son identifiant d'amorçage doit être renouvelé.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/basic-concepts
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/authentication
+  - id: request-flow
+    kind: fact
+    front:
+      en: In which order does Key Vault process a request from an application?
+      fr: Dans quel ordre Key Vault traite-t-il une requête d'application ?
+    back:
+      en: "Get a token from Microsoft Entra ID, call the vault endpoint, firewall check, Microsoft Entra validation of the token, permission check, then the operation runs."
+      fr: "Obtenir un jeton auprès de Microsoft Entra ID, appeler le point d'accès du vault, contrôle du pare-feu, validation du jeton par Microsoft Entra, vérification des droits, puis exécution de l'opération."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/authentication
+  - id: firewall-default
+    kind: trap
+    front:
+      en: Is a new vault with the firewall disabled open to anyone?
+      fr: Un nouveau vault au pare-feu désactivé est-il ouvert à tout le monde ?
+    back:
+      en: "No. Any network can reach it, but Microsoft Entra authentication and permissions are still required."
+      fr: "Non. N'importe quel réseau peut l'atteindre, mais l'authentification Microsoft Entra et les autorisations restent exigées."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+  - id: network-options-order
+    kind: fact
+    front:
+      en: Rank the Key Vault network security options from most to least restrictive.
+      fr: Classer les options de sécurité réseau de Key Vault du plus au moins restrictif.
+    back:
+      en: Public access disabled with Private Endpoints only, then the Key Vault firewall (IPv4 addresses or virtual networks), then Network Security Perimeter.
+      fr: Accès public désactivé avec Private Endpoint seulement, puis pare-feu Key Vault (adresses IPv4 ou réseaux virtuels), puis Network Security Perimeter.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/security-features
+  - id: firewall-data-plane-only
+    kind: trap
+    front:
+      en: Do Key Vault firewall rules block an ARM template that deploys a secret?
+      fr: Les règles de pare-feu de Key Vault bloquent-elles un modèle ARM qui déploie un secret ?
+    back:
+      en: No. Firewall rules apply only to data plane operations; ARM deployments use the control plane endpoint (management.azure.com).
+      fr: Non. Les règles de pare-feu ne s'appliquent qu'aux opérations du plan de données ; les déploiements ARM passent par le point d'accès du plan de contrôle (management.azure.com).
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/network-security
+  - id: logs-need-diagnostic-setting
+    kind: fact
+    front:
+      en: What must you do before Key Vault resource logs are stored, and where can they go?
+      fr: Que faut-il faire pour que les journaux de ressources de Key Vault soient conservés, et où peuvent-ils aller ?
+    back:
+      en: Create a diagnostic setting. Resource logs (AuditEvent) can go to a storage account, an event hub or Azure Monitor Logs. Platform metrics and the Activity log are collected automatically.
+      fr: Créer un diagnostic setting. Les journaux de ressources (AuditEvent) peuvent aller vers un compte de stockage, un event hub ou Azure Monitor Logs. Les métriques de plateforme et le journal d'activité sont collectés automatiquement.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/monitor-key-vault
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/logging
+  - id: managed-hsm-local-rbac
+    kind: trap
+    front:
+      en: Can a subscription Contributor use the keys of a Managed HSM?
+      fr: Un Contributor d'abonnement peut-il utiliser les clés d'un Managed HSM ?
+    back:
+      en: No, not without a Managed HSM local RBAC role. Control plane access doesn't grant data plane access. The data plane uses Managed HSM local RBAC, so they can delete the instance but not use keys or manage role assignments.
+      fr: Non, pas sans rôle Managed HSM local RBAC. L'accès au plan de contrôle n'accorde pas l'accès au plan de données. Le plan de données utilise Managed HSM local RBAC ; il peut supprimer l'instance, mais ni utiliser les clés ni gérer les attributions de rôles.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/access-control
+  - id: vault-design-practices
+    kind: fact
+    front:
+      en: How should vaults be split, and what shouldn't Key Vault be used for?
+      fr: Comment répartir les vaults, et à quoi Key Vault ne doit-il pas servir ?
+    back:
+      en: One vault per application, region and environment. Don't use it as a configuration store (use Azure App Configuration or Azure Storage) or to hold customer content (use Azure Cosmos DB or Azure Storage), and don't store certificates as secrets.
+      fr: Un vault par application, région et environnement. Ne pas s'en servir comme magasin de configuration (Azure App Configuration ou Azure Storage) ni pour du contenu client (Azure Cosmos DB ou Azure Storage), et ne pas stocker les certificats comme secrets.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/security-features

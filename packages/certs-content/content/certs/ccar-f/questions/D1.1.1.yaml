@@ -1,0 +1,276 @@
+questions:
+  - id: ccarf-q-0001
+    certId: ccar-f
+    skillIds: [D1.1.1]
+    type: single
+    difficulty: 1
+    caseStudyId: support-agent
+    stem:
+      fr: "Vous construisez un agent de support avec l'API Messages : chaque requête envoie un tableau tools. Après réception d'une réponse, quelle vérification doit décider si l'application exécute des outils et renvoie une requête, plutôt que de renvoyer la réponse à l'utilisateur ?"
+      en: "You are building a support agent with the Messages API: each request sends a tools array. After receiving a response, which check should decide whether the application executes tools and sends another request, versus returning the answer to the user?"
+    options:
+      - id: a
+        fr: 'Vérifier si response.stop_reason vaut "tool_use"'
+        en: 'Check whether response.stop_reason equals "tool_use"'
+        correct: true
+        why:
+          fr: 'C''est le contrat documenté de la boucle agentique : tant que stop_reason vaut "tool_use", il faut exécuter les outils demandés et continuer.'
+          en: 'This is the documented agentic-loop contract: while stop_reason is "tool_use", the requested tools must be executed and the loop continued.'
+      - id: b
+        fr: "Vérifier si response.content contient un bloc text"
+        en: "Check whether response.content contains a text block"
+        correct: false
+        why:
+          fr: 'Un même tour peut contenir un bloc text et un bloc tool_use ensemble, avec stop_reason: "tool_use" ; la présence de texte n''indique donc pas la fin de la tâche.'
+          en: 'A single turn can carry a text block and a tool_use block together, with stop_reason: "tool_use"; text presence therefore does not indicate the task is finished.'
+      - id: c
+        fr: "Vérifier si l'agent a envoyé moins d'un certain nombre de requêtes"
+        en: "Check whether the agent has sent fewer than a fixed number of requests"
+        correct: false
+        why:
+          fr: "Un plafond d'itérations est un filet de sécurité contre une boucle qui s'emballe, pas le mécanisme normal qui détermine si la tâche est finie."
+          en: "An iteration cap is a safety net against a runaway loop, not the normal mechanism that determines whether the task is finished."
+      - id: d
+        fr: "Chercher dans le texte de l'assistant des formulations comme « laissez-moi vérifier »"
+        en: 'Search the assistant''s text for phrases like "let me check"'
+        correct: false
+        why:
+          fr: "Piloter la boucle en analysant le langage naturel de l'assistant est un anti-pattern nommé par le guide d'examen : ces formulations ne sont ni garanties ni stables, alors que stop_reason est un champ structuré prévu pour cela."
+          en: "Driving the loop by parsing the assistant's natural language is an anti-pattern named in the exam guide: such phrasing is neither guaranteed nor stable, whereas stop_reason is a structured field built for this purpose."
+    explanation:
+      fr: 'La boucle agentique se pilote avec stop_reason : "tool_use" fait exécuter les outils et continuer ; toute autre valeur fait sortir de la boucle d''outils et se traite selon sa signification ("end_turn" : réponse finale à renvoyer). Le texte présent, un plafond d''itérations ou des mots-clés ne sont pas des signaux fiables.'
+      en: 'The agentic loop is driven by stop_reason: "tool_use" means execute the tools and continue; any other value exits the tool loop and is handled according to its meaning ("end_turn": final answer to return). Text presence, an iteration cap, or keywords are not reliable signals.'
+    lessonId: ccarf-d1-agentic-loop
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-0002
+    certId: ccar-f
+    skillIds: [D1.1.1]
+    type: single
+    difficulty: 2
+    caseStudyId: research-system
+    stem:
+      fr: 'Un système de recherche appelle l''outil serveur web_search dans un seul appel à l''API Messages. Après plusieurs recherches internes, la réponse arrive avec stop_reason: "pause_turn" au lieu de "end_turn". Que doit faire l''application ?'
+      en: 'A research system calls the built-in web_search server tool within a single Messages API call. After several internal searches, the response arrives with stop_reason: "pause_turn" instead of "end_turn". What should the application do?'
+    options:
+      - id: a
+        fr: "Renvoyer la conversation, y compris le contenu de la réponse mise en pause, pour laisser la boucle côté serveur continuer"
+        en: "Resend the conversation, including the paused response's content, to let the server-side loop continue"
+        correct: true
+        why:
+          fr: "pause_turn signale qu'une boucle serveur a atteint sa limite d'itérations sans avoir fini ; il faut renvoyer la conversation pour qu'elle reprenne là où elle s'est arrêtée."
+          en: "pause_turn signals that a server-side loop hit its iteration limit without finishing; the conversation must be resent so it can continue where it left off."
+      - id: b
+        fr: "Traiter pause_turn comme end_turn et afficher la réponse telle quelle à l'utilisateur"
+        en: "Treat pause_turn like end_turn and show the response to the user as final"
+        correct: false
+        why:
+          fr: "pause_turn signifie que le travail n'est pas terminé ; l'afficher comme réponse finale reviendrait à tronquer la recherche."
+          en: "pause_turn means the work is not finished; showing it as final would cut the research short."
+      - id: c
+        fr: "Augmenter max_tokens et renvoyer exactement la même requête"
+        en: "Raise max_tokens and resend the exact same request"
+        correct: false
+        why:
+          fr: "pause_turn ne concerne pas la limite de tokens ; c'est max_tokens, une valeur de stop_reason distincte, qui signale ce cas."
+          en: "pause_turn is not about the token limit; that case is signaled by max_tokens, a separate stop_reason value."
+      - id: d
+        fr: "Exécuter la recherche en attente dans l'application et renvoyer un bloc tool_result pour l'id du server_tool_use"
+        en: "Run the pending search in the application and send back a tool_result block for the server_tool_use id"
+        correct: false
+        why:
+          fr: 'web_search est un outil serveur : Anthropic l''exécute et l''application ne construit jamais de tool_result pour lui. Une réponse qui attend un tool_result client porte stop_reason "tool_use", jamais "pause_turn".'
+          en: 'web_search is a server tool: Anthropic runs it and the application never builds a tool_result for it. A response waiting on a client tool_result carries stop_reason "tool_use", never "pause_turn".'
+    explanation:
+      fr: "Un pause_turn correspond à une boucle serveur (par exemple web_search) qui a atteint son plafond d'itérations internes ; la bonne réaction est de renvoyer la conversation, réponse mise en pause incluse, pour qu'elle se poursuive."
+      en: "A pause_turn corresponds to a server loop (for example web_search) hitting its internal iteration cap; the correct reaction is to resend the conversation, including the paused response, so it continues."
+    lessonId: ccarf-d1-agentic-loop
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works
+      - https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-0003
+    certId: ccar-f
+    skillIds: [D1.1.1]
+    type: single
+    difficulty: 1
+    caseStudyId: data-extraction
+    stem:
+      fr: "Dans votre pipeline d'extraction de données, l'outil d'analyse lève une exception en traitant un document. Comment l'application doit-elle en informer Claude dans la requête suivante ?"
+      en: "In your data-extraction pipeline, the parsing tool throws an exception while processing a document. How should the application report this to Claude in the next request?"
+    options:
+      - id: a
+        fr: "Envoyer un bloc tool_result avec le tool_use_id correspondant, un content décrivant l'erreur, et is_error: true"
+        en: "Send a tool_result block with the matching tool_use_id, a content describing the error, and is_error: true"
+        correct: true
+        why:
+          fr: "C'est le format documenté pour signaler l'échec d'un outil : Claude reçoit l'erreur dans le tool_result et peut adapter sa réponse ou réessayer."
+          en: "This is the documented format for signaling a tool failure: Claude receives the error in the tool_result and can adapt its response or retry."
+      - id: b
+        fr: "Ne renvoyer aucun tool_result pour ce tool_use_id et ajouter un simple message texte décrivant l'échec"
+        en: "Send no tool_result for that tool_use_id and add a plain text message describing the failure"
+        correct: false
+        why:
+          fr: "Un tool_use sans tool_result juste après est rejeté par l'API (« tool_use ids were found without tool_result blocks immediately after ») ; le résultat doit toujours suivre son tool_use, même en cas d'échec."
+          en: 'A tool_use with no tool_result right after it is rejected by the API ("tool_use ids were found without tool_result blocks immediately after"); the result must always follow its tool_use, even on failure.'
+      - id: c
+        fr: 'Régler manuellement stop_reason sur "refusal" dans la requête suivante'
+        en: 'Manually set stop_reason to "refusal" in the next request'
+        correct: false
+        why:
+          fr: "stop_reason est un champ que l'API renvoie dans sa réponse ; l'application ne le fixe jamais dans une requête."
+          en: "stop_reason is a field the API returns in its response; the application never sets it in a request."
+    explanation:
+      fr: "Une erreur d'exécution d'outil se signale avec un tool_result portant is_error: true et un message d'erreur instructif, jamais en omettant le tool_result ou en manipulant stop_reason."
+      en: "A tool execution error is signaled with a tool_result carrying is_error: true and an instructive error message, never by omitting the tool_result or manipulating stop_reason."
+    lessonId: ccarf-d1-agentic-loop
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+      - https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-0004
+    certId: ccar-f
+    skillIds: [D1.1.1]
+    type: multi
+    difficulty: 2
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Parmi les affirmations suivantes sur le contrôle de flux d'une boucle agentique, lesquelles décrivent un anti-pattern à éviter ? (Choisir toutes les réponses correctes.)"
+      en: "Among the following statements about agentic loop control flow, which describe an anti-pattern to avoid? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Utiliser un nombre maximal d'itérations fixe comme mécanisme principal qui décide de l'arrêt de la boucle"
+        en: "Using a fixed maximum number of iterations as the primary mechanism that decides when the loop stops"
+        correct: true
+        why:
+          fr: "Un plafond n'est qu'un filet de sécurité ; en faire le mécanisme principal ignore stop_reason, le vrai signal de fin de tâche."
+          en: "A cap is only a safety net; making it the primary mechanism ignores stop_reason, the real task-completion signal."
+      - id: b
+        fr: "Analyser le texte de l'assistant à la recherche de formulations comme « tâche terminée » pour décider que la boucle est finie"
+        en: 'Parsing the assistant''s text for phrases like "task complete" to decide the loop is finished'
+        correct: true
+        why:
+          fr: "Aucune formulation n'est garantie ; la documentation note que devoir extraire une décision du texte du modèle signale qu'elle aurait dû passer par un signal structuré. Ici, ce signal est stop_reason."
+          en: "No wording is guaranteed; the docs note that having to extract a decision from model text signals it belongs in a structured signal instead. Here, that signal is stop_reason."
+      - id: c
+        fr: "Vérifier response.stop_reason après chaque requête pour décider de continuer ou d'arrêter la boucle"
+        en: "Checking response.stop_reason after every request to decide whether to continue or stop the loop"
+        correct: false
+        why:
+          fr: "C'est le mécanisme documenté et correct de contrôle de la boucle, pas un anti-pattern."
+          en: "This is the documented, correct loop-control mechanism, not an anti-pattern."
+      - id: d
+        fr: 'Considérer la présence d''un bloc text comme la preuve que Claude a terminé, même quand stop_reason vaut "tool_use"'
+        en: 'Treating the presence of a text content block as proof that Claude is done, even when stop_reason is "tool_use"'
+        correct: true
+        why:
+          fr: 'Un tour peut contenir du texte et un tool_use ensemble ; seul stop_reason: "end_turn" signale réellement la fin.'
+          en: 'A turn can carry text and a tool_use block together; only stop_reason: "end_turn" actually signals completion.'
+    explanation:
+      fr: "Les trois anti-patterns cités par le guide d'examen sont : le parsing du langage naturel, le plafond d'itérations comme mécanisme principal, et la présence de texte comme indicateur de complétion. Vérifier stop_reason reste la bonne pratique."
+      en: "The three anti-patterns named by the exam guide are: natural-language parsing, an iteration cap as the primary mechanism, and text presence as a completion indicator. Checking stop_reason remains the correct practice."
+    lessonId: ccarf-d1-agentic-loop
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+      - https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-0005
+    certId: ccar-f
+    skillIds: [D1.1.1]
+    type: single
+    difficulty: 3
+    caseStudyId: claude-code-ci
+    stem:
+      fr: "Dans un pipeline CI Claude Code, vous configurez un agent de revue de code de l'Agent SDK avec max_turns=30. Selon la documentation actuelle de l'Agent SDK, comment interpréter correctement ce réglage à l'intérieur de la boucle agentique ?"
+      en: "In a Claude Code CI pipeline, you configure an Agent SDK code-review agent with max_turns=30. According to the current Agent SDK docs, what is the correct way to interpret this setting inside the agentic loop?"
+    options:
+      - id: a
+        fr: "C'est un filet de sécurité qui borne le nombre d'allers-retours d'outils contre une tâche qui s'emballe ; l'atteindre produit un ResultMessage de sous-type error_max_turns, ce n'est pas la façon normale dont la boucle reconnaît une tâche terminée"
+        en: "It is a safety net that bounds the number of tool-use round trips against a runaway task; hitting it yields a ResultMessage with subtype error_max_turns, and is not the loop's normal way of recognizing a finished task"
+        correct: true
+        why:
+          fr: "L'Agent SDK documente exactement ce comportement : max_turns limite les tours d'usage d'outils et, une fois atteint, renvoie error_max_turns plutôt que de constituer le critère normal de fin."
+          en: "The Agent SDK documents exactly this behavior: max_turns bounds tool-use turns and, once hit, returns error_max_turns rather than being the normal completion criterion."
+      - id: b
+        fr: "C'est le signal principal que le SDK utilise pour décider que la tâche est terminée, ce qui dispense de vérifier que le dernier tour de Claude ne contient aucun appel d'outil"
+        en: "It is the primary signal the SDK uses to decide the task is complete, which removes the need to check whether Claude's final turn has no tool calls"
+        correct: false
+        why:
+          fr: "C'est l'anti-pattern décrit par le guide d'examen : traiter un plafond d'itérations comme le mécanisme d'arrêt principal plutôt que comme un filet de sécurité."
+          en: "This is the anti-pattern the exam guide describes: treating an iteration cap as the primary stopping mechanism rather than a safety net."
+      - id: c
+        fr: "Il ne limite que le nombre de tokens que Claude peut générer sur l'ensemble de la session"
+        en: "It only limits the number of tokens Claude can generate across the whole session"
+        correct: false
+        why:
+          fr: "max_turns compte des tours d'usage d'outils, pas des tokens ; un plafond de dépense se règle séparément avec max_budget_usd."
+          en: "max_turns counts tool-use turns, not tokens; a spend cap is set separately with max_budget_usd."
+      - id: d
+        fr: "Atteindre la limite termine proprement la session avec un résultat de sous-type success dont le champ result contient la revue partielle, que le pipeline peut publier telle quelle"
+        en: "Hitting the limit ends the session cleanly with a success result whose result field holds the partial review, which the pipeline can post as is"
+        correct: false
+        why:
+          fr: "Atteindre max_turns produit le sous-type error_max_turns, pas success, et le champ result n'existe que sur success ; le pipeline doit vérifier le sous-type et traiter ce cas comme un échec."
+          en: "Hitting max_turns yields the error_max_turns subtype, not success, and the result field only exists on success; the pipeline must check the subtype and treat this case as a failure."
+    explanation:
+      fr: "max_turns protège contre une boucle qui s'emballe ; le critère normal de fin de tâche reste que Claude produise un tour sans appel d'outil, ce que reflète le résultat de sous-type success plutôt qu'error_max_turns."
+      en: "max_turns guards against a runaway loop; the normal task-completion criterion remains Claude producing a turn with no tool calls, reflected by a success result subtype rather than error_max_turns."
+    lessonId: ccarf-d1-agentic-loop
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/agent-loop
+      - https://www.anthropic.com/engineering/building-effective-agents
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-0006
+    certId: ccar-f
+    skillIds: [D1.1.1]
+    type: single
+    difficulty: 2
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Votre agent de productivité (Agent SDK, outils intégrés Glob, Grep et Read) aide les ingénieurs à enquêter sur des bugs dans du code legacy qu'ils ne connaissent pas. Les fichiers en cause et le nombre de recherches nécessaires varient fortement d'un bug à l'autre et ne peuvent pas être prévus. Quelle conception de la boucle convient le mieux ?"
+      en: "Your developer-productivity agent (Agent SDK, built-in Glob, Grep, and Read tools) helps engineers investigate bugs in unfamiliar legacy code. Which files are involved, and how many searches are needed, vary widely from one bug to the next and cannot be predicted. Which loop design fits best?"
+    options:
+      - id: a
+        fr: "Fournir les trois outils à Claude et le laisser choisir lequel appeler ensuite en fonction de la conversation et de chaque tool_result reçu"
+        en: "Give Claude all three tools and let it choose which one to call next based on the conversation and each tool_result it receives"
+        correct: true
+        why:
+          fr: "C'est la définition même du model-driven : Claude prend la décision à chaque tour à partir du contexte accumulé, pas d'un script figé."
+          en: "This is exactly what model-driven means: Claude makes the decision each turn from the accumulated context, not from a fixed script."
+      - id: b
+        fr: "Écrire un script if/else qui appelle toujours Glob, puis Grep, puis Read dans cet ordre, quel que soit ce que les appels précédents ont renvoyé"
+        en: "Write an if/else script that always calls Glob, then Grep, then Read in that fixed order, regardless of what earlier calls returned"
+        correct: false
+        why:
+          fr: "Un enchaînement figé convient à une tâche bien définie et prévisible ; ici le chemin ne peut pas être prévu, et la séquence ne s'adapte pas à ce que les résultats révèlent."
+          en: "A fixed sequence suits a well-defined, predictable task; here the path cannot be predicted, and the sequence does not adapt to what results reveal."
+      - id: c
+        fr: "Précalculer toute la séquence d'appels d'outils avant la première requête et la rejouer sans tenir compte de stop_reason"
+        en: "Precompute the entire sequence of tool calls before the first request and replay it regardless of stop_reason"
+        correct: false
+        why:
+          fr: "Précalculer la séquence retire à Claude toute décision et ignore le signal de contrôle de boucle que fournit stop_reason."
+          en: "Precomputing the sequence removes any decision from Claude and ignores the loop-control signal that stop_reason provides."
+    explanation:
+      fr: "Quand le nombre d'étapes et le chemin ne peuvent pas être prévus, il faut une décision model-driven : Claude choisit l'outil suivant à partir du contexte à chaque tour. Un script figé ou une séquence précalculée (un arbre de décision pré-configuré) ne conviennent qu'aux tâches bien définies et prévisibles."
+      en: "When the number of steps and the path cannot be predicted, the decision must be model-driven: Claude chooses the next tool from context on every turn. A fixed script or a precomputed sequence (a pre-configured decision tree) only fits well-defined, predictable tasks."
+    lessonId: ccarf-d1-agentic-loop
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/agent-loop
+      - https://www.anthropic.com/engineering/building-effective-agents
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"

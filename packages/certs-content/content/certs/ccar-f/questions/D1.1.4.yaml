@@ -1,0 +1,291 @@
+questions:
+  - id: ccarf-q-1401
+    certId: ccar-f
+    skillIds: [D1.1.4]
+    type: single
+    difficulty: 1
+    caseStudyId: support-agent
+    stem:
+      fr: "Vous construisez l'agent de support du cas d'usage : process_refund ne doit jamais s'exécuter avant que get_customer ait renvoyé, pour cette session, un identifiant client vérifié. Votre équipe documente cet ordre par une règle dans CLAUDE.md et dans les descriptions d'outils. Comment décrire le plus fidèlement ce garde-fou ?"
+      en: "You are building the support agent from the case study: process_refund must never run before get_customer has returned a verified customer ID for that session. Your team documents this order as a rule in CLAUDE.md and in the tool descriptions. What is the most accurate way to describe this safeguard?"
+    options:
+      - id: a
+        fr: "Il garantit l'ordre dans tous les cas, car Claude respecte toujours les règles d'enchaînement d'outils documentées"
+        en: "It guarantees the order in every case, because Claude always follows documented tool-ordering rules"
+        correct: false
+        why:
+          fr: "Une règle lue dans un texte est suivie par le modèle la plupart du temps, mais rien ne vérifie qu'elle l'a été à l'exécution ; ce n'est pas une garantie."
+          en: "A rule read from text is followed by the model most of the time, but nothing checks that it actually was at runtime; it is not a guarantee."
+      - id: b
+        fr: "C'est une consigne de type prompt : Claude la suit généralement, mais rien dans le runtime ne le vérifie, d'où un taux d'échec non nul"
+        en: "It is prompt-based guidance: Claude usually follows it, but nothing in the runtime verifies it, so it carries a non-zero failure rate"
+        correct: true
+        why:
+          fr: "C'est la distinction entre consigne dans le prompt et application programmatique : le texte est lu par le modèle, pas vérifié par du code, alors qu'un hook donne un contrôle déterministe au lieu de compter sur le choix du modèle."
+          en: "This is the distinction between prompt-based guidance and programmatic enforcement: the text is read by the model, not checked by code, whereas a hook gives deterministic control instead of relying on the model's choice."
+      - id: c
+        fr: "C'est équivalent à un hook PreToolUse, puisque les deux font partie de la même requête envoyée à Claude"
+        en: "It is equivalent to a PreToolUse hook, since both live in the same request sent to Claude"
+        correct: false
+        why:
+          fr: "Un hook est du code d'application évalué par le SDK avant l'exécution de l'outil ; une règle CLAUDE.md n'est qu'un texte lu par le modèle, jamais évalué par du code."
+          en: "A hook is application code evaluated by the SDK before the tool executes; a CLAUDE.md rule is just text the model reads, never evaluated by code."
+      - id: d
+        fr: "C'est appliqué automatiquement par les règles de permission allow/deny dès que process_refund est déclaré comme outil"
+        en: "It is enforced automatically by the allow/deny permission rules once process_refund is declared as a tool"
+        correct: false
+        why:
+          fr: "Déclarer un outil n'attache aucune condition d'ordre ; les règles allow/deny filtrent par nom ou motif d'outil, pas selon l'historique de la conversation."
+          en: "Declaring a tool attaches no ordering condition; allow/deny rules match by tool name or pattern, not by what happened earlier in the conversation."
+    explanation:
+      fr: "Une règle documentée dans CLAUDE.md ou une description d'outil reste une consigne de type prompt : elle a un taux d'échec non nul car rien dans le runtime ne la vérifie. Seul du code — un hook PreToolUse — inspecte réellement la requête avant son exécution."
+      en: "A rule documented in CLAUDE.md or a tool description is still prompt-based guidance: it has a non-zero failure rate because nothing in the runtime verifies it. Only code — a PreToolUse hook — actually inspects the request before it executes."
+    lessonId: ccarf-d1-workflow-enforcement
+    sources:
+      - https://code.claude.com/docs/en/hooks-guide
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+      - https://code.claude.com/docs/en/agent-sdk/permissions
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1402
+    certId: ccar-f
+    skillIds: [D1.1.4]
+    type: single
+    difficulty: 2
+    caseStudyId: claude-code-ci
+    stem:
+      fr: "Votre pipeline CI exécute Claude Code en mode bypassPermissions pour que la tâche de revue automatisée ne s'arrête jamais sur une invite de permission. Vous devez néanmoins garantir que les appels aux outils Write et Edit de l'agent ne pourront jamais modifier les fichiers sous .github/workflows, même dans ce mode. Parmi les options suivantes, quel mécanisme bloque ces écritures de façon fiable, quel que soit le mode de permission actif ?"
+      en: "Your CI pipeline runs Claude Code in bypassPermissions mode so the automated review job never stops on a permission prompt. You still need to guarantee that the agent's Write and Edit tool calls can never modify files under .github/workflows, even in that mode. Of the following, which mechanism reliably blocks those writes regardless of the active permission mode?"
+    options:
+      - id: a
+        fr: 'Un hook PreToolUse associé à Write/Edit qui renvoie permissionDecision: "deny" quand le chemin cible se trouve sous .github/workflows'
+        en: 'A PreToolUse hook matched to Write/Edit that returns permissionDecision: "deny" when the target path is under .github/workflows'
+        correct: true
+        why:
+          fr: "Les hooks sont évalués en premier dans l'ordre des permissions, avant l'étape du mode ; un deny de hook bloque donc l'appel même en bypassPermissions."
+          en: "Hooks are evaluated first in the permission order, before the mode step; a hook's deny therefore blocks the call even in bypassPermissions."
+      - id: b
+        fr: "Régler le mode de permission sur bypassPermissions et faire confiance à Claude Code pour protéger les fichiers de workflow par convention"
+        en: "Setting the permission mode to bypassPermissions and trusting that Claude Code protects workflow files by convention"
+        correct: false
+        why:
+          fr: "bypassPermissions approuve presque tout ce qui atteint l'étape du mode, y compris les écritures sur les chemins protégés de Claude Code ; .github/workflows ne figure d'ailleurs pas dans cette liste."
+          en: "bypassPermissions approves nearly everything that reaches the permission-mode step, including writes to Claude Code's protected paths; .github/workflows is not even on that list."
+      - id: c
+        fr: "Ajouter une phrase au system prompt demandant à Claude de ne pas modifier les fichiers sous .github/workflows"
+        en: "Adding a sentence to the system prompt asking Claude not to modify files under .github/workflows"
+        correct: false
+        why:
+          fr: "Une consigne dans le prompt a un taux d'échec non nul, et rien en mode bypassPermissions ne vérifie qu'elle a été respectée."
+          en: "Prompt-based guidance carries a non-zero failure rate, and nothing in bypassPermissions mode checks that the instruction was honored."
+      - id: d
+        fr: "Lister Write et Edit dans les règles allow pour que le pipeline n'ait jamais à demander de permission"
+        en: "Listing Write and Edit as allow rules so the pipeline never has to ask for permission"
+        correct: false
+        why:
+          fr: "Une règle allow ne peut qu'approuver, jamais bloquer, et n'a de toute façon aucun effet en bypassPermissions, où tout ce qui atteint l'étape du mode est déjà approuvé."
+          en: "An allow rule can only approve, never block, and has no effect in bypassPermissions anyway, where everything that reaches the mode step is already approved."
+    explanation:
+      fr: "Les hooks (comme les règles deny, absentes des options) sont évalués avant l'étape du mode de permission et restent donc actifs en bypassPermissions ; parmi les options, seul le hook bloque de façon fiable ces écritures. Les règles allow, elles, n'ont aucun effet dans ce mode."
+      en: "Hooks (like deny rules, which are not among the options) are evaluated before the permission-mode step and so stay active in bypassPermissions; of the options, only the hook reliably blocks those writes. Allow rules have no effect in that mode."
+    lessonId: ccarf-d1-workflow-enforcement
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/permissions
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+      - https://code.claude.com/docs/en/permission-modes
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1403
+    certId: ccar-f
+    skillIds: [D1.1.4]
+    type: multi
+    difficulty: 2
+    caseStudyId: support-agent
+    stem:
+      fr: "Dans le flux d'évaluation des permissions de l'Agent SDK pour les appels d'outils de l'agent de support, quelles affirmations sont exactes ? (Choisir toutes les réponses correctes.)"
+      en: "In the Agent SDK's permission evaluation flow for a support agent's tool calls, which of the following statements are accurate? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Les hooks sont évalués avant les règles deny, les règles ask, le mode de permission et les règles allow"
+        en: "Hooks are evaluated before deny rules, ask rules, the permission mode, and allow rules"
+        correct: true
+        why:
+          fr: "C'est l'ordre documenté du flux d'évaluation : hooks, puis règles deny, puis règles ask, puis mode de permission, puis règles allow."
+          en: "This is the documented evaluation order: hooks, then deny rules, then ask rules, then the permission mode, then allow rules."
+      - id: b
+        fr: 'Si deux hooks PreToolUse sont en désaccord, celui qui renvoie "allow" l''emporte sur celui qui renvoie "deny"'
+        en: 'If two PreToolUse hooks disagree, the one that returns "allow" takes priority over one that returns "deny"'
+        correct: false
+        why:
+          fr: "C'est l'inverse : si l'un des hooks renvoie deny, l'opération est bloquée quel que soit ce que renvoient les autres hooks."
+          en: "It's the opposite: if any hook returns deny, the operation is blocked regardless of what the other hooks return."
+      - id: c
+        fr: 'Un hook qui renvoie permissionDecision: "deny" bloque l''appel même quand la session tourne en mode bypassPermissions'
+        en: 'A hook that returns permissionDecision: "deny" blocks the call even when the session runs in bypassPermissions mode'
+        correct: true
+        why:
+          fr: "Les hooks sont évalués avant l'étape du mode de permission, donc leur deny s'applique quand même en bypassPermissions."
+          en: "Hooks are evaluated before the permission-mode step, so their deny still applies in bypassPermissions."
+      - id: d
+        fr: "Une règle allow ajoutée à settings.json peut annuler le deny d'un hook pour le même appel d'outil"
+        en: "An allow rule added to settings.json can override a hook's deny decision for the same tool call"
+        correct: false
+        why:
+          fr: "Les règles allow sont évaluées après les hooks dans ce flux ; elles ne peuvent pas défaire un deny de hook déjà appliqué."
+          en: "Allow rules are evaluated after hooks in this flow; they cannot undo a hook's deny that already applied."
+    explanation:
+      fr: "Les hooks sont la première étape du flux : leur deny l'emporte sur tout autre hook et reste actif quels que soient le mode ou les règles allow évaluées ensuite. L'inverse n'est pas vrai : un allow de hook ne saute pas les règles deny et ask."
+      en: "Hooks are the first step in the flow: their deny wins over any other hook and stays active regardless of the mode or the allow rules evaluated later. The reverse does not hold: a hook's allow does not skip deny and ask rules."
+    lessonId: ccarf-d1-workflow-enforcement
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/permissions
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1404
+    certId: ccar-f
+    skillIds: [D1.1.4]
+    type: single
+    difficulty: 1
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Un agent de productivité pour développeurs reçoit un unique rapport de bug qui mélange en fait deux problèmes distincts : un échec de build et un test instable. À l'aide des outils Glob, Grep et Read, quelle approche permet d'investiguer les deux efficacement tout en gardant chaque constat disponible pour la recommandation finale ?"
+      en: "A developer-productivity agent receives one bug report that actually bundles two unrelated problems: a failing build step and a flaky test. Using the Glob, Grep, and Read tools, which approach lets the agent investigate both efficiently while keeping every finding available for the final recommendation?"
+    options:
+      - id: a
+        fr: "Décomposer le rapport en deux préoccupations et laisser Claude demander les blocs tool_use correspondants dans le même tour ; les outils s'exécutent (en parallèle ou séquentiellement) et tous les tool_result reviennent ensemble, si bien que les deux constats partagent le même historique avant que Claude ne synthétise une seule recommandation"
+        en: "Decompose the report into the two concerns and let Claude request the relevant tool_use blocks for each in the same turn; the tools run (concurrently or sequentially) and every tool_result comes back together, so both findings share the growing conversation history before Claude synthesizes one recommendation"
+        correct: true
+        why:
+          fr: "C'est le mécanisme documenté des appels d'outils parallèles : plusieurs tool_use par tour, un tool_result par tool_use renvoyé ensemble, tout dans le même historique."
+          en: "This is the documented parallel-tool-calls mechanism: several tool_use blocks per turn, one tool_result per tool_use returned together, all in the same history."
+      - id: b
+        fr: "Traiter d'abord l'échec de build dans un échange complet, clore le sujet, puis démarrer une nouvelle conversation sans lien pour le test instable"
+        en: "Answer the build failure first in one full exchange, close that topic, then start an unrelated new conversation for the flaky test"
+        correct: false
+        why:
+          fr: "Démarrer une nouvelle conversation efface l'historique des messages, donc la recommandation finale ne peut plus s'appuyer sur les deux investigations ensemble."
+          en: "Starting a new conversation drops the message history, so the final recommendation can't draw on both investigations together."
+      - id: c
+        fr: "Attendre que Claude mentionne les deux préoccupations dans un seul bloc de texte, puisque le texte fusionne déjà automatiquement des constats sans lien"
+        en: "Wait for Claude to mention both concerns in a single text block, since text responses already merge unrelated findings automatically"
+        correct: false
+        why:
+          fr: "Un bloc de texte ne déclenche aucun appel d'outil et ne récupère aucune information nouvelle ; l'investigation passe par les blocs tool_use et leurs tool_result, pas par la production de texte."
+          en: "A text block doesn't run any tool calls or gather new information; investigation happens through tool_use blocks and their tool_result data, not by producing text."
+      - id: d
+        fr: "Forcer Claude à n'appeler qu'un seul outil par tour avec tool_choice, pour que les deux préoccupations ne soient jamais mélangées"
+        en: "Force Claude to call exactly one tool per turn with tool_choice, to make sure the two concerns are never mixed"
+        correct: false
+        why:
+          fr: "disable_parallel_tool_use dans tool_choice limite Claude à un appel d'outil par réponse : cela sérialise inutilement l'investigation et n'organise en rien les constats."
+          en: "disable_parallel_tool_use inside tool_choice limits Claude to one tool call per response: that needlessly serializes the investigation and does nothing to organize findings."
+    explanation:
+      fr: "Décomposer la demande et laisser Claude émettre les tool_use pertinents pour chaque préoccupation, avec des tool_result renvoyés ensemble dans le même historique, permet une synthèse unique fondée sur les deux investigations."
+      en: "Decomposing the request and letting Claude emit the relevant tool_use blocks for each concern, with tool_result blocks returned together in the same history, enables a single synthesis grounded in both investigations."
+    lessonId: ccarf-d1-workflow-enforcement
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1405
+    certId: ccar-f
+    skillIds: [D1.1.4]
+    type: single
+    difficulty: 2
+    caseStudyId: support-agent
+    stem:
+      fr: "En cours de conversation, votre agent de support juge qu'un litige de facturation doit être escaladé vers un agent humain qui ne verra que le ticket d'escalade, pas la transcription de la conversation. En suivant le patron d'escalade recommandé par le guide d'examen, qu'est-ce que l'appel à l'outil escalate_to_human doit capturer ?"
+      en: "Mid-conversation, your support agent decides a billing dispute needs a human agent who will only see the escalation ticket, not the conversation transcript. Following the exam guide's recommended escalation pattern, what should the escalate_to_human tool call capture?"
+    options:
+      - id: a
+        fr: "Un résumé structuré avec l'identifiant client, la cause racine identifiée par l'agent, le montant du remboursement en question et une action recommandée"
+        en: "A structured summary with the customer ID, the root cause the agent identified, the refund amount in question, and a recommended action"
+        correct: true
+        why:
+          fr: "C'est exactement le contenu que le guide d'examen recommande pour un transfert structuré vers un humain sans accès à la transcription."
+          en: "This is exactly the content the exam guide recommends for a structured handoff to a human with no transcript access."
+      - id: b
+        fr: "Seulement le dernier message du client, puisque l'agent humain peut poser directement des questions de suivi"
+        en: "Only the customer's last message, since the human agent can ask follow-up questions directly"
+        correct: false
+        why:
+          fr: "L'humain n'a pas accès à la transcription : un simple dernier message perd l'identifiant client, la cause racine et tout montant déjà établi pendant la conversation."
+          en: "The human has no transcript access, so a bare last message loses the customer ID, root cause, and any amount already established during the conversation."
+      - id: c
+        fr: "La transcription complète et brute de la conversation, sans aucune synthèse, pour ne rien perdre"
+        en: "The full raw conversation transcript with no summarization, so nothing is lost"
+        correct: false
+        why:
+          fr: "Le patron recommandé par le guide est un résumé structuré des faits clés, pas un déversement brut de la transcription, plus difficile à exploiter rapidement pour un humain."
+          en: "The guide's recommended pattern is a structured summary of the key facts, not an unfiltered transcript dump, which is harder for a human to act on quickly."
+      - id: d
+        fr: "Seulement stop_reason et le tool_use_id du dernier appel d'outil, puisque c'est ce que l'Agent SDK suit déjà"
+        en: "Only stop_reason and the tool_use_id of the last tool call, since that's the information the Agent SDK already tracks"
+        correct: false
+        why:
+          fr: "stop_reason et tool_use_id sont de la plomberie de contrôle de boucle, pas des informations sur le dossier ; ils ne disent rien du client, de la cause ou de l'action recommandée."
+          en: "stop_reason and tool_use_id are loop-control plumbing, not case information; they tell you nothing about the customer, the cause, or the recommended action."
+    explanation:
+      fr: "Le guide d'examen recommande un résumé de transfert structuré — identifiant client, cause racine, montant du remboursement, action recommandée — précisément parce que l'humain qui reçoit l'escalade n'a pas accès à la transcription."
+      en: "The exam guide recommends a structured handoff summary — customer ID, root cause, refund amount, recommended action — precisely because the human receiving the escalation has no access to the transcript."
+    lessonId: ccarf-d1-workflow-enforcement
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1406
+    certId: ccar-f
+    skillIds: [D1.1.4]
+    type: single
+    difficulty: 3
+    caseStudyId: claude-code-dev
+    stem:
+      fr: "Votre équipe dote Claude Code d'une commande slash personnalisée pour nettoyer les branches de fonctionnalité. Le prompt de la commande indique à Claude de ne jamais exécuter git push --force sans confirmation explicite de l'utilisateur. Pendant une semaine chargée, quelqu'un lance une session headless en mode bypassPermissions pour accélérer le nettoyage sur de nombreuses branches. Quelle est l'évaluation la plus exacte du garde-fou contre le push forcé dans cette session ?"
+      en: "Your team gives Claude Code a custom slash command for cleaning up feature branches. The command's prompt tells Claude never to run git push --force without explicit user confirmation. During a busy week, someone runs a headless session in bypassPermissions mode to speed up cleanup across many branches. What is the most accurate assessment of the force-push safeguard in that session?"
+    options:
+      - id: a
+        fr: "La consigne du prompt seule n'est pas un garde-fou déterministe dans ce mode : il faut un contrôle évalué avant l'étape du mode de permission, comme un hook PreToolUse (ou une règle deny) qui refuse un appel Bash correspondant à git push --force"
+        en: "The prompt instruction alone is not a deterministic safeguard in that mode: it takes a check evaluated before the permission-mode step, such as a PreToolUse hook (or a deny rule) that denies a Bash call matching git push --force"
+        correct: true
+        why:
+          fr: "bypassPermissions approuve automatiquement ce qui atteint l'étape du mode ; les hooks, les règles deny et les règles ask sont évalués avant et restent actifs dans ce mode. Un motif Bash ne couvre que la commande telle qu'écrite : prévoyez aussi ses variantes (par exemple -f)."
+          en: "bypassPermissions auto-approves what reaches the permission-mode step; hooks, deny rules, and ask rules are evaluated earlier and still apply in that mode. A Bash pattern only covers the command as written, so also cover its variants (such as -f)."
+      - id: b
+        fr: "La consigne du prompt suffit, car Claude Code traite toujours les commandes git destructrices comme exigeant une confirmation, quel que soit le mode de permission actif"
+        en: "The prompt instruction is sufficient, because Claude Code always treats destructive git commands as requiring confirmation regardless of the active permission mode"
+        correct: false
+        why:
+          fr: "bypassPermissions approuve les usages d'outils sans invite, sauf un ensemble restreint et spécifique de cas protégés ; un push forcé arbitraire n'en fait pas partie, donc une simple consigne reste le seul frein."
+          en: "bypassPermissions approves tool uses without prompting except a narrow, specific set of protected cases; an arbitrary force-push isn't one of those built-in exceptions, so a plain instruction is the only thing standing in the way."
+      - id: c
+        fr: "Ajouter une liste allow limitée à des outils en lecture seule (Read, Grep, Glob) suffit, puisque bypassPermissions n'approuve alors que les outils listés"
+        en: "Adding an allow list limited to read-only tools (Read, Grep, Glob) is enough, since bypassPermissions then approves only the listed tools"
+        correct: false
+        why:
+          fr: "Une liste allow ne contraint pas bypassPermissions : les outils non listés tombent jusqu'à l'étape du mode, qui les approuve, Bash compris."
+          en: "An allow list does not constrain bypassPermissions: unlisted tools fall through to the permission-mode step, which approves them, Bash included."
+      - id: d
+        fr: "Aucun garde-fou n'est possible une fois bypassPermissions actif, la seule option est donc d'éviter entièrement ce mode"
+        en: "No safeguard is possible once bypassPermissions is active, so the only option is to avoid that mode entirely"
+        correct: false
+        why:
+          fr: "Les hooks continuent de s'exécuter et peuvent bloquer des opérations en mode bypassPermissions ; un hook PreToolUse reste un garde-fou disponible et fiable."
+          en: "Hooks still execute and can block operations in bypassPermissions mode; a PreToolUse hook remains an available, reliable safeguard."
+    explanation:
+      fr: "En mode bypassPermissions, seule une vérification évaluée avant l'étape du mode — un hook PreToolUse ou une règle deny — peut bloquer un git push --force ; une consigne du prompt seule ne le garantit pas, et une liste allow n'a aucun effet dans ce mode."
+      en: "In bypassPermissions mode, only a check evaluated before the mode step — a PreToolUse hook or a deny rule — can block a git push --force; a prompt instruction alone does not guarantee it, and an allow list has no effect in that mode."
+    lessonId: ccarf-d1-workflow-enforcement
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/permissions
+      - https://code.claude.com/docs/en/permission-modes
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"

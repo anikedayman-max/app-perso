@@ -1,0 +1,280 @@
+questions:
+  - id: ccarf-q-2501
+    certId: ccar-f
+    skillIds: [D2.1.5]
+    type: single
+    difficulty: 1
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Votre agent de productivité (Agent SDK, outils intégrés) doit localiser tous les fichiers du motif **/*.test.tsx dans un grand monorepo, sans avoir besoin de regarder le contenu d'un seul fichier pour l'instant. Quel outil intégré est conçu pour cela ?"
+      en: "Your developer-productivity agent (Agent SDK, built-in tools) needs to locate every file matching the pattern **/*.test.tsx in a large monorepo, without needing to look at any file's content yet. Which built-in tool is designed for this?"
+    options:
+      - id: a
+        fr: "Glob"
+        en: "Glob"
+        correct: true
+        why:
+          fr: "Glob trouve des fichiers par motif de nom ou d'extension, comme **/*.test.tsx ; il ne lit jamais le contenu des fichiers."
+          en: "Glob finds files by name or extension pattern, such as **/*.test.tsx; it never reads file content."
+      - id: b
+        fr: "Grep"
+        en: "Grep"
+        correct: false
+        why:
+          fr: "Grep cherche un motif dans le contenu des fichiers, pas dans leur nom ; il ne sert pas à énumérer des chemins selon un motif de nommage."
+          en: "Grep searches file content for a pattern, not file names; it isn't built to enumerate paths matching a naming pattern."
+      - id: c
+        fr: "Read"
+        en: "Read"
+        correct: false
+        why:
+          fr: "Read charge le contenu complet d'un fichier déjà identifié ; il ne peut pas énumérer des fichiers correspondant à un motif de nom."
+          en: "Read loads the full contents of an already identified file; it can't enumerate files matching a name pattern."
+      - id: d
+        fr: "Bash"
+        en: "Bash"
+        correct: false
+        why:
+          fr: "Bash pourrait lancer une commande shell de recherche, mais la documentation nomme Glob comme l'outil intégré conçu pour cette correspondance de motif de chemin, ce qui évite une dépendance shell superflue."
+          en: "Bash could run a shell search command, but the docs name Glob as the built-in tool designed for this path-pattern matching, avoiding an unnecessary shell dependency."
+    explanation:
+      fr: "Glob est l'outil intégré dédié à la recherche de fichiers par motif de nom ou d'extension. Grep répond à une question différente (le contenu), Read exige un fichier déjà identifié, et Bash n'est pas l'outil dédié à cette tâche."
+      en: "Glob is the built-in tool dedicated to finding files by name or extension pattern. Grep answers a different question (content), Read requires an already identified file, and Bash isn't the tool dedicated to this task."
+    lessonId: ccarf-d2-builtin-tools
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+    tags: []
+    status: draft
+  - id: ccarf-q-2502
+    certId: ccar-f
+    skillIds: [D2.1.5]
+    type: single
+    difficulty: 1
+    caseStudyId: dev-productivity
+    stem:
+      fr: "On demande à votre agent d'examiner le contenu complet et actuel d'un fichier de configuration précis, src/config/database.ts, avant de décider si un changement est nécessaire. Quel outil intégré est la bonne première étape ?"
+      en: "You ask your agent to inspect the complete, current contents of a specific configuration file, src/config/database.ts, before deciding whether a change is needed. Which built-in tool is the right first step?"
+    options:
+      - id: a
+        fr: "Read"
+        en: "Read"
+        correct: true
+        why:
+          fr: "Read retourne le contenu complet d'un fichier avec ses numéros de ligne ; c'est l'outil documenté pour charger en totalité le contenu d'un fichier déjà identifié."
+          en: "Read returns a file's full contents with line numbers; it's the documented tool for loading a known file's contents in full."
+      - id: b
+        fr: "Grep"
+        en: "Grep"
+        correct: false
+        why:
+          fr: "Grep retourne les lignes qui correspondent à un motif, pas le contenu complet du fichier."
+          en: "Grep returns matching lines for a pattern, not a file's full contents."
+      - id: c
+        fr: "Glob"
+        en: "Glob"
+        correct: false
+        why:
+          fr: "Glob ne trouve que des chemins de fichiers correspondant à un motif ; il ne retourne jamais de contenu."
+          en: "Glob only finds file paths matching a pattern; it never returns content."
+      - id: d
+        fr: "Edit"
+        en: "Edit"
+        correct: false
+        why:
+          fr: "Edit remplace du texte dans un fichier ; il n'affiche pas son contenu, et il exige en plus que le fichier ait déjà été lu dans la conversation."
+          en: "Edit replaces text in a file; it doesn't display the file's contents, and it also requires the file to already have been read in the conversation."
+    explanation:
+      fr: "Pour obtenir le contenu complet d'un fichier identifié, Read est l'outil documenté ; Grep ne renvoie que des lignes correspondantes, Glob ne renvoie que des chemins, et Edit modifie du texte sans afficher le contenu."
+      en: "To get the full contents of an identified file, Read is the documented tool; Grep only returns matching lines, Glob only returns paths, and Edit changes text without displaying content."
+    lessonId: ccarf-d2-builtin-tools
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+    tags: []
+    status: draft
+  - id: ccarf-q-2503
+    certId: ccar-f
+    skillIds: [D2.1.5]
+    type: single
+    difficulty: 2
+    caseStudyId: dev-productivity
+    stem:
+      fr: "En refactorant un module legacy, votre agent appelle Edit avec un old_string reprenant l'instruction return d'une fonction utilitaire, mais l'outil signale que ce texte apparaît trois fois dans le fichier. Le libellé exact doit rester identique partout, sauf sur le seul site d'appel visé. Que doit faire l'agent, d'après le comportement documenté d'Edit ?"
+      en: "While refactoring a legacy module, your agent calls Edit with old_string set to a helper function's return statement, but the tool reports that this text appears three times in the file. The exact wording must stay identical everywhere except the one call site being targeted. What should the agent do, per Edit's documented behavior?"
+    options:
+      - id: a
+        fr: "Fournir un old_string plus long incluant assez de contexte environnant pour rendre la correspondance unique à ce site d'appel"
+        en: "Supply a longer old_string that includes enough surrounding context to make the match unique to that call site"
+        correct: true
+        why:
+          fr: "L'unicité est l'une des trois conditions requises par Edit ; la documentation indique de fournir une chaîne plus longue avec assez de contexte pour cibler une seule occurrence, quand chaque occurrence ne doit pas changer de la même façon."
+          en: "Uniqueness is one of Edit's three required checks; the docs state that Claude supplies a longer string with enough context to target one occurrence, when every occurrence shouldn't change the same way."
+      - id: b
+        fr: "Régler replace_all: true pour remplacer les trois occurrences"
+        en: "Set replace_all: true to replace all three occurrences"
+        correct: false
+        why:
+          fr: "replace_all change chaque occurrence ; ici, deux occurrences doivent rester identiques, donc cela modifierait à tort les sites qui ne doivent pas changer."
+          en: "replace_all changes every occurrence; here, two occurrences must remain unchanged, so this would wrongly modify sites that shouldn't change."
+      - id: c
+        fr: "Relancer exactement le même appel Edit"
+        en: "Retry the exact same Edit call"
+        correct: false
+        why:
+          fr: "old_string reste non unique ; un appel identique échoue à nouveau à la même vérification d'unicité."
+          en: "old_string is still non-unique; an identical call fails the same uniqueness check again."
+      - id: d
+        fr: "Passer à Write et fournir de mémoire le contenu corrigé complet du fichier"
+        en: "Switch to Write and supply the file's full corrected contents from memory"
+        correct: false
+        why:
+          fr: "Write exige le contenu exact du reste du fichier ; le réécrire « de mémoire » sans relire risque de perdre des parties du fichier jamais vues, ce que le repli documenté Read puis Write évite justement en lisant d'abord."
+          en: 'Write requires the exact content of the rest of the file; rewriting it "from memory" without re-reading risks discarding parts of the file never actually seen, which the documented Read-then-Write fallback avoids by reading first.'
+    explanation:
+      fr: "Quand old_string n'est pas unique et que seule une occurrence doit changer, la solution documentée est d'ajouter du contexte pour cibler ce site précis, pas de tout remplacer (replace_all), pas de relancer le même appel, et pas de réécrire le fichier sans l'avoir relu."
+      en: "When old_string isn't unique and only one occurrence should change, the documented fix is to add context to target that specific site, not to replace everything (replace_all), not to retry the same call, and not to rewrite the file without re-reading it."
+    lessonId: ccarf-d2-builtin-tools
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+    tags: []
+    status: draft
+  - id: ccarf-q-2504
+    certId: ccar-f
+    skillIds: [D2.1.5]
+    type: multi
+    difficulty: 2
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Votre agent de productivité travaille dans le répertoire de travail avec les réglages de permission par défaut (mode manuel). Parmi les affirmations suivantes sur les exigences d'autorisation des outils intégrés, lesquelles sont correctes ? (Choisir toutes les réponses correctes.)"
+      en: "Your developer-productivity agent runs inside the working directory with default permission settings (Manual mode). Which of the following statements about built-in tool permission requirements are correct? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Un appel Read pour un fichier du répertoire de travail ne demande aucune autorisation"
+        en: "A Read call for a file inside the working directory needs no approval"
+        correct: true
+        why:
+          fr: "La référence des outils indique que Read ne demande aucune autorisation pour un chemin situé dans le répertoire de travail."
+          en: "The tools reference lists Read's permission requirement as No for a path inside the working directory."
+      - id: b
+        fr: "Un appel Grep pour un motif dans le répertoire de travail ne demande aucune autorisation, comme Read"
+        en: "A Grep call for a pattern inside the working directory needs no approval, the same as Read"
+        correct: true
+        why:
+          fr: "Grep est aussi marqué « non » dans la table de permission de la référence des outils pour un chemin du répertoire de travail."
+          en: 'Grep is also marked "No" in the tools reference permission table for a path inside the working directory.'
+      - id: c
+        fr: "Un appel Write demande toujours une autorisation, même pour un nouveau fichier créé dans le répertoire de travail"
+        en: "A Write call always needs approval, even for a brand-new file created inside the working directory"
+        correct: true
+        why:
+          fr: "Write est un outil de modification de fichiers, marqué « oui » dans la table de permission, indépendamment du fait que le fichier soit nouveau."
+          en: 'Write is a file-modification tool, marked "Yes" in the permission table, regardless of whether the file is new.'
+      - id: d
+        fr: "Un appel Bash demande toujours une autorisation, sans aucune exception"
+        en: "A Bash call always needs approval, with no exceptions"
+        correct: false
+        why:
+          fr: "Bash est marqué « oui » mais un ensemble intégré de commandes en lecture seule (ls, cat, grep, formes en lecture seule de git…) s'exécute sans confirmation dans tous les modes de permission."
+          en: 'Bash is marked "Yes" but a built-in set of read-only commands (ls, cat, grep, read-only git forms, and others) runs without a prompt in every permission mode.'
+    explanation:
+      fr: "Read et Grep ne demandent aucune autorisation dans le répertoire de travail ; Write en demande toujours une, comme outil de modification de fichiers ; Bash en demande une, mais un ensemble de commandes en lecture seule fait exception."
+      en: "Read and Grep need no approval inside the working directory; Write always needs one, as a file-modification tool; Bash needs one, but a set of read-only commands is the exception."
+    lessonId: ccarf-d2-builtin-tools
+    sources:
+      - https://code.claude.com/docs/en/tools-reference
+      - https://code.claude.com/docs/en/permissions
+    tags: []
+    status: draft
+  - id: ccarf-q-2505
+    certId: ccar-f
+    skillIds: [D2.1.5]
+    type: single
+    difficulty: 3
+    caseStudyId: claude-code-ci
+    stem:
+      fr: 'Votre pipeline CI exécute Claude Code de façon non interactive pour corriger automatiquement des problèmes de lint, et le settings.json du projet doit empêcher toute création ou modification de fichiers sous docs/. Vous ajoutez "Write(docs/**)" à la liste deny. D''après la documentation, cette règle fonctionne-t-elle comme prévu ?'
+      en: 'Your CI pipeline runs Claude Code non-interactively to auto-fix lint issues, and the project''s settings.json should stop it from ever creating or modifying files under docs/. You add "Write(docs/**)" to the deny list. According to the documentation, does this rule work as intended?'
+    options:
+      - id: a
+        fr: "Non : Claude Code ne vérifie les permissions de fichiers qu'avec des règles Edit(chemin) et Read(chemin) ; une règle Write(chemin) est acceptée mais jamais consultée, il faut donc bloquer docs/** avec une règle Edit à la place"
+        en: "No: Claude Code checks file permissions against Edit(path) and Read(path) rules only; a Write(path) rule is accepted but never consulted, so docs/** should be blocked with an Edit rule instead"
+        correct: true
+        why:
+          fr: "La documentation des permissions le dit explicitement : les vérifications de fichiers ne portent que sur les règles Edit(chemin) et Read(chemin) ; une règle Write(chemin) est acceptée mais jamais consultée."
+          en: "The permissions docs state this explicitly: file permission checks look only at Edit(path) and Read(path) rules; a Write(path) rule is accepted but never consulted."
+      - id: b
+        fr: "Oui : puisque Write est l'outil qui crée les fichiers, une règle deny Write(chemin) est la façon documentée de le bloquer"
+        en: "Yes: since Write is the tool that creates files, a Write(path) deny rule is the documented way to block it"
+        correct: false
+        why:
+          fr: "C'est le contraire de ce que dit la documentation : les règles de chemin pour Write ne sont jamais consultées lors des vérifications de fichiers."
+          en: "This is the opposite of what the docs say: path rules for Write are never consulted during file permission checks."
+      - id: c
+        fr: "Non : parce que les appels Write ne demandent jamais d'autorisation, aucune règle deny ne peut les bloquer"
+        en: "No: because Write calls never need approval, no deny rule can block them"
+        correct: false
+        why:
+          fr: "C'est une raison fausse : Write est marqué « oui » (autorisation requise) dans la table de permission ; le problème vient du fait que la règle de chemin n'est pas consultée, pas d'une absence d'autorisation."
+          en: 'This is the wrong reason: Write is marked "Yes" (approval required) in the permission table; the real problem is that the path rule isn''t consulted, not a lack of any approval requirement.'
+      - id: d
+        fr: "Oui, mais seulement pour les nouveaux fichiers ; les fichiers existants sous docs/ seraient encore bloqués par une règle deny Read séparée"
+        en: "Yes, but only for new files; existing files under docs/ would still be blocked by a separate Read deny rule"
+        correct: false
+        why:
+          fr: "Cela confond les règles pertinentes ; c'est resté incorrect, car les règles de chemin Write ne sont consultées dans aucun cas lors des vérifications de fichiers."
+          en: "This confuses which rules matter; it remains incorrect, since Write path rules aren't consulted in any case during file permission checks."
+    explanation:
+      fr: "La documentation des permissions est explicite : les vérifications de fichiers ne portent que sur Edit(chemin) et Read(chemin). Une règle Write(chemin) est acceptée sans erreur mais n'a aucun effet ; pour bloquer l'écriture sous docs/, il faut une règle Edit(docs/**)."
+      en: "The permissions docs are explicit: file permission checks look only at Edit(path) and Read(path). A Write(path) rule is accepted without error but has no effect; blocking writes under docs/ requires an Edit(docs/**) rule instead."
+    lessonId: ccarf-d2-builtin-tools
+    sources:
+      - https://code.claude.com/docs/en/permissions
+    tags: []
+    status: draft
+  - id: ccarf-q-2506
+    certId: ccar-f
+    skillIds: [D2.1.5]
+    type: single
+    difficulty: 2
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Votre agent de productivité doit comprendre pourquoi un message d'erreur précis apparaît quelque part dans un code legacy qu'il n'a jamais vu, sans savoir combien de fichiers sont concernés. Quelle approche correspond à la pratique incrémentale recommandée pour construire une compréhension d'un code inconnu ?"
+      en: "Your developer-productivity agent must understand why a specific error message appears somewhere in legacy code it has never seen, with an unknown number of files involved. Which approach matches the recommended, incremental way to build understanding of unfamiliar code?"
+    options:
+      - id: a
+        fr: "Commencer par Grep sur le texte du message d'erreur pour trouver des fichiers candidats, puis lire chaque fichier correspondant avec Read pour suivre la logique environnante, en n'ajoutant d'autres fichiers que si l'enquête les révèle"
+        en: "Start with Grep for the error message text to find candidate files, then Read each matching file to follow the surrounding logic, adding more files only as the investigation reveals them"
+        correct: true
+        why:
+          fr: "C'est la pratique incrémentale recommandée par le guide : chercher d'abord les points d'entrée avec Grep, puis suivre le fil avec Read, plutôt que de tout lire d'avance."
+          en: "This is the guide's recommended incremental practice: find entry points first with Grep, then follow the thread with Read, rather than reading everything upfront."
+      - id: b
+        fr: "Utiliser Read pour ouvrir tous les fichiers du dépôt d'abord, puis décider ensuite lesquels sont pertinents"
+        en: "Use Read to open every file in the repository first, then decide afterward which ones matter"
+        correct: false
+        why:
+          fr: "Tout lire d'avance est exactement ce que l'approche incrémentale, fondée sur la recherche d'abord, cherche à éviter ; cela risque aussi de dépasser la fenêtre de contexte sur un grand code."
+          en: "Reading everything upfront is exactly what the incremental, search-first approach avoids; it also risks exceeding the context window on a large codebase."
+      - id: c
+        fr: "Utiliser Glob pour lister tous les fichiers par extension, puis les lire un par un dans l'ordre alphabétique jusqu'à trouver le message d'erreur"
+        en: "Use Glob to list every file by extension, then Read each one in alphabetical order until the error message turns up"
+        correct: false
+        why:
+          fr: "Glob trouve des fichiers par nom, pas par contenu ; il ne peut donc pas cibler les fichiers contenant un message d'erreur précis, et parcourir ainsi tout ignore l'outil de recherche de contenu prévu pour cela."
+          en: "Glob matches file names, not content, so it can't target files containing a specific error message; scanning this way ignores the content-search tool built for exactly this."
+      - id: d
+        fr: "Utiliser Bash pour lancer une recherche récursive du message d'erreur en dehors des outils intégrés, car Grep n'est pas conçu pour la recherche de contenu"
+        en: "Use Bash to run a recursive search for the error message outside the built-in tools, since Grep isn't designed for content search"
+        correct: false
+        why:
+          fr: "La prémisse est fausse : Grep est précisément l'outil intégré conçu pour la recherche de contenu, avec la syntaxe d'expressions régulières de ripgrep."
+          en: "The premise is false: Grep is exactly the built-in tool designed for content search, using ripgrep's regex syntax."
+    explanation:
+      fr: "Face à un code inconnu et un nombre de fichiers imprévisible, l'approche recommandée est incrémentale : Grep pour trouver les points d'entrée, puis Read pour suivre le fil, en élargissant la recherche seulement selon ce que révèlent les résultats — pas tout lire d'avance, ni chercher avec le mauvais outil."
+      en: "Facing unfamiliar code with an unpredictable number of files, the recommended approach is incremental: Grep to find entry points, then Read to follow the thread, widening the search only as results reveal more — not reading everything upfront, and not searching with the wrong tool."
+    lessonId: ccarf-d2-builtin-tools
+    sources:
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+      - https://code.claude.com/docs/en/how-claude-code-works
+      - https://code.claude.com/docs/en/tools-reference
+    tags: []
+    status: draft

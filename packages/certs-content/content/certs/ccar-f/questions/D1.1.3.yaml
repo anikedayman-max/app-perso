@@ -1,0 +1,341 @@
+questions:
+  - id: ccarf-q-1301
+    certId: ccar-f
+    skillIds: [D1.1.3]
+    type: single
+    difficulty: 1
+    caseStudyId: research-system
+    stem:
+      fr: "Dans votre système de recherche multi-agents construit avec l'Agent SDK, un sous-agent de recherche web a renvoyé ses résultats au coordinateur. Le coordinateur appelle ensuite l'outil Agent pour lancer un sous-agent de synthèse avec pour seul prompt « Rédige le rapport. ». Le rapport ignore tout ce que la recherche avait trouvé. Quelle est la cause la plus probable ?"
+      en: 'In your multi-agent research system built with the Agent SDK, a web-research subagent returned its results to the coordinator. The coordinator then calls the Agent tool to launch a synthesis subagent with only the prompt "Write the report." The report ignores everything the research found. What is the most likely cause?'
+    options:
+      - id: a
+        fr: "Le prompt de l'appel Agent ne contenait pas les constats, et un sous-agent non forké démarre sans la conversation du coordinateur"
+        en: "The Agent call's prompt did not contain the findings, and a non-fork subagent starts without the coordinator's conversation"
+        correct: true
+        why:
+          fr: "La chaîne prompt de l'appel Agent est le seul contenu transmis du parent au sous-agent ; les résultats reçus par le coordinateur ne passent pas automatiquement."
+          en: "The Agent call's prompt string is the only content passed from parent to subagent; results the coordinator received do not carry over automatically."
+      - id: b
+        fr: "Le champ tools du sous-agent de synthèse excluait Read, ce qui l'empêchait de lire les constats"
+        en: "The synthesis subagent's tools field excluded Read, which prevented it from reading the findings"
+        correct: false
+        why:
+          fr: "Rien n'indique que les constats aient été écrits dans un fichier : ils sont dans la conversation du coordinateur, que le sous-agent ne voit pas, quels que soient ses outils."
+          en: "Nothing says the findings were written to a file: they sit in the coordinator's conversation, which the subagent cannot see whatever its tools."
+      - id: c
+        fr: "Les sous-agents partagent leur mémoire, donc l'omission ne peut venir que d'une erreur du modèle"
+        en: "Subagents share memory, so the omission can only be a model error"
+        correct: false
+        why:
+          fr: "Chaque invocation crée une nouvelle instance au contexte neuf ; rien n'est partagé automatiquement entre sous-agents."
+          en: "Each invocation creates a new instance with a fresh context; nothing is shared automatically between subagents."
+      - id: d
+        fr: "Le sous-agent de synthèse a atteint maxTurns avant de commencer à rédiger"
+        en: "The synthesis subagent hit maxTurns before it started writing"
+        correct: false
+        why:
+          fr: "Un arrêt à maxTurns renvoie une sortie marquée comme partielle ; cela n'explique pas un rapport complet qui ignore des constats qu'il n'a jamais reçus."
+          en: "Stopping at maxTurns returns output marked as partial; that does not explain a complete report that ignores findings it never received."
+    explanation:
+      fr: "Un sous-agent non forké démarre avec un contexte neuf : seule la chaîne prompt de l'appel Agent traverse la frontière. Les constats complets doivent y être écrits."
+      en: "A non-fork subagent starts with a fresh context: only the Agent call's prompt string crosses the boundary. The complete findings must be written into it."
+    lessonId: ccarf-d1-subagent-context
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1302
+    certId: ccar-f
+    skillIds: [D1.1.3]
+    type: multi
+    difficulty: 2
+    caseStudyId: research-system
+    stem:
+      fr: "Vous définissez trois sous-agents (recherche web, analyse de documents, synthèse) dans le paramètre agents de query() pour votre système de recherche multi-agents. Lesquelles des affirmations suivantes sont correctes ? (Choisir toutes les réponses correctes.)"
+      en: "You define three subagents (web research, document analysis, synthesis) in the agents parameter of query() for your multi-agent research system. Which of the following statements are correct? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Pour que les sous-agents de recherche et d'analyse travaillent en parallèle, le coordinateur doit émettre les deux appels Agent dans une même réponse plutôt qu'un par tour"
+        en: "For the research and analysis subagents to work in parallel, the coordinator should emit both Agent calls in the same response rather than one per turn"
+        correct: true
+        why:
+          fr: "Émettre les deux appels dans une même réponse les lance ensemble, comme le recommande le guide ; attendre le résultat de l'un avant de demander l'autre sérialise le travail."
+          en: "Emitting both calls in one response launches them together, as the guide recommends; waiting for one result before requesting the other serializes the work."
+      - id: b
+        fr: "Chaque AgentDefinition doit fournir au minimum description et prompt"
+        en: "Each AgentDefinition must supply at least description and prompt"
+        correct: true
+        why:
+          fr: "Ce sont les deux seuls champs obligatoires ; tools, model et les autres sont optionnels."
+          en: "These are the only two required fields; tools, model, and the rest are optional."
+      - id: c
+        fr: "Un sous-agent hérite toujours de tous les outils du coordinateur, et le champ tools ne peut pas le restreindre"
+        en: "A subagent always inherits every coordinator tool, and the tools field cannot restrict it"
+        correct: false
+        why:
+          fr: "Omis, tools fait hériter de tous les outils disponibles pour les sous-agents ; renseigné, il limite le sous-agent aux outils listés."
+          en: "When omitted, tools inherits every tool available to subagents; when set, it limits the subagent to the listed tools."
+      - id: d
+        fr: "Comme ce sont des sous-agents du même coordinateur, ils voient automatiquement l'historique des appels d'outils du coordinateur"
+        en: "Because they are subagents of the same coordinator, they automatically see the coordinator's tool-call history"
+        correct: false
+        why:
+          fr: "Un sous-agent non forké ne reçoit ni l'historique ni les résultats d'outils du parent ; seul le prompt de l'appel Agent transporte du contenu."
+          en: "A non-fork subagent receives neither the parent's history nor its tool results; only the Agent call's prompt carries content."
+    explanation:
+      fr: "Le parallélisme vient de plusieurs appels Agent dans une même réponse, un AgentDefinition n'exige que description et prompt, tools restreint les outils, et le contexte du parent n'est pas hérité."
+      en: "Parallelism comes from several Agent calls in one response, an AgentDefinition needs only description and prompt, tools restricts tools, and the parent's context is not inherited."
+    lessonId: ccarf-d1-subagent-context
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+      - https://code.claude.com/docs/en/agent-sdk/agent-loop
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1303
+    certId: ccar-f
+    skillIds: [D1.1.3]
+    type: single
+    difficulty: 2
+    caseStudyId: research-system
+    stem:
+      fr: "Le coordinateur de votre système de recherche délègue à un sous-agent l'étude de l'impact réglementaire d'une technologie. Les résultats actuels sont inégaux : le sous-agent suit mécaniquement une liste d'étapes et ignore les pistes inattendues. Comment réécrire la tâche déléguée ?"
+      en: "Your research system's coordinator delegates a study of a technology's regulatory impact to a subagent. Results are uneven: the subagent mechanically follows a list of steps and ignores unexpected leads. How should you rewrite the delegated task?"
+    options:
+      - id: a
+        fr: "Énoncer l'objectif, le format de sortie attendu, les sources à privilégier, les critères de qualité et les limites de la tâche, en laissant le sous-agent choisir ses étapes"
+        en: "State the objective, the expected output format, the sources to favor, the quality criteria, and the task's boundaries, letting the subagent choose its steps"
+        correct: true
+        why:
+          fr: "C'est l'approche du guide et de l'article d'Anthropic : objectif, format, indications sur les sources et limites claires, avec des heuristiques plutôt que des règles rigides pour permettre l'adaptation."
+          en: "This is the approach of the guide and Anthropic's article: objective, format, guidance on sources, and clear boundaries, with heuristics rather than rigid rules to allow adaptation."
+      - id: b
+        fr: "Allonger la liste numérotée pour prévoir chaque appel d'outil exact et rendre le parcours déterministe"
+        en: "Lengthen the numbered list to prescribe every exact tool call and make the path deterministic"
+        correct: false
+        why:
+          fr: "Une procédure plus rigide aggrave le problème : le sous-agent ne peut pas s'adapter à ce qu'il découvre."
+          en: "A more rigid procedure makes the problem worse: the subagent cannot adapt to what it discovers."
+      - id: c
+        fr: "Réduire la tâche à une phrase courte comme « Étudie l'impact réglementaire. » pour lui laisser toute liberté"
+        en: 'Shrink the task to a short sentence such as "Study the regulatory impact." to give it full freedom'
+        correct: false
+        why:
+          fr: "L'article d'Anthropic montre que des consignes aussi vagues entraînent des doublons, des lacunes et des tâches mal comprises."
+          en: "Anthropic's article shows that instructions this vague lead to duplicated work, gaps, and misread tasks."
+      - id: d
+        fr: "Retirer la description de tâche du prompt et compter sur AgentDefinition.description"
+        en: "Remove the task description from the prompt and rely on AgentDefinition.description"
+        correct: false
+        why:
+          fr: "description indique seulement à Claude quand utiliser ce sous-agent ; la tâche elle-même passe par le prompt de l'appel Agent."
+          en: "description only tells Claude when to use this subagent; the task itself travels in the Agent call's prompt."
+    explanation:
+      fr: "Une bonne délégation fixe le but, le format, les sources et les limites, puis laisse le sous-agent adapter sa démarche : ni procédure figée, ni consigne vague."
+      en: "Good delegation sets the goal, format, sources, and boundaries, then lets the subagent adapt its approach: neither a fixed procedure nor a vague instruction."
+    lessonId: ccarf-d1-subagent-context
+    sources:
+      - https://www.anthropic.com/engineering/multi-agent-research-system
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1304
+    certId: ccar-f
+    skillIds: [D1.1.3]
+    type: single
+    difficulty: 1
+    caseStudyId: support-agent
+    stem:
+      fr: "Vous configurez le coordinateur d'un agent de support client. Une note interne parle de « l'outil Task » pour lancer des sous-agents, et la documentation actuelle de « l'outil Agent ». Que devez-vous en conclure ?"
+      en: 'You are configuring a customer-support coordinator. An internal note refers to "the Task tool" for spawning subagents, and the current docs to "the Agent tool." What should you conclude?'
+    options:
+      - id: a
+        fr: "C'est le même outil : Claude Code l'a renommé de Task en Agent en v2.1.63, et Task(...) fonctionne toujours comme alias dans les paramètres et les définitions d'agents"
+        en: "It is the same tool: Claude Code renamed it from Task to Agent in v2.1.63, and Task(...) still works as an alias in settings and agent definitions"
+        correct: true
+        why:
+          fr: "C'est ce que documente Claude Code ; l'Agent SDK émet des blocs tool_use nommés Agent, et la liste d'outils du system:init affiche encore Task."
+          en: "This is what Claude Code documents; the Agent SDK emits tool_use blocks named Agent, and the system:init tools list still shows Task."
+      - id: b
+        fr: "Task et Agent sont deux outils distincts, et le coordinateur a besoin des deux"
+        en: "Task and Agent are two distinct tools, and the coordinator needs both"
+        correct: false
+        why:
+          fr: "Il n'existe qu'un seul outil de lancement de sous-agents ; Task en est l'ancien nom."
+          en: "There is only one subagent-spawning tool; Task is its former name."
+      - id: c
+        fr: "Task est le nom actuel et Agent l'ancien"
+        en: "Task is the current name and Agent the former one"
+        correct: false
+        why:
+          fr: "C'est l'inverse : Agent est le nom actuel depuis v2.1.63, Task l'alias hérité."
+          en: "It is the reverse: Agent is the current name since v2.1.63, Task the legacy alias."
+      - id: d
+        fr: "Le renommage ne concerne que le CLI ; l'Agent SDK n'accepte que Task"
+        en: "The rename only affects the CLI; the Agent SDK only accepts Task"
+        correct: false
+        why:
+          fr: "Les exemples de l'Agent SDK utilisent Agent dans allowedTools et les blocs tool_use du SDK portent le nom Agent."
+          en: "The Agent SDK examples use Agent in allowedTools, and the SDK's tool_use blocks carry the name Agent."
+    explanation:
+      fr: "Agent est le nom actuel depuis Claude Code v2.1.63 ; Task reste un alias valide. Les deux termes désignent le même mécanisme."
+      en: "Agent is the current name since Claude Code v2.1.63; Task remains a valid alias. Both terms name the same mechanism."
+    lessonId: ccarf-d1-subagent-context
+    sources:
+      - https://code.claude.com/docs/en/sub-agents
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1305
+    certId: ccar-f
+    skillIds: [D1.1.3]
+    type: single
+    difficulty: 3
+    caseStudyId: dev-productivity
+    stem:
+      fr: "Votre outil de productivité construit avec l'Agent SDK a produit, dans une session, une analyse d'un module legacy. Vous voulez essayer une approche de refactoring différente à partir de cette analyse, tout en gardant la possibilité de reprendre la session d'origine intacte. Quelle option utiliser ?"
+      en: "Your developer-productivity tool built with the Agent SDK produced, in one session, an analysis of a legacy module. You want to try a different refactoring approach from that analysis while keeping the option to resume the original session intact. Which option should you use?"
+    options:
+      - id: a
+        fr: "Reprendre la session avec resume et fork_session (forkSession en TypeScript) activé"
+        en: "Resume the session with resume and fork_session (forkSession in TypeScript) enabled"
+        correct: true
+        why:
+          fr: "Le fork crée une nouvelle session à partir d'une copie de l'historique, avec son propre session ID ; la session d'origine reste inchangée et peut être reprise."
+          en: "Forking creates a new session from a copy of the history, with its own session ID; the original session stays unchanged and can be resumed."
+      - id: b
+        fr: "Reprendre la session avec resume seul et donner le nouveau prompt"
+        en: "Resume the session with resume alone and give the new prompt"
+        correct: false
+        why:
+          fr: "resume seul ajoute à la même session : l'historique d'origine est prolongé, pas préservé."
+          en: "resume alone adds to the same session: the original history is extended, not preserved."
+      - id: c
+        fr: "Lancer une nouvelle query() avec continue pour reprendre la session la plus récente"
+        en: "Start a new query() with continue to pick up the most recent session"
+        correct: false
+        why:
+          fr: "continue reprend la session la plus récente du répertoire et y ajoute, comme resume ; ce n'est pas un fork."
+          en: "continue picks up the directory's most recent session and adds to it, like resume; it is not a fork."
+      - id: d
+        fr: "Régler persistSession: false pour garder deux copies de la session en mémoire"
+        en: "Set persistSession: false to keep two copies of the session in memory"
+        correct: false
+        why:
+          fr: "persistSession: false empêche seulement l'écriture de la session sur disque ; elle ne crée aucune copie et ne pourra pas être reprise."
+          en: "persistSession: false only stops the session from being written to disk; it creates no copy and the session cannot be resumed."
+    explanation:
+      fr: "Pour explorer une approche divergente depuis une base d'analyse commune, on forke la session : nouvelle session, copie de l'historique, original intact."
+      en: "To explore a divergent approach from a shared analysis baseline, you fork the session: a new session, a copy of the history, the original intact."
+    lessonId: ccarf-d1-subagent-context
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/sessions
+      - https://code.claude.com/docs/en/agent-sdk/typescript
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  - id: ccarf-q-1306
+    certId: ccar-f
+    skillIds: [D1.1.3]
+    type: multi
+    difficulty: 3
+    caseStudyId: data-extraction
+    stem:
+      fr: "Dans votre système d'extraction de données structurées, un sous-agent d'extraction produit des valeurs issues de pages précises de plusieurs PDF. Un sous-agent de validation, lancé ensuite par le coordinateur via l'outil Agent, doit vérifier chaque valeur en citant sa source. Quelles pratiques appliquer à cette transmission ? (Choisir toutes les réponses correctes.)"
+      en: "In your structured data extraction system, an extraction subagent produces values taken from specific pages of several PDFs. A validation subagent, launched next by the coordinator through the Agent tool, must check each value and cite its source. Which practices should you apply to this handoff? (Select all that apply.)"
+    options:
+      - id: a
+        fr: "Inclure les valeurs extraites complètes dans le prompt de l'appel Agent du sous-agent de validation"
+        en: "Include the complete extracted values in the validation subagent's Agent call prompt"
+        correct: true
+        why:
+          fr: "La chaîne prompt de l'appel Agent est le seul contenu que le coordinateur transmet à un sous-agent non forké."
+          en: "The Agent call's prompt string is the only content the coordinator passes to a non-fork subagent."
+      - id: b
+        fr: "Passer chaque valeur dans un format structuré où le contenu est séparé de ses métadonnées (nom du document, numéro de page)"
+        en: "Pass each value in a structured format where the content is separate from its metadata (document name, page number)"
+        correct: true
+        why:
+          fr: "Séparer contenu et métadonnées dans un format structuré préserve l'attribution de chaque valeur lors du passage entre agents."
+          en: "Separating content from metadata in a structured format preserves each value's attribution as it passes between agents."
+      - id: c
+        fr: "Compter sur AgentDefinition.prompt du sous-agent de validation pour qu'il connaisse déjà les valeurs extraites"
+        en: "Rely on the validation subagent's AgentDefinition.prompt so it already knows the extracted values"
+        correct: false
+        why:
+          fr: "AgentDefinition.prompt est un system prompt fixé à l'avance ; il ne contient pas les résultats d'une exécution donnée."
+          en: "AgentDefinition.prompt is a system prompt set in advance; it does not contain a given run's results."
+      - id: d
+        fr: "Omettre les métadonnées de source, car le sous-agent de validation lit automatiquement la transcription du sous-agent d'extraction"
+        en: "Leave out the source metadata, because the validation subagent automatically reads the extraction subagent's transcript"
+        correct: false
+        why:
+          fr: "Un sous-agent n'a pas d'accès automatique au travail d'un autre sous-agent ; une métadonnée absente du prompt est perdue pour lui."
+          en: "A subagent has no automatic access to another subagent's work; metadata missing from the prompt is lost to it."
+    explanation:
+      fr: "Le contexte passe uniquement par le prompt de l'appel Agent ; un format structuré qui sépare contenu et métadonnées de source y préserve l'attribution."
+      en: "Context passes only through the Agent call's prompt; a structured format that separates content from source metadata preserves attribution there."
+    lessonId: ccarf-d1-subagent-context
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+  # review: the exam guide says allowedTools must include "Task"; current docs say allowedTools only
+  # auto-approves and Agent needs no permission. Option a is right under both readings; confirm the
+  # exam does not expect "allowedTools restricts the coordinator to the listed tools".
+  - id: ccarf-q-1307
+    certId: ccar-f
+    skillIds: [D1.1.3]
+    type: single
+    difficulty: 2
+    caseStudyId: research-system
+    stem:
+      fr: "Votre coordinateur de recherche, construit avec l'Agent SDK, tourne sans surveillance et délègue à trois sous-agents définis dans agents. Le lancement des sous-agents ne doit jamais s'arrêter sur une demande d'autorisation. Quelle configuration choisir ?"
+      en: "Your research coordinator, built with the Agent SDK, runs unattended and delegates to three subagents defined in agents. Spawning those subagents must never stop on a permission prompt. Which configuration should you choose?"
+    options:
+      - id: a
+        fr: 'Lister "Agent" (Task dans le guide) dans allowedTools avec les autres outils du coordinateur'
+        en: 'List "Agent" (Task in the guide) in allowedTools alongside the coordinator''s other tools'
+        correct: true
+        why:
+          fr: "allowedTools pré-approuve les outils listés ; c'est la configuration des exemples de coordinateur de la documentation et celle que demande le guide."
+          en: "allowedTools pre-approves the listed tools; this is the configuration of the docs' coordinator examples and the one the guide requires."
+      - id: b
+        fr: "Lister les noms des sous-agents (research, analysis, synthesis) dans allowedTools à la place d'Agent"
+        en: "List the subagent names (research, analysis, synthesis) in allowedTools instead of Agent"
+        correct: false
+        why:
+          fr: "allowedTools contient des noms d'outils ou des règles ; les sous-agents ne sont pas des outils, Claude les lance via l'outil Agent."
+          en: "allowedTools holds tool names or rules; subagents are not tools, Claude launches them through the Agent tool."
+      - id: c
+        fr: "Ajouter Agent à disallowedTools pour que seuls les sous-agents définis puissent être lancés"
+        en: "Add Agent to disallowedTools so that only the defined subagents can be launched"
+        correct: false
+        why:
+          fr: "Un nom nu dans disallowedTools retire l'outil du contexte de Claude : le coordinateur ne pourrait plus lancer aucun sous-agent."
+          en: "A bare name in disallowedTools removes the tool from Claude's context: the coordinator could no longer launch any subagent."
+      - id: d
+        fr: "Mettre permissionMode à bypassPermissions et lister seulement Agent dans allowedTools pour limiter le coordinateur à la délégation"
+        en: "Set permissionMode to bypassPermissions and list only Agent in allowedTools to limit the coordinator to delegation"
+        correct: false
+        why:
+          fr: "allowedTools ne restreint pas bypassPermissions : tous les outils seraient approuvés, pas seulement Agent."
+          en: "allowedTools does not constrain bypassPermissions: every tool would be approved, not only Agent."
+    explanation:
+      fr: "Le guide exige Task dans allowedTools du coordinateur ; la documentation actuelle nomme l'outil Agent et le liste dans allowedTools, qui pré-approuve sans restreindre. disallowedTools retire un outil."
+      en: "The guide requires Task in the coordinator's allowedTools; the current docs name the tool Agent and list it in allowedTools, which pre-approves without restricting. disallowedTools removes a tool."
+    lessonId: ccarf-d1-subagent-context
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/permissions
+      - https://code.claude.com/docs/en/agent-sdk/subagents
+      - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+    needsHumanReview: true

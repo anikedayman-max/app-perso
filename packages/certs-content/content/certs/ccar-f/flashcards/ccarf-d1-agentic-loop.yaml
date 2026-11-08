@@ -1,0 +1,105 @@
+lessonId: ccarf-d1-agentic-loop
+cards:
+  - id: def-stop-reason
+    kind: definition
+    front:
+      en: What is stop_reason on a Messages API response?
+      fr: Qu'est-ce que stop_reason dans une réponse de l'API Messages ?
+    back:
+      en: 'A field on a successful (HTTP 200) response that tells you why Claude stopped generating, for example "tool_use" or "end_turn". It is not an error indicator.'
+      fr: 'Un champ d''une réponse réussie (HTTP 200) qui indique pourquoi Claude a arrêté de générer, par exemple "tool_use" ou "end_turn". Ce n''est pas un indicateur d''erreur.'
+    sources:
+      - https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons
+  - id: def-agentic-loop
+    kind: definition
+    front:
+      en: How does Claude Code's documentation define the agentic loop?
+      fr: Comment la documentation de Claude Code définit-elle la boucle agentique ?
+    back:
+      en: "A repeating cycle of gathering context, taking action (via tools), and verifying results, continuing until the task is complete; each tool use feeds new information back into the next decision."
+      fr: "Un cycle qui se répète : rassembler du contexte, agir (via des outils), vérifier les résultats, jusqu'à ce que la tâche soit terminée ; chaque usage d'un outil renvoie une information nouvelle pour la décision suivante."
+    sources:
+      - https://code.claude.com/docs/en/how-claude-code-works
+  - id: fact-stop-reason-values
+    kind: fact
+    front:
+      en: Name the documented stop_reason values relevant to an agentic loop.
+      fr: Citez les valeurs documentées de stop_reason pertinentes pour une boucle agentique.
+    back:
+      en: "tool_use, end_turn, max_tokens, stop_sequence, pause_turn, refusal, and model_context_window_exceeded."
+      fr: "tool_use, end_turn, max_tokens, stop_sequence, pause_turn, refusal et model_context_window_exceeded."
+    sources:
+      - https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons
+  - id: fact-tool-result-fields
+    kind: fact
+    front:
+      en: Which fields make up a tool_result content block?
+      fr: Quels champs composent un bloc de contenu tool_result ?
+    back:
+      en: "tool_use_id (matches the tool_use it answers), an optional content (string, or text/image/document/search_result blocks), and an optional is_error set to true on failure."
+      fr: "tool_use_id (correspond au tool_use qu'il complète), un content optionnel (chaîne, ou blocs text/image/document/search_result), et un is_error optionnel mis à true en cas d'échec."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+  - id: fact-tool-result-ordering
+    kind: fact
+    front:
+      en: What ordering rule governs tool_result blocks in the message history?
+      fr: Quelle règle d'ordre encadre les blocs tool_result dans l'historique des messages ?
+    back:
+      en: "A tool_result must immediately follow its tool_use, with no messages in between, and tool_result blocks must come first in their user message's content array, before any text."
+      fr: "Un tool_result doit suivre immédiatement son tool_use, sans message entre les deux, et les blocs tool_result doivent venir en premier dans le content du message user, avant tout texte."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+  - id: fact-pause-turn
+    kind: fact
+    front:
+      en: 'What does stop_reason: "pause_turn" mean, and what should the application do?'
+      fr: 'Que signifie stop_reason: "pause_turn", et que doit faire l''application ?'
+    back:
+      en: "A server-side tool loop (for example web_search) hit its iteration limit before finishing. Resend the conversation, including the paused assistant content, to let it continue."
+      fr: "Une boucle côté serveur (par exemple web_search) a atteint sa limite d'itérations avant de terminer. Il faut renvoyer la conversation, avec le contenu mis en pause, pour qu'elle continue."
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works
+      - https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons
+  - id: trap-text-content
+    kind: trap
+    front:
+      en: Can a single turn contain both a text block and a tool_use block?
+      fr: Un même tour peut-il contenir à la fois un bloc text et un bloc tool_use ?
+    back:
+      en: 'Yes. Claude can explain what it''s about to do in a text block and call a tool in the same content array, with stop_reason still "tool_use". Checking for text presence is not a reliable completion signal.'
+      fr: 'Oui. Claude peut expliquer ce qu''il s''apprête à faire dans un bloc text et appeler un outil dans le même tableau content, avec stop_reason toujours à "tool_use". Vérifier la présence de texte n''est donc pas un signal fiable de complétion.'
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+  - id: trap-iteration-cap
+    kind: trap
+    front:
+      en: Is an iteration cap like the Agent SDK's max_turns the loop's normal termination mechanism?
+      fr: Un plafond d'itérations comme max_turns de l'Agent SDK est-il le mécanisme normal de fin de boucle ?
+    back:
+      en: "No. It is a safety net against a runaway loop: hitting it yields a ResultMessage with subtype error_max_turns. Normal termination still comes from Claude producing a response with no tool calls."
+      fr: "Non. C'est un filet de sécurité contre une boucle qui s'emballe : l'atteindre produit un ResultMessage de sous-type error_max_turns. La fin normale vient toujours du fait que Claude produit une réponse sans appel d'outil."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/agent-loop
+      - https://www.anthropic.com/engineering/building-effective-agents
+  - id: trap-nl-parsing
+    kind: trap
+    front:
+      en: Why is parsing Claude's text for phrases like "I'm done" a bad way to end an agentic loop?
+      fr: Pourquoi analyser le texte de Claude à la recherche de phrases comme « j'ai terminé » est une mauvaise façon de terminer une boucle agentique ?
+    back:
+      en: 'It is not documented or guaranteed wording, and it ignores the field the API actually provides for this purpose: stop_reason. Only stop_reason: "end_turn" reliably signals a finished turn.'
+      fr: 'Ce n''est ni une formulation documentée ni garantie, et cela ignore le champ que l''API fournit précisément dans ce but : stop_reason. Seul stop_reason: "end_turn" signale de façon fiable un tour terminé.'
+    sources:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works
+  - id: comparison-model-driven-vs-tree
+    kind: comparison
+    front:
+      en: "Model-driven loop vs pre-configured decision tree: who picks the next tool?"
+      fr: "Boucle model-driven ou arbre de décision pré-configuré : qui choisit le prochain outil ?"
+    back:
+      en: "Model-driven: Claude picks the next tool call each turn from the context accumulated in tool_result blocks. Pre-configured: the developer hardcodes a fixed if/else or workflow sequence that does not adapt to what earlier results revealed; it suits well-defined, predictable tasks, not open-ended ones."
+      fr: "Model-driven : Claude choisit le prochain appel d'outil à chaque tour à partir du contexte accumulé dans les tool_result. Pré-configuré : le développeur code en dur un enchaînement if/else ou un workflow fixe qui ne s'adapte pas à ce que les résultats précédents ont révélé ; il convient aux tâches bien définies et prévisibles, pas aux tâches ouvertes."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/agent-loop
+      - https://www.anthropic.com/engineering/building-effective-agents

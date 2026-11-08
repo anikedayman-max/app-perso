@@ -1,0 +1,334 @@
+questions:
+  - id: sc500-d1-3-3-q1
+    certId: sc-500
+    skillIds:
+      - D1.3.3
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Vous onboardez une nouvelle organisation avec Azure, AWS et GCP dans Defender for Cloud. Quelle norme de sécurité est automatiquement appliquée à tous les trois clouds?"
+      en: "You onboard a new organization with Azure, AWS, and GCP in Defender for Cloud. Which security standard is automatically applied to all three clouds?"
+    options:
+      - id: a
+        fr: "Microsoft Cloud Security Benchmark (MCSB)"
+        en: "Microsoft Cloud Security Benchmark (MCSB)"
+        correct: true
+        why:
+          fr: "MCSB est la seule norme appliquée automatiquement et uniformément sur Azure, AWS et GCP. Les autres normes (AWS Foundational Best Practices, GCP Default) sont spécifiques au cloud."
+          en: "MCSB is the only standard applied automatically and uniformly across Azure, AWS, and GCP. Other standards (AWS Foundational Best Practices, GCP Default) are cloud-specific."
+      - id: b
+        fr: "AWS Foundational Security Best Practices"
+        en: "AWS Foundational Security Best Practices"
+        correct: false
+        why:
+          fr: "Applicable uniquement aux comptes AWS, pas à Azure ni GCP."
+          en: "Applicable only to AWS accounts, not to Azure or GCP."
+      - id: c
+        fr: "Azure Policy Framework"
+        en: "Azure Policy Framework"
+        correct: false
+        why:
+          fr: "Azure Policy n'est pas une norme de sécurité Defender for Cloud ; c'est un service d'enforcement séparé."
+          en: "Azure Policy is not a Defender for Cloud security standard; it is a separate enforcement service."
+      - id: d
+        fr: "Regulatory compliance standard personnalisée par cloud"
+        en: "Cloud-specific regulatory compliance standard"
+        correct: false
+        why:
+          fr: "Les normes réglementaires varient par cloud et ne sont pas automatiquement appliquées sans assignation manuelle."
+          en: "Regulatory standards vary by cloud and are not automatically applied without manual assignment."
+    explanation:
+      fr: "MCSB est la norme multicloud par défaut dans Defender for Cloud. Elle s'applique automatiquement quand vous onboardez Azure, AWS ou GCP."
+      en: "MCSB is the default multicloud standard in Defender for Cloud. It applies automatically when you onboard Azure, AWS, or GCP."
+    lessonId: sc500-d1-d1-3-3-defender-controls
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/concept-regulatory-compliance
+      - https://learn.microsoft.com/azure/defender-for-cloud/concept-regulatory-compliance-standards
+    tags:
+      - mcsb
+      - security-standards
+      - multicloud
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: sc500-d1-3-3-q2
+    certId: sc-500
+    skillIds:
+      - D1.3.3
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Sélectionnez TOUS les énoncés corrects concernant la différence entre Recommandations et Alertes de menace dans Defender for Cloud:"
+      en: "Select ALL correct statements about the difference between Recommendations and Threat Alerts in Defender for Cloud:"
+    options:
+      - id: a
+        fr: "Les recommandations évaluent la posture de configuration via des normes de sécurité CSPM"
+        en: "Recommendations assess configuration posture via CSPM security standards"
+        correct: true
+        why:
+          fr: "Recommandations = évaluation continue CSPM de la configuration des ressources contre les standards"
+          en: "Recommendations = continuous CSPM assessment of resource configuration against standards"
+      - id: b
+        fr: "Les alertes de menace détectent les attaques actives en temps réel via Defender CWPP"
+        en: "Threat alerts detect active attacks in real-time via Defender CWPP"
+        correct: true
+        why:
+          fr: "Alertes = détections temps réel par les plans Defender (CWPP workload protection)"
+          en: "Alerts = real-time detections by Defender plans (CWPP workload protection)"
+      - id: c
+        fr: "Les recommandations corrigées améliorent le Secure Score"
+        en: "Fixed recommendations improve Secure Score"
+        correct: true
+        why:
+          fr: "La correction de toutes les recommandations dans un contrôle augmente le Secure Score"
+          en: "Fixing all recommendations in a control increases Secure Score"
+      - id: d
+        fr: "Les alertes de menace améliorent directement le Secure Score"
+        en: "Threat alerts directly improve Secure Score"
+        correct: false
+        why:
+          fr: "Les alertes indiquent des attaques détectées, pas des problèmes de configuration. Elles ne contribuent pas au Secure Score."
+          en: "Alerts indicate detected attacks, not configuration issues. They do not contribute to Secure Score."
+      - id: e
+        fr: "Une recommandation est générée seulement si une menace est détectée"
+        en: "A recommendation is generated only if a threat is detected"
+        correct: false
+        why:
+          fr: "Les recommandations sont générées par l'évaluation continue de la posture, indépendamment des menaces détectées."
+          en: "Recommendations are generated by continuous posture assessment, independent of threat detection."
+    explanation:
+      fr: "La distinction entre recommandations (posture) et alertes (menaces) est critique pour prioriser les efforts de sécurité dans Defender for Cloud."
+      en: "The distinction between recommendations (posture) and alerts (threats) is critical for prioritizing security efforts in Defender for Cloud."
+    lessonId: sc500-d1-d1-3-3-defender-controls
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/security-policy-concept
+      - https://learn.microsoft.com/azure/defender-for-cloud/alerts-overview
+    tags:
+      - gotcha
+      - cspm
+      - cwpp
+      - recommendations
+      - alerts
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: sc500-d1-3-3-q3
+    certId: sc-500
+    skillIds:
+      - D1.3.3
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Vous avez 4 ressources non-conformes dans le contrôle 'Storage accounts should use VNet rules'. Vous corrigez 3 d'entre elles. Que se passe-t-il avec le Secure Score?"
+      en: "You have 4 non-compliant resources in the control 'Storage accounts should use VNet rules'. You fix 3 of them. What happens to Secure Score?"
+    options:
+      - id: a
+        fr: "Le Secure Score augmente de 25% (1 ressource corrigée sur 4)"
+        en: "Secure Score increases by 25% (1 resource out of 4 fixed)"
+        correct: false
+        why:
+          fr: "Incorrect ; le scoring n'est pas proportionnel au nombre de ressources corrigées."
+          en: "Incorrect; scoring is not proportional to number of resources fixed."
+      - id: b
+        fr: "Le Secure Score augmente de 75% (3 ressources corrigées sur 4)"
+        en: "Secure Score increases by 75% (3 resources out of 4 fixed)"
+        correct: false
+        why:
+          fr: "Incorrect. Le Secure Score n'augmente que quand TOUTES les ressources du contrôle sont corrigées."
+          en: "Incorrect. Secure Score only increases when ALL resources in the control are fixed."
+      - id: c
+        fr: "Le Secure Score ne change pas jusqu'à correction de la 4ème ressource"
+        en: "Secure Score does not change until the 4th resource is fixed"
+        correct: true
+        why:
+          fr: "Le Secure Score subit un système 'tout ou rien' par contrôle et ressource. Corriger 3/4 = zéro changement de score."
+          en: "Secure Score follows an 'all-or-nothing' system per control and resource. Fixing 3/4 = zero score change."
+      - id: d
+        fr: "Le Secure Score n'est plus applicable à ce contrôle après correction partielle"
+        en: "Secure Score is no longer applicable to this control after partial fix"
+        correct: false
+        why:
+          fr: "Le contrôle reste évalué ; il faut juste corriger TOUTES les ressources pour voir une augmentation."
+          en: "The control remains assessed; all resources must be fixed to see score increase."
+    explanation:
+      fr: "Le Secure Score ne change que quand TOUS les défauts dans un contrôle sont corrigés. C'est une règle critique souvent incomprise."
+      en: "Secure Score changes only when ALL issues in a control are fixed. This is a critical often-misunderstood rule."
+    lessonId: sc500-d1-d1-3-3-defender-controls
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/secure-score-security-controls
+    tags:
+      - secure-score
+      - remediation
+      - scoring
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: sc500-d1-3-3-q4
+    certId: sc-500
+    skillIds:
+      - D1.3.3
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Vous déployez Defender for Cloud pour protéger des ressources AWS. Sélectionnez les plans Defender disponibles pour AWS:"
+      en: "You deploy Defender for Cloud to protect AWS resources. Select which Defender plans are available for AWS:"
+    options:
+      - id: a
+        fr: "Defender for Servers"
+        en: "Defender for Servers"
+        correct: true
+        why:
+          fr: "Defender for Servers Plan 1 et 2 sont disponibles sur AWS (via Azure Arc ou EC2)"
+          en: "Defender for Servers Plan 1 and 2 available on AWS (via Azure Arc or EC2)"
+      - id: b
+        fr: "Defender for Storage"
+        en: "Defender for Storage"
+        correct: false
+        why:
+          fr: "Defender for Storage est Azure uniquement (Blob, Files, Data Lake)"
+          en: "Defender for Storage is Azure-only (Blob, Files, Data Lake)"
+      - id: c
+        fr: "Defender for Containers"
+        en: "Defender for Containers"
+        correct: true
+        why:
+          fr: "Defender for Containers est disponible sur AWS (ECS, EKS)"
+          en: "Defender for Containers available on AWS (ECS, EKS)"
+      - id: d
+        fr: "Defender CSPM"
+        en: "Defender CSPM"
+        correct: true
+        why:
+          fr: "Defender CSPM (Foundational et payant) est disponible sur AWS"
+          en: "Defender CSPM (Foundational and paid) available on AWS"
+      - id: e
+        fr: "Defender for App Service"
+        en: "Defender for App Service"
+        correct: false
+        why:
+          fr: "Defender for App Service est Azure uniquement"
+          en: "Defender for App Service is Azure-only"
+      - id: f
+        fr: "Defender for DevOps"
+        en: "Defender for DevOps"
+        correct: true
+        why:
+          fr: "Defender for DevOps est multicloud (GitHub, Azure DevOps, GitLab)"
+          en: "Defender for DevOps is multicloud (GitHub, Azure DevOps, GitLab)"
+    explanation:
+      fr: "Seuls Servers, Containers, CSPM et DevOps fonctionnent uniformément sur AWS. Les autres plans Defender sont Azure-uniquement."
+      en: "Only Servers, Containers, CSPM, and DevOps work uniformly on AWS. Other Defender plans are Azure-only."
+    lessonId: sc500-d1-d1-3-3-defender-controls
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/multicloud-support-matrix
+    tags:
+      - workload-protections
+      - multicloud
+      - coverage
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: sc500-d1-3-3-q5
+    certId: sc-500
+    skillIds:
+      - D1.3.3
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Vous avez besoin d'attribuer des tâches de correction aux propriétaires de ressources et tracker leur progression. Quel plan Defender CSPM vous offre cette capacité 'Governance Rules'?"
+      en: "You need to assign remediation tasks to resource owners and track their progress. Which Defender CSPM plan provides the 'Governance Rules' capability?"
+    options:
+      - id: a
+        fr: "Foundational CSPM (gratuit)"
+        en: "Foundational CSPM (free)"
+        correct: false
+        why:
+          fr: "Foundational CSPM n'inclut que recommandations basiques, Secure Score et asset inventory."
+          en: "Foundational CSPM includes only basic recommendations, Secure Score, and asset inventory."
+      - id: b
+        fr: "Defender CSPM (plan payant)"
+        en: "Defender CSPM (paid plan)"
+        correct: true
+        why:
+          fr: "Governance Rules est une capacité avancée CSPM pour assignment et tracking de remediation à l'échelle organisationnelle."
+          en: "Governance Rules is an advanced CSPM capability for assignment and tracking of remediation at organizational scale."
+      - id: c
+        fr: "Defender for Servers Plan 2"
+        en: "Defender for Servers Plan 2"
+        correct: false
+        why:
+          fr: "Defender for Servers protège les serveurs, pas gère les règles de gouvernance CSPM."
+          en: "Defender for Servers protects servers; it does not manage CSPM governance rules."
+      - id: d
+        fr: "Azure Policy uniquement"
+        en: "Azure Policy only"
+        correct: false
+        why:
+          fr: "Azure Policy enforce/deny = prévention. Governance Rules = tracking. Ce sont deux outils complémentaires."
+          en: "Azure Policy enforce/deny = prevention. Governance Rules = tracking. These are complementary tools."
+    explanation:
+      fr: "Les Governance Rules sont une capacité exclusive de Defender CSPM (plan payant) pour gérer la remédiation à grande échelle."
+      en: "Governance Rules are an exclusive capability of Defender CSPM (paid plan) for managing remediation at scale."
+    lessonId: sc500-d1-d1-3-3-defender-controls
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/concept-cloud-security-posture-management
+      - https://learn.microsoft.com/azure/defender-for-cloud/governance-rules
+    tags:
+      - cspm
+      - plans
+      - governance
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: sc500-d1-3-3-q6
+    certId: sc-500
+    skillIds:
+      - D1.3.3
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Vous protégez une infrastructure database hétérogène. Quel sous-plan Defender for Databases supporte lequel workload ET cloud?"
+      en: "You protect a heterogeneous database infrastructure. Which Defender for Databases sub-plan supports which workload AND cloud?"
+    options:
+      - id: a
+        fr: "Defender for Azure SQL Databases protège Azure SQL et SQL Managed Instance"
+        en: "Defender for Azure SQL Databases protects Azure SQL and SQL Managed Instance"
+        correct: true
+        why:
+          fr: "Correct; Defender for Azure SQL est Azure-uniquement pour les bases de données SQL gérées"
+          en: "Correct; Defender for Azure SQL is Azure-only for managed SQL databases"
+      - id: b
+        fr: "Defender for SQL Servers on Machines protège les instances SQL sur Azure VMs, AWS EC2, GCP Compute Engine (via Arc)"
+        en: "Defender for SQL Servers on Machines protects SQL instances on Azure VMs, AWS EC2, GCP Compute Instances (via Arc)"
+        correct: true
+        why:
+          fr: "Correct; c'est le seul sous-plan SQL vraiment multicloud via Azure Arc"
+          en: "Correct; it is the only SQL sub-plan truly multicloud via Azure Arc"
+      - id: c
+        fr: "Defender for Open-source Relational Databases supporte PostgreSQL et MySQL sur Azure, AWS (preview), pas GCP"
+        en: "Defender for Open-source Relational Databases supports PostgreSQL and MySQL on Azure, AWS (preview), not GCP"
+        correct: true
+        why:
+          fr: "Correct; PostgreSQL/MySQL GA on Azure, Preview on AWS, not supported on GCP"
+          en: "Correct; PostgreSQL/MySQL GA on Azure, Preview on AWS, not supported on GCP"
+      - id: d
+        fr: "Defender for Azure Cosmos DB protège Cosmos DB sur toutes les plateformes cloud"
+        en: "Defender for Azure Cosmos DB protects Cosmos DB across all cloud platforms"
+        correct: false
+        why:
+          fr: "Defender for Azure Cosmos DB est Azure uniquement ; Cosmos DB n'est pas offert sur AWS/GCP"
+          en: "Defender for Azure Cosmos DB is Azure-only; Cosmos DB is not offered on AWS/GCP"
+    explanation:
+      fr: "Defender for Databases offre quatre sous-plans avec des couvertures cloud différentes. Seul 'SQL Servers on Machines' est vraiment multicloud."
+      en: "Defender for Databases offers four sub-plans with different cloud coverage. Only 'SQL Servers on Machines' is truly multicloud."
+    lessonId: sc500-d1-d1-3-3-defender-controls
+    sources:
+      - https://learn.microsoft.com/azure/defender-for-cloud/defender-sql-introduction
+      - https://learn.microsoft.com/azure/defender-for-cloud/defender-for-databases-introduction
+      - https://learn.microsoft.com/azure/defender-for-cloud/multicloud-support-matrix
+    tags:
+      - databases
+      - workload-protections
+      - multicloud
+    status: verified
+    verifiedAt: "2026-09-27"

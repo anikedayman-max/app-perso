@@ -1,0 +1,128 @@
+lessonId: sc500-d2-private-endpoints
+cards:
+  - id: pe-definition
+    kind: definition
+    front:
+      en: What is a private endpoint?
+      fr: Qu'est-ce qu'un private endpoint ?
+    back:
+      en: A read-only network interface with a private IP address from the chosen subnet; the address stays the same for the endpoint's whole lifecycle.
+      fr: Une interface réseau en lecture seule dotée d'une adresse IP privée du sous-réseau choisi ; cette adresse reste la même pendant toute la vie du private endpoint.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+  - id: se-public-ip
+    kind: comparison
+    front:
+      en: Does a service endpoint give the PaaS service a private IP?
+      fr: Un service endpoint donne-t-il une IP privée au service PaaS ?
+    back:
+      en: No. The service stays reachable on a publicly routable address; only the source IP of the subnet's machines becomes private.
+      fr: Non. Le service reste joignable par une adresse publiquement routable ; seule l'IP source des machines du sous-réseau devient privée.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview
+  - id: pe-dns
+    kind: fact
+    front:
+      en: What DNS setup does a private endpoint need?
+      fr: Quelle configuration DNS un private endpoint exige-t-il ?
+    back:
+      en: The service FQDN must resolve to the private IP, usually via a privatelink.* Private DNS zone linked to the virtual network. With a service endpoint DNS is unchanged.
+      fr: Le FQDN du service doit résoudre vers l'IP privée, en général via une zone Private DNS privatelink.* liée au réseau virtuel. Avec un service endpoint le DNS reste inchangé.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-dns
+  - id: pe-public-access
+    kind: trap
+    front:
+      en: Does creating a private endpoint close the service's public endpoint?
+      fr: Créer un private endpoint ferme-t-il l'endpoint public du service ?
+    back:
+      en: No. You must also disable public network access or restrict the service firewall.
+      fr: Non. Il faut en plus désactiver l'accès réseau public ou restreindre le pare-feu du service.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-private-endpoints
+  - id: pe-onprem
+    kind: comparison
+    front:
+      en: Which of private endpoint and service endpoint works from on-premises?
+      fr: Du private endpoint ou du service endpoint, lequel fonctionne depuis le site local ?
+    back:
+      en: "Private endpoint: reachable over VPN or ExpressRoute. Service endpoint: doesn't apply to on-premises traffic (allow the site's public NAT IPs in the IP firewall instead)."
+      fr: "Private endpoint : joignable via VPN ou ExpressRoute. Service endpoint : ne s'applique pas au trafic du site local (autoriser plutôt les IP publiques NAT du site dans le pare-feu IP)."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview
+  - id: pe-peering
+    kind: comparison
+    front:
+      en: "Peered virtual networks: private endpoint vs service endpoint?"
+      fr: "Réseaux virtuels appairés : private endpoint ou service endpoint ?"
+    back:
+      en: "Private endpoint: reachable from regionally or globally peered networks. Service endpoint: must be enabled on each relevant subnet individually."
+      fr: "Private endpoint : joignable depuis des réseaux appairés (régionalement ou globalement). Service endpoint : à activer sur chaque sous-réseau concerné, un par un."
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview
+  - id: pe-exfiltration
+    kind: comparison
+    front:
+      en: Which gives built-in protection against data exfiltration, and what does a service endpoint use instead?
+      fr: Lequel protège nativement contre l'exfiltration de données, et que fait un service endpoint à la place ?
+    back:
+      en: A private endpoint maps to one specific instance. A service endpoint covers the whole service; service endpoint policies (Azure Storage) can limit which accounts are reachable.
+      fr: Un private endpoint est mappé à une instance précise. Un service endpoint vaut pour tout le service ; des service endpoint policies (Azure Storage) peuvent limiter les comptes joignables.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoint-policies-overview
+      - https://learn.microsoft.com/en-us/azure/private-link/private-link-overview
+  - id: pe-approval
+    kind: fact
+    front:
+      en: How is a private endpoint connection approved?
+      fr: Comment une connexion de private endpoint est-elle approuvée ?
+    back:
+      en: Automatically if you hold the privateEndpointConnectionsApproval/action permission on the resource; otherwise it is a manual request in Pending state, and only Approved lets traffic through.
+      fr: Automatiquement si l'on détient la permission privateEndpointConnectionsApproval/action sur la ressource ; sinon, demande manuelle en Pending, et seul l'état Approved laisse passer le trafic.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+  - id: storage-vnet-rule
+    kind: fact
+    front:
+      en: What does an Azure Storage virtual network rule require to work?
+      fr: Que faut-il pour qu'une règle de réseau virtuel Azure Storage fonctionne ?
+    back:
+      en: The Microsoft.Storage or Microsoft.Storage.Global service endpoint on the subnet, and the default network access action set to Deny.
+      fr: Le service endpoint Microsoft.Storage ou Microsoft.Storage.Global sur le sous-réseau, et l'action d'accès réseau par défaut sur Deny.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-virtual-networks
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview
+  - id: pe-cost
+    kind: fact
+    front:
+      en: Cost of service endpoints vs private endpoints?
+      fr: Coût des service endpoints et des private endpoints ?
+    back:
+      en: Service endpoints and service endpoint policies carry no extra charge; a private endpoint is billed under Azure Private Link pricing.
+      fr: Les service endpoints et service endpoint policies n'entraînent aucun coût supplémentaire ; un private endpoint est facturé selon la tarification Azure Private Link.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-service-endpoints-overview
+      - https://learn.microsoft.com/en-us/azure/private-link/private-link-overview
+  - id: pe-per-subresource
+    kind: trap
+    front:
+      en: How many private endpoints does a storage account need for blob, file and dfs access?
+      fr: De combien de private endpoints un compte de stockage a-t-il besoin pour blob, file et dfs ?
+    back:
+      en: One per sub-resource (blob, file, dfs…), not one for the whole account.
+      fr: Un par sous-ressource (blob, file, dfs…), pas un seul pour tout le compte.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/storage/common/storage-private-endpoints
+  - id: pe-network-policies
+    kind: trap
+    front:
+      en: Does the subnet NSG filter traffic to a private endpoint by default?
+      fr: Le NSG du sous-réseau filtre-t-il par défaut le trafic vers un private endpoint ?
+    back:
+      en: No. Subnet network policies are disabled by default and must be enabled for NSGs and UDRs to apply to private endpoints.
+      fr: Non. Les network policies du sous-réseau sont désactivées par défaut et doivent être activées pour que NSG et UDR s'appliquent aux private endpoints.
+    sources:
+      - https://learn.microsoft.com/en-us/azure/private-link/disable-private-endpoint-network-policy

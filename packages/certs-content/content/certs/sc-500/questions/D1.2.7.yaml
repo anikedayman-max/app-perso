@@ -1,0 +1,319 @@
+questions:
+  - id: sc500-q-d1-2-7-01
+    certId: sc-500
+    skillIds: [D1.2.7]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Comment active-t-on Microsoft Defender for Key Vault pour tous les coffres d'un abonnement ?"
+      en: "How do you enable Microsoft Defender for Key Vault for all the vaults of a subscription?"
+    options:
+      - id: a
+        fr: "Dans Microsoft Defender for Cloud > Environment settings, sélectionner l'abonnement, basculer le plan Key Vault sur On, puis Save"
+        en: "In Microsoft Defender for Cloud > Environment settings, select the subscription, toggle the Key Vault plan to On, then Save"
+        correct: true
+        why:
+          fr: "C'est la procédure documentée ; elle suppose que Defender for Cloud est déjà activé sur l'abonnement."
+          en: "This is the documented procedure; it assumes Defender for Cloud is already enabled on the subscription."
+      - id: b
+        fr: "Activer le plan Defender CSPM, qui inclut la protection contre les menaces de Key Vault"
+        en: "Enable the Defender CSPM plan, which includes Key Vault threat protection"
+        correct: false
+        why:
+          fr: "Defender CSPM et le plan Key Vault sont deux plans distincts ; activer l'un n'active pas l'autre."
+          en: "Defender CSPM and the Key Vault plan are two separate plans; enabling one does not enable the other."
+      - id: c
+        fr: "Ajouter une entrée dans la stratégie d'accès de chaque coffre"
+        en: "Add an entry to each vault's access policy"
+        correct: false
+        why:
+          fr: "La stratégie d'accès gère l'autorisation d'accès aux données du coffre ; le plan Defender s'active dans Environment settings."
+          en: "The access policy manages authorization to vault data; the Defender plan is enabled in Environment settings."
+      - id: d
+        fr: "Installer un agent Defender sur chaque coffre"
+        en: "Install a Defender agent on each vault"
+        correct: false
+        why:
+          fr: "L'activation est un simple basculement de plan dans Defender for Cloud ; aucun agent n'est mentionné pour Key Vault."
+          en: "Enablement is a plan toggle in Defender for Cloud; no agent is mentioned for Key Vault."
+    explanation:
+      fr: "Le plan Key Vault s'active par abonnement dans Environment settings de Defender for Cloud."
+      en: "The Key Vault plan is enabled per subscription in Defender for Cloud's Environment settings."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/tutorial-enable-key-vault-plan
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-key-vault-introduction
+    tags: [defender-for-key-vault, enablement]
+    status: draft
+  - id: sc500-q-d1-2-7-02
+    certId: sc-500
+    skillIds: [D1.2.7]
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Defender for Key Vault est activé. Un accès au coffre depuis un nœud de sortie TOR se produit. Que fait le plan de lui-même ?"
+      en: "Defender for Key Vault is enabled. Access to the vault from a TOR exit node occurs. What does the plan do on its own?"
+    options:
+      - id: a
+        fr: "Il bloque l'adresse IP source au niveau du pare-feu du coffre"
+        en: "It blocks the source IP address at the vault firewall"
+        correct: false
+        why:
+          fr: "Le plan détecte et alerte ; le pare-feu du coffre est configuré manuellement par l'administrateur."
+          en: "The plan detects and alerts; the vault firewall is configured manually by the administrator."
+      - id: b
+        fr: "Il émet une alerte de sécurité avec les détails de l'activité suspecte et des recommandations d'investigation"
+        en: "It raises a security alert with details of the suspicious activity and investigation recommendations"
+        correct: true
+        why:
+          fr: "Les alertes contiennent les détails de l'activité suspecte et des recommandations pour investiguer et remédier ; un e-mail est optionnel."
+          en: "Alerts include the details of the suspicious activity and recommendations to investigate and remediate; email is optional."
+      - id: c
+        fr: "Il fait tourner automatiquement les secrets du coffre"
+        en: "It automatically rotates the vault's secrets"
+        correct: false
+        why:
+          fr: "La rotation des secrets touchés est une étape à effectuer soi-même après l'investigation."
+          en: "Rotating the affected secrets is a step you perform yourself after the investigation."
+      - id: d
+        fr: "Il désactive le principal de sécurité qui a accédé au coffre"
+        en: "It disables the security principal that accessed the vault"
+        correct: false
+        why:
+          fr: "Retirer ou restreindre le principal dans la stratégie d'accès est une action manuelle de la réponse à l'alerte."
+          en: "Removing or restricting the principal in the access policy is a manual step of the alert response."
+    explanation:
+      fr: "Defender for Key Vault détecte les accès anormaux et émet des alertes ; la remédiation est manuelle."
+      en: "Defender for Key Vault detects anomalous access and raises alerts; remediation is manual."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-key-vault-introduction
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/alerts-azure-key-vault
+    tags: [defender-for-key-vault, alerts]
+    status: draft
+  - id: sc500-q-d1-2-7-03
+    certId: sc-500
+    skillIds: [D1.2.7]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une alerte indique qu'un utilisateur a exécuté une opération Secret List inhabituelle suivie de plusieurs opérations Secret Get, un schéma typiquement associé au secret dumping. Quelle alerte Defender for Key Vault correspond ?"
+      en: "An alert says a user performed an unusual Secret List operation followed by several Secret Get operations, a pattern typically associated with secret dumping. Which Defender for Key Vault alert matches?"
+    options:
+      - id: a
+        fr: "Suspicious policy change and secret query in a key vault"
+        en: "Suspicious policy change and secret query in a key vault"
+        correct: false
+        why:
+          fr: "Cette alerte (KV_PutGetAnomaly) porte sur un changement de stratégie (Vault Put) suivi de Secret Get, pas sur Secret List."
+          en: "That alert (KV_PutGetAnomaly) covers a policy change (Vault Put) followed by Secret Get, not Secret List."
+      - id: b
+        fr: "Access from a TOR exit node to a key vault"
+        en: "Access from a TOR exit node to a key vault"
+        correct: false
+        why:
+          fr: "Cette alerte (KV_TORAccess) repose sur l'origine de l'accès, pas sur l'enchaînement d'opérations."
+          en: "That alert (KV_TORAccess) is based on where the access came from, not on an operation sequence."
+      - id: c
+        fr: "Suspicious secret listing and query in a key vault"
+        en: "Suspicious secret listing and query in a key vault"
+        correct: true
+        why:
+          fr: "KV_ListGetAnomaly : une opération Secret List anormale suivie d'une ou plusieurs Secret Get, typique du secret dumping."
+          en: "KV_ListGetAnomaly: an anomalous Secret List operation followed by one or more Secret Get operations, typical of secret dumping."
+      - id: d
+        fr: "Unusual application accessed a key vault"
+        en: "Unusual application accessed a key vault"
+        correct: false
+        why:
+          fr: "Cette alerte (KV_AppAnomaly) signale un service principal qui n'accède pas d'ordinaire au coffre, pas une séquence List puis Get."
+          en: "That alert (KV_AppAnomaly) flags a service principal that does not normally access the vault, not a List-then-Get sequence."
+    explanation:
+      fr: "Secret List anormal puis Secret Get correspond à KV_ListGetAnomaly ; Vault Put puis Secret Get correspond à KV_PutGetAnomaly."
+      en: "Anomalous Secret List then Secret Get is KV_ListGetAnomaly; Vault Put then Secret Get is KV_PutGetAnomaly."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/alerts-azure-key-vault
+    tags: [defender-for-key-vault, alerts]
+    status: draft
+  - id: sc500-q-d1-2-7-04
+    certId: sc-500
+    skillIds: [D1.2.7]
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Où apparaissent les alertes générées par Defender for Key Vault ? (Choisir deux réponses.)"
+      en: "Where do the alerts generated by Defender for Key Vault appear? (Choose two answers.)"
+    options:
+      - id: a
+        fr: "Sur la page Security du coffre Key Vault"
+        en: "On the key vault's Security page"
+        correct: true
+        why:
+          fr: "La page Security du coffre affiche les alertes déclenchées et la liste des secrets consultés."
+          en: "The vault's Security page shows the triggered alerts and the list of secrets accessed."
+      - id: b
+        fr: "Sur la page security alerts de Defender for Cloud"
+        en: "On Defender for Cloud's security alerts page"
+        correct: true
+        why:
+          fr: "Les alertes apparaissent aussi dans Workload protections et dans la page security alerts de Defender for Cloud."
+          en: "Alerts also appear in Workload protections and on Defender for Cloud's security alerts page."
+      - id: c
+        fr: "Dans le rapport des utilisateurs à risque de Microsoft Entra ID Protection"
+        en: "In the Microsoft Entra ID Protection risky users report"
+        correct: false
+        why:
+          fr: "La documentation ne cite pas ce rapport ; les alertes Key Vault se consultent dans Key Vault et Defender for Cloud."
+          en: "The docs do not list that report; Key Vault alerts are read in Key Vault and Defender for Cloud."
+      - id: d
+        fr: "Uniquement par e-mail, sans affichage dans le portail"
+        en: "Only by email, with nothing shown in the portal"
+        correct: false
+        why:
+          fr: "L'e-mail est optionnel ; les alertes sont affichées dans le portail."
+          en: "Email is optional; the alerts are shown in the portal."
+    explanation:
+      fr: "Les alertes apparaissent sur la page Security du coffre, dans Workload protections et dans les security alerts de Defender for Cloud ; l'envoi d'e-mail est en option."
+      en: "Alerts appear on the vault's Security page, in Workload protections and in Defender for Cloud's security alerts; email delivery is optional."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-key-vault-introduction
+    tags: [defender-for-key-vault, alerts]
+    status: draft
+  - id: sc500-q-d1-2-7-05
+    certId: sc-500
+    skillIds: [D1.2.7]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une alerte Defender for Key Vault signale un accès depuis une adresse IP que l'équipe ne reconnaît pas. La source ne peut pas être vérifiée dans le tenant. Quelle première mesure de réponse la documentation indique-t-elle ?"
+      en: "A Defender for Key Vault alert reports access from an IP address the team does not recognize. The source cannot be verified in the tenant. What first response measure does the documentation give?"
+    options:
+      - id: a
+        fr: "Écarter l'alerte, car l'adresse est une adresse Microsoft"
+        en: "Dismiss the alert because the address is a Microsoft address"
+        correct: false
+        why:
+          fr: "Les VM Azure ont des IP Microsoft : une alerte contenant une IP Microsoft doit quand même être investiguée."
+          en: "Azure VMs get Microsoft IPs: an alert containing a Microsoft IP must still be investigated."
+      - id: b
+        fr: "Désactiver le plan Defender for Key Vault pour arrêter les alertes"
+        en: "Turn off the Defender for Key Vault plan to stop the alerts"
+        correct: false
+        why:
+          fr: "Cela supprimerait la détection sans traiter l'accès non reconnu."
+          en: "That would remove detection without dealing with the unrecognized access."
+      - id: c
+        fr: "Activer le pare-feu du coffre et le configurer avec les ressources et réseaux virtuels de confiance"
+        en: "Enable the key vault firewall and configure it with trusted resources and virtual networks"
+        correct: true
+        why:
+          fr: "Pour une adresse IP non reconnue, la documentation demande d'activer le pare-feu Key Vault puis de le configurer avec les ressources et réseaux virtuels de confiance."
+          en: "For an unrecognized IP address, the docs say to enable the Key Vault firewall and configure it with trusted resources and virtual networks."
+      - id: d
+        fr: "Créer une règle de suppression pour que l'alerte ne se reproduise pas"
+        en: "Create a suppression rule so the alert does not recur"
+        correct: false
+        why:
+          fr: "Une règle de suppression sert à réduire le bruit d'une activité vérifiée comme légitime, pas à répondre à un accès non reconnu."
+          en: "A suppression rule reduces noise from activity verified as legitimate, it is not a response to unrecognized access."
+    explanation:
+      fr: "Pour une IP non reconnue : activer le pare-feu du coffre et le limiter aux ressources et réseaux virtuels de confiance, puis mesurer l'impact et faire tourner les secrets touchés."
+      en: "For an unrecognized IP: enable the vault firewall and limit it to trusted resources and virtual networks, then measure impact and rotate the affected secrets."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-key-vault-introduction
+    tags: [defender-for-key-vault, incident-response]
+    status: draft
+  - id: sc500-q-d1-2-7-06
+    certId: sc-500
+    skillIds: [D1.2.7]
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Une enquête confirme qu'une application non autorisée a lu des secrets d'un coffre après une alerte Defender for Key Vault. Quelles actions la documentation recommande-t-elle ? (Choisir trois réponses.)"
+      en: "An investigation confirms that an unauthorized application read secrets from a vault after a Defender for Key Vault alert. Which actions does the documentation recommend? (Choose three answers.)"
+    options:
+      - id: a
+        fr: "Ouvrir les paramètres de stratégie d'accès du coffre et retirer le principal de sécurité concerné, ou restreindre ses opérations"
+        en: "Open the vault's access policy settings and remove the security principal, or restrict its operations"
+        correct: true
+        why:
+          fr: "C'est la mesure indiquée quand la source de l'alerte est une application non autorisée ou un utilisateur suspect."
+          en: "This is the measure given when the alert source is an unauthorized application or a suspicious user."
+      - id: b
+        fr: "Consulter la page Security du coffre pour voir la liste des secrets consultés et leur horodatage"
+        en: "Review the vault's Security page for the list of secrets accessed and their timestamps"
+        correct: true
+        why:
+          fr: "Mesurer l'impact passe par la page Security du coffre, qui liste les secrets consultés avec l'horodatage."
+          en: "Measuring impact goes through the vault's Security page, which lists the accessed secrets with timestamps."
+      - id: c
+        fr: "Faire tourner immédiatement les secrets, clés et certificats consultés, et désactiver ou supprimer les secrets touchés"
+        en: "Immediately rotate the accessed secrets, keys and certificates, and disable or delete the affected secrets"
+        correct: true
+        why:
+          fr: "Une fois la liste compilée, les objets consultés doivent être renouvelés immédiatement ; les secrets touchés doivent être désactivés ou supprimés."
+          en: "Once the list is compiled, the accessed objects should be rotated immediately; affected secrets should be disabled or deleted."
+      - id: d
+        fr: "Attendre que Defender for Key Vault fasse tourner automatiquement les secrets compromis"
+        en: "Wait for Defender for Key Vault to rotate the compromised secrets automatically"
+        correct: false
+        why:
+          fr: "La documentation décrit la rotation comme une action à effectuer soi-même ; le plan détecte et alerte."
+          en: "The docs describe rotation as an action you take yourself; the plan detects and alerts."
+    explanation:
+      fr: "Réponse manuelle : retirer ou restreindre le principal, mesurer l'impact depuis la page Security du coffre, puis faire tourner les secrets, clés et certificats touchés."
+      en: "Manual response: remove or restrict the principal, measure impact from the vault's Security page, then rotate the affected secrets, keys and certificates."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-key-vault-introduction
+    tags: [defender-for-key-vault, incident-response]
+    status: draft
+  - id: sc500-q-d1-2-7-07
+    certId: sc-500
+    skillIds: [D1.2.7]
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Quel rôle, parmi ceux proposés, permet à un utilisateur d'activer le plan Defender for Key Vault sur un abonnement ?"
+      en: "Which of the following roles lets a user enable the Defender for Key Vault plan on a subscription?"
+    options:
+      - id: a
+        fr: "Security Reader"
+        en: "Security Reader"
+        correct: false
+        why:
+          fr: "Security Reader est en lecture seule dans Defender for Cloud ; il ne peut pas activer un plan."
+          en: "Security Reader is read-only in Defender for Cloud; it cannot enable a plan."
+      - id: b
+        fr: "Reader sur l'abonnement"
+        en: "Reader on the subscription"
+        correct: false
+        why:
+          fr: "Reader consulte les informations de sécurité mais ne peut ni appliquer de recommandations ni modifier les plans."
+          en: "Reader views security information but cannot apply recommendations or change plans."
+      - id: c
+        fr: "Contributor au niveau d'un groupe de ressources"
+        en: "Contributor at resource group level"
+        correct: false
+        why:
+          fr: "L'activation d'un plan est permise à Contributor au niveau de l'abonnement, pas au niveau du groupe de ressources."
+          en: "Enabling a plan is allowed for Contributor at subscription level, not at resource group level."
+      - id: d
+        fr: "Security Admin"
+        en: "Security Admin"
+        correct: true
+        why:
+          fr: "Security Admin peut activer ou désactiver les plans Microsoft Defender."
+          en: "Security Admin can enable or disable Microsoft Defender plans."
+    explanation:
+      fr: "Security Admin, Contributor (niveau abonnement) et Owner peuvent activer ou désactiver un plan Defender ; Security Reader et Reader ne le peuvent pas."
+      en: "Security Admin, Contributor (subscription level) and Owner can enable or disable a Defender plan; Security Reader and Reader cannot."
+    lessonId: sc500-d1-keyvault-defender
+    sources:
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/permissions
+      - https://learn.microsoft.com/en-us/azure/defender-for-cloud/tutorial-enable-key-vault-plan
+    tags: [defender-for-key-vault, permissions]
+    status: draft

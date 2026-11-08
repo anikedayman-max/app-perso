@@ -1,0 +1,303 @@
+id: sc500-d1-keyvault-deploy-settings
+certId: sc-500
+kind: skill
+skillIds: [D1.2.1, D1.2.2]
+estMinutes: 15
+level: core
+prerequisites: [sc500-d1-keyvault-foundations]
+title:
+  fr: "Déployer Key Vault et régler ses paramètres : soft delete, purge protection, modèle de permissions, journalisation"
+  en: "Deploying Key Vault and configuring its settings: soft delete, purge protection, permission model, logging"
+tldr:
+  fr:
+    - "Le nom d'un coffre est unique au niveau mondial (3 à 24 caractères : lettres, chiffres, tirets) ; il fait partie de l'URI https://<nom>.vault.azure.net."
+    - "Soft delete est activé par défaut sur un nouveau coffre et ne peut jamais être désactivé ; la rétention (7 à 90 jours, 90 par défaut) se fixe à la création et ne change plus."
+    - "Purge protection est facultative, désactivée par défaut, activable après coup, mais irréversible : personne ne peut la désactiver, Microsoft compris."
+    - "Depuis l'API 2026-02-01, un nouveau coffre utilise Azure RBAC par défaut ; les access policies exigent enableRbacAuthorization = false à la création. Basculer un coffre existant vers Azure RBAC invalide ses access policies."
+    - "Les journaux de ressource ne sont collectés qu'après création d'un diagnostic setting (catégorie AuditEvent) vers un compte de stockage, Log Analytics ou Event Hubs."
+  en:
+    - "A vault name is globally unique (3 to 24 characters: letters, digits, hyphens) and is part of the URI https://<name>.vault.azure.net."
+    - "Soft delete is on by default for a new vault and can never be turned off; the retention (7 to 90 days, 90 by default) is set at creation and never changes."
+    - "Purge protection is optional, off by default, can be turned on later, but is irreversible: nobody can turn it off, Microsoft included."
+    - "Since API 2026-02-01 a new vault uses Azure RBAC by default; access policies require enableRbacAuthorization = false at creation. Switching an existing vault to Azure RBAC invalidates its access policies."
+    - "Resource logs are collected only after you create a diagnostic setting (AuditEvent category) to a storage account, Log Analytics or Event Hubs."
+visual:
+  kind: matrix
+  caption:
+    fr: "Ce qui se décide à la création d'un coffre et ce qu'on peut encore changer ensuite : la moitié des pièges d'examen tient dans ce tableau."
+    en: "What is decided when a vault is created and what can still change afterwards: half of the exam traps sit in this table."
+  recall: true
+  columns:
+    - { fr: "Valeur par défaut", en: "Default" }
+    - { fr: "Après la création", en: "After creation" }
+  rows:
+    - label: { fr: "Soft delete", en: "Soft delete" }
+      cells:
+        - { fr: "Activé sur tout nouveau coffre", en: "On for every new vault" }
+        - { fr: "Ne peut jamais être désactivé", en: "Can never be turned off" }
+    - label: { fr: "Durée de rétention", en: "Retention period" }
+      cells:
+        - { fr: "90 jours (plage 7 à 90)", en: "90 days (range 7 to 90)" }
+        - { fr: "Fixée à la création, non modifiable", en: "Set at creation, cannot be changed" }
+    - label: { fr: "Purge protection", en: "Purge protection" }
+      cells:
+        - { fr: "Désactivée (facultative)", en: "Off (optional)" }
+        - {
+            fr: "Activable plus tard ; ne peut plus être désactivée",
+            en: "Can be turned on later; can never be turned off",
+          }
+    - label: { fr: "Modèle de permissions", en: "Permission model" }
+      cells:
+        - {
+            fr: "Azure RBAC pour un coffre créé avec l'API 2026-02-01 ou plus récente",
+            en: "Azure RBAC for a vault created with API 2026-02-01 or later",
+          }
+        - {
+            fr: "Modifiable ; passer à Azure RBAC invalide les access policies",
+            en: "Can be changed; switching to Azure RBAC invalidates access policies",
+          }
+    - label: { fr: "Nom du coffre", en: "Vault name" }
+      cells:
+        - {
+            fr: "Unique au niveau mondial, 3 à 24 caractères",
+            en: "Globally unique, 3 to 24 characters",
+          }
+        - {
+            fr: "Réservé jusqu'à la fin de la rétention après une suppression",
+            en: "Stays reserved until the retention ends after a deletion",
+          }
+    - label: { fr: "Journaux de ressource", en: "Resource logs" }
+      cells:
+        - {
+            fr: "Non collectés tant qu'aucun diagnostic setting n'existe",
+            en: "Not collected until a diagnostic setting exists",
+          }
+        - { fr: "Ajout possible à tout moment", en: "Can be added at any time" }
+concepts:
+  - fr: >-
+      Créer un coffre revient à faire quelques choix dont certains sont définitifs. Le nom doit être unique au niveau mondial, avec 3 à 24 caractères (lettres, chiffres, tirets), et devient l'URI du plan de données https://<nom>.vault.azure.net. Il faut aussi un abonnement, un groupe de ressources et un emplacement, puis un niveau : le modèle Bicep de Microsoft accepte les valeurs standard (par défaut) et premium. Les onglets du portail regroupent le reste, dont les options de récupération (Recovery options) et le modèle de permissions.
+    en: >-
+      Creating a vault means making a few choices, some of them permanent. The name must be globally unique, 3 to 24 characters (letters, digits, hyphens), and becomes the data plane URI https://<name>.vault.azure.net. You also need a subscription, a resource group and a location, then a tier: Microsoft's Bicep template accepts standard (the default) and premium. The portal tabs hold the rest, including the recovery options and the permission model.
+  - fr: >-
+      Soft delete fonctionne comme une corbeille : un coffre ou un objet (clé, secret, certificat) supprimé reste récupérable pendant 7 à 90 jours, 90 par défaut. Il est activé sur tout nouveau coffre et ne peut plus être désactivé. Purge protection ajoute un verrou temporel : tant que la rétention n'est pas écoulée, personne ne peut purger. Elle exige soft delete, reste facultative et, une fois activée, irréversible. La même durée sert aux deux mécanismes et se fixe uniquement à la création.
+    en: >-
+      Soft delete works like a recycle bin: a deleted vault or object (key, secret, certificate) stays recoverable for 7 to 90 days, 90 by default. It is on for every new vault and can no longer be turned off. Purge protection adds a time lock: until the retention has elapsed, nobody can purge. It requires soft delete, stays optional and, once enabled, is irreversible. The same interval serves both mechanisms and is set only at creation.
+  - fr: >-
+      Le modèle de permissions du plan de données se choisit à la création : Azure RBAC ou access policies (héritage). Avec l'API 2026-02-01 ou plus récente, un nouveau coffre utilise Azure RBAC par défaut, comme le portail ; l'exigence d'access policies passe par enableRbacAuthorization = false. Les coffres existants gardent leur modèle. Passer un coffre à Azure RBAC invalide toutes ses access policies et demande un droit roleAssignments/write sans restriction (Owner ou User Access Administrator), d'où le risque de panne si les rôles équivalents manquent.
+    en: >-
+      The data plane permission model is chosen at creation: Azure RBAC or access policies (legacy). With API 2026-02-01 or later, a new vault uses Azure RBAC by default, like the portal; using access policies takes enableRbacAuthorization = false. Existing vaults keep their model. Switching a vault to Azure RBAC invalidates all its access policies and needs unrestricted roleAssignments/write (Owner or User Access Administrator), hence the outage risk when equivalent roles are missing.
+  - fr: >-
+      Le portail, Azure CLI (az keyvault create) et Bicep ou ARM (type Microsoft.KeyVault/vaults) produisent le même coffre. Le modèle Bicep expose enableSoftDelete, softDeleteRetentionInDays, enablePurgeProtection, enableRbacAuthorization, la SKU (family A) et networkAcls ; dans ce modèle, enabledForDeployment, enabledForDiskEncryption et enabledForTemplateDeployment valent false par défaut. Un Managed HSM se crée avec la même commande az keyvault create --hsm-name, avec une liste d'administrateurs initiaux, puis s'active en téléchargeant le security domain.
+    en: >-
+      The portal, Azure CLI (az keyvault create) and Bicep or ARM (type Microsoft.KeyVault/vaults) produce the same vault. The Bicep template exposes enableSoftDelete, softDeleteRetentionInDays, enablePurgeProtection, enableRbacAuthorization, the SKU (family A) and networkAcls; in that template, enabledForDeployment, enabledForDiskEncryption and enabledForTemplateDeployment default to false. A Managed HSM is created with the same az keyvault create --hsm-name command and a list of initial administrators, then activated by downloading the security domain.
+  - fr: >-
+      La journalisation est un paramètre séparé : les journaux de ressource ne sont ni collectés ni stockés tant qu'on n'a pas créé un diagnostic setting qui choisit les catégories et les destinations. Pour Key Vault, l'unique catégorie est AuditEvent (requêtes REST authentifiées y compris refusées, opérations sur le coffre comme la modification de tags, opérations sur les objets, requêtes 401). Les destinations sont un compte de stockage, un espace de travail Log Analytics ou Event Hubs ; les entrées apparaissent au plus 10 minutes après l'opération.
+    en: >-
+      Logging is a separate setting: resource logs are neither collected nor stored until you create a diagnostic setting that picks the categories and the destinations. For Key Vault, the only category is AuditEvent (authenticated REST requests including denied ones, vault operations such as updating tags, object operations, 401 requests). Destinations are a storage account, a Log Analytics workspace or Event Hubs; entries appear at most 10 minutes after the operation.
+keyPoints:
+  - id: kp-name-rules
+    fr: >-
+      Le nom d'un coffre compte 3 à 24 caractères (lettres, chiffres, tirets) et doit être unique au niveau mondial (espace de noms vault.azure.net). Il détermine l'URI du plan de données https://<nom>.vault.azure.net, que les applications utilisent pour appeler l'API REST.
+    en: >-
+      A vault name is 3 to 24 characters (letters, digits, hyphens) and must be globally unique (vault.azure.net namespace). It determines the data plane URI https://<name>.vault.azure.net, which applications use to call the REST API.
+    examWeight: high
+  - id: kp-soft-delete-default
+    fr: >-
+      Soft delete est activé par défaut sur tout nouveau coffre et ne peut pas être désactivé une fois activé. Sans soft delete, la suppression est définitive. Un ancien coffre sans soft delete l'obtient avec az keyvault update --enable-soft-delete true.
+    en: >-
+      Soft delete is on by default for every new vault and cannot be turned off once enabled. Without soft delete, deletion is permanent. An old vault without soft delete gets it with az keyvault update --enable-soft-delete true.
+    examWeight: high
+  - id: kp-retention-creation-only
+    fr: >-
+      La rétention de soft delete va de 7 à 90 jours (90 par défaut). Elle se fixe uniquement à la création du coffre et ne peut plus être modifiée ; la même durée s'applique à la purge protection.
+    en: >-
+      The soft delete retention ranges from 7 to 90 days (90 by default). It can be set only when the vault is created and cannot be changed afterwards; the same interval applies to purge protection.
+    examWeight: high
+  - id: kp-purge-protection
+    fr: >-
+      Purge protection : facultative, désactivée par défaut (y compris sur l'onglet Recovery options du portail), exige soft delete, activable sur un coffre existant (az keyvault update --enable-purge-protection true). Activée, elle ne se désactive plus, même par Microsoft, et aucun rôle ne permet de purger avant la fin de la rétention.
+    en: >-
+      Purge protection: optional, off by default (including on the portal's Recovery options tab), requires soft delete, and can be turned on for an existing vault (az keyvault update --enable-purge-protection true). Once on, it cannot be turned off, even by Microsoft, and no role can purge before the retention ends.
+    examWeight: high
+  - id: kp-purge-protection-why
+    fr: >-
+      Microsoft recommande la purge protection quand des clés servent au chiffrement ; la plupart des services Azure intégrés à Key Vault, comme Storage, l'exigent pour éviter les pertes de données.
+    en: >-
+      Microsoft recommends purge protection when keys are used for encryption; most Azure services that integrate with Key Vault, such as Storage, require it to prevent data loss.
+    examWeight: medium
+  - id: kp-name-reservation
+    fr: >-
+      Un coffre supprimé (y compris via la suppression de son groupe de ressources) passe en état soft-deleted et son nom reste réservé au niveau mondial pendant la rétention. On ne peut le réutiliser qu'après purge (impossible avec la purge protection) ou expiration de la rétention. Il faut récupérer le coffre ou choisir un autre nom.
+    en: >-
+      A deleted vault (including one deleted with its resource group) goes to the soft-deleted state and its name stays reserved globally during the retention. It can be reused only after a purge (impossible with purge protection) or once the retention expires. You must recover the vault or pick another name.
+    examWeight: high
+  - id: kp-recover-purge-rights
+    fr: >-
+      Récupérer un coffre supprimé demande le rôle Key Vault Contributor. Lister les coffres supprimés et vérifier l'état d'une purge demandent des droits distincts au niveau de l'abonnement (Microsoft.KeyVault/locations/deletedVaults/read, .../operationResults/read) ; purger un coffre demande le droit .../deletedVaults/purge/action, détenu en général par le propriétaire de l'abonnement ou via le rôle Key Vault Purge Operator. Les attributions de rôles Azure RBAC et les abonnements Event Grid ne sont pas restaurés à la récupération : il faut les recréer.
+    en: >-
+      Recovering a deleted vault needs the Key Vault Contributor role. Listing deleted vaults and checking a purge's state need separate subscription-level permissions (Microsoft.KeyVault/locations/deletedVaults/read, .../operationResults/read); purging a vault needs the .../deletedVaults/purge/action permission, generally held by the subscription owner or through the Key Vault Purge Operator role. Azure RBAC role assignments and Event Grid subscriptions are not restored on recovery: you must recreate them.
+    examWeight: high
+  - id: kp-permission-model-default
+    fr: >-
+      Avec l'API 2026-02-01 ou plus récente, un nouveau coffre utilise Azure RBAC (enableRbacAuthorization = true) sauf si l'on définit enableRbacAuthorization à false (CLI : --enable-rbac-authorization false ; PowerShell : -DisableRbacAuthorization). Ce défaut ne s'applique qu'à la création : les coffres existants gardent leur modèle, et null signifie access policies.
+    en: >-
+      With API 2026-02-01 or later, a new vault uses Azure RBAC (enableRbacAuthorization = true) unless you set enableRbacAuthorization to false (CLI: --enable-rbac-authorization false; PowerShell: -DisableRbacAuthorization). This default applies only at creation: existing vaults keep their model, and null means access policies.
+    examWeight: high
+  - id: kp-switch-to-rbac
+    fr: >-
+      Passer un coffre existant à Azure RBAC (az keyvault update --enable-rbac-authorization true) invalide toutes les access policies : sans rôles équivalents déjà attribués, les applications perdent l'accès. Il faut un roleAssignments/write sans restriction (Owner ou User Access Administrator, ce dernier avec Key Vault Contributor) ; le rôle Key Vault Data Access Administrator ne suffit pas.
+    en: >-
+      Switching an existing vault to Azure RBAC (az keyvault update --enable-rbac-authorization true) invalidates all access policies: without equivalent roles already assigned, applications lose access. You need unrestricted roleAssignments/write (Owner, or User Access Administrator together with Key Vault Contributor); the Key Vault Data Access Administrator role is not enough.
+    examWeight: high
+  - id: kp-diagnostic-settings
+    fr: >-
+      Les journaux de ressource d'un coffre ne sont collectés qu'après création d'un diagnostic setting (portail : Diagnostic settings puis Add diagnostic setting ; CLI : az monitor diagnostic-settings create). AuditEvent est la seule catégorie ; avec un compte de stockage, les blobs vont dans le conteneur insights-logs-auditevent.
+    en: >-
+      A vault's resource logs are collected only after you create a diagnostic setting (portal: Diagnostic settings then Add diagnostic setting; CLI: az monitor diagnostic-settings create). AuditEvent is the only category; with a storage account, blobs go to the insights-logs-auditevent container.
+    examWeight: high
+  - id: kp-managed-hsm-differences
+    fr: >-
+      Managed HSM : soft delete ne peut pas être désactivé, la rétention (7 à 90 jours, 90 par défaut) se fixe à la création (--retention-days), la purge protection est facultative, et un HSM supprimé reste facturé plein tarif jusqu'à sa purge. Il faut aussi désigner des administrateurs à la création et activer l'HSM en téléchargeant le security domain (3 à 10 clés publiques RSA, plus un quorum).
+    en: >-
+      Managed HSM: soft delete cannot be turned off, the retention (7 to 90 days, 90 by default) is set at creation (--retention-days), purge protection is optional, and a deleted HSM keeps being billed at the full rate until it is purged. You must also name administrators at creation and activate the HSM by downloading the security domain (3 to 10 RSA public keys, plus a quorum).
+    examWeight: medium
+comparison:
+  title:
+    fr: "Coffre Key Vault ou Managed HSM : création et suppression"
+    en: "Key Vault vault vs Managed HSM: creation and deletion"
+  columns:
+    - { fr: "Coffre (vault)", en: "Vault" }
+    - Managed HSM
+  rows:
+    - label: { fr: "Entrées de création", en: "Creation inputs" }
+      cells:
+        - {
+            fr: "Nom, groupe de ressources, emplacement ; niveau standard ou premium",
+            en: "Name, resource group, location; standard or premium tier",
+          }
+        - {
+            fr: "Nom, groupe de ressources, emplacement et liste d'administrateurs initiaux",
+            en: "Name, resource group, location and a list of initial administrators",
+          }
+    - label: { fr: "Avant l'usage", en: "Before use" }
+      cells:
+        - {
+            fr: "Aucune étape d'activation ; avec Azure RBAC, il faut s'attribuer un rôle du plan de données pour créer ou lire des objets",
+            en: "No activation step; with Azure RBAC, you must assign yourself a data plane role to create or read objects",
+          }
+        - {
+            fr: "Activation obligatoire : téléchargement du security domain ; sinon les commandes du plan de données sont désactivées",
+            en: "Activation required: download the security domain; until then data plane commands are disabled",
+          }
+    - label: { fr: "Soft delete", en: "Soft delete" }
+      cells:
+        - { fr: "Activé par défaut, jamais désactivable", en: "On by default, never turnable off" }
+        - { fr: "Ne peut pas être désactivé", en: "Cannot be turned off" }
+    - label: { fr: "Rétention", en: "Retention" }
+      cells:
+        - {
+            fr: "7 à 90 jours (90 par défaut), fixée à la création",
+            en: "7 to 90 days (90 by default), set at creation",
+          }
+        - {
+            fr: "7 à 90 jours (90 par défaut), fixée à la création (--retention-days)",
+            en: "7 to 90 days (90 by default), set at creation (--retention-days)",
+          }
+    - label: { fr: "Purge protection", en: "Purge protection" }
+      cells:
+        - { fr: "Facultative, irréversible une fois activée", en: "Optional, irreversible once on" }
+        - { fr: "Facultative, irréversible une fois activée", en: "Optional, irreversible once on" }
+    - label: { fr: "Facturation à l'état supprimé", en: "Billing while soft-deleted" }
+      cells:
+        - {
+            fr: "Pas de frais pour un coffre standard supprimé",
+            en: "No charge for a soft-deleted standard vault",
+          }
+        - { fr: "Plein tarif horaire jusqu'à la purge", en: "Full hourly rate until purged" }
+    - label: { fr: "Récupérer ou purger", en: "Recover or purge" }
+      cells:
+        - {
+            fr: "Coffre : Key Vault Contributor pour récupérer, propriétaire de l'abonnement ou Key Vault Purge Operator pour purger",
+            en: "Vault: Key Vault Contributor to recover, subscription owner or Key Vault Purge Operator to purge",
+          }
+        - {
+            fr: "HSM : Managed HSM Contributor ; clés : Managed HSM Crypto Officer",
+            en: "HSM: Managed HSM Contributor; keys: Managed HSM Crypto Officer",
+          }
+decisionRules:
+  - fr: "Si un coffre protège des clés de chiffrement (Storage, bases de données…) → activer la purge protection ; les services intégrés l'exigent souvent."
+    en: "If a vault protects encryption keys (Storage, databases…) → enable purge protection; integrated services often require it."
+  - fr: "Si l'on veut une période de récupération plus courte ou plus longue que 90 jours → la choisir à la création (7 à 90 jours) ; impossible de la modifier ensuite."
+    en: "If you want a recovery window shorter or longer than 90 days → choose it at creation (7 to 90 days); it cannot be modified later."
+  - fr: "Si un administrateur veut désactiver soft delete pour réutiliser un nom plus vite → impossible ; purger le coffre supprimé (si la purge protection est absente) ou attendre la fin de la rétention."
+    en: "If an admin wants to turn soft delete off to reuse a name faster → not possible; purge the deleted vault (if purge protection is absent) or wait for the retention to end."
+  - fr: "Si un pipeline IaC crée des coffres avec des access policies sur l'API 2026-02-01 ou plus récente → définir explicitement enableRbacAuthorization à false ; sinon le coffre est en Azure RBAC."
+    en: "If an IaC pipeline creates vaults with access policies on API 2026-02-01 or later → set enableRbacAuthorization to false explicitly; otherwise the vault is Azure RBAC."
+  - fr: "Si l'on migre un coffre existant vers Azure RBAC → attribuer d'abord les rôles équivalents, puis basculer le modèle (Properties, Permission model) : la bascule invalide les access policies."
+    en: "If you migrate an existing vault to Azure RBAC → assign the equivalent roles first, then switch the model (Properties, Permission model): the switch invalidates access policies."
+  - fr: "Si l'on doit auditer qui accède au coffre et avec quel résultat → diagnostic setting sur la catégorie AuditEvent vers Log Analytics (requêtes) ou un compte de stockage (archivage)."
+    en: "If you must audit who accesses the vault and with what result → diagnostic setting on the AuditEvent category to Log Analytics (queries) or a storage account (archiving)."
+  - fr: "Si un coffre supprimé doit être remis en service → le récupérer (rôle Key Vault Contributor), puis recréer les attributions de rôles Azure RBAC et les abonnements Event Grid."
+    en: "If a deleted vault must be put back in service → recover it (Key Vault Contributor role), then recreate the Azure RBAC role assignments and Event Grid subscriptions."
+  - fr: "Si un HSM managé de test n'est plus utile → le purger (s'il n'a pas de purge protection) : supprimé, il reste facturé plein tarif jusqu'à la purge."
+    en: "If a test Managed HSM is no longer needed → purge it (if it has no purge protection): once deleted it keeps being billed at the full rate until purged."
+examTraps:
+  - fr: "Croire que soft delete peut être désactivé, ou que la rétention peut être raccourcie plus tard : soft delete est permanent et la rétention est figée à la création."
+    en: "Believing soft delete can be turned off, or the retention shortened later: soft delete is permanent and the retention is frozen at creation."
+  - fr: "Croire que la purge protection est active par défaut : elle est facultative et désactivée par défaut, même sur l'onglet Recovery options du portail. Inversement, une fois activée, aucun administrateur ne peut la retirer."
+    en: "Believing purge protection is on by default: it is optional and off by default, even on the portal's Recovery options tab. Conversely, once on, no administrator can remove it."
+  - fr: "Supprimer le groupe de ressources d'un coffre puis redéployer avec le même nom : le coffre est seulement soft-deleted, son nom reste réservé et, avec la purge protection, on ne peut pas le purger."
+    en: "Deleting a vault's resource group then redeploying with the same name: the vault is only soft-deleted, its name stays reserved and, with purge protection, it cannot be purged."
+  - fr: "Confondre récupérer et purger : récupérer annule la suppression (Key Vault Contributor) ; purger supprime définitivement (Key Vault Purge Operator ou propriétaire de l'abonnement) et reste bloqué par la purge protection."
+    en: "Mixing up recover and purge: recovering undoes the deletion (Key Vault Contributor); purging deletes permanently (Key Vault Purge Operator or subscription owner) and stays blocked by purge protection."
+  - fr: "Oublier que la récupération d'un coffre ne restaure pas les attributions de rôles Azure RBAC ni les abonnements Event Grid : les applications reçoivent des refus tant que les rôles ne sont pas recréés."
+    en: "Forgetting that recovering a vault does not restore Azure RBAC role assignments or Event Grid subscriptions: applications get denials until the roles are recreated."
+  - fr: "Passer un coffre en Azure RBAC sans attribuer de rôles équivalents : les access policies sont invalidées et cela peut provoquer une panne."
+    en: "Switching a vault to Azure RBAC without assigning equivalent roles: access policies are invalidated and this can cause an outage."
+  - fr: "Supposer que l'API 2026-02-01 convertit les coffres existants : le défaut Azure RBAC ne vaut qu'à la création ; un coffre dont enableRbacAuthorization est null garde les access policies."
+    en: "Assuming API 2026-02-01 converts existing vaults: the Azure RBAC default applies only at creation; a vault whose enableRbacAuthorization is null keeps access policies."
+  - fr: "Chercher les journaux d'un coffre sans avoir créé de diagnostic setting : les journaux de ressource ne sont ni collectés ni stockés par défaut."
+    en: "Looking for a vault's logs without having created a diagnostic setting: resource logs are neither collected nor stored by default."
+  - fr: "Comparer les coûts d'un coffre standard et d'un Managed HSM supprimés : le coffre standard soft-deleted n'est pas facturé, le Managed HSM soft-deleted l'est au plein tarif horaire jusqu'à sa purge."
+    en: "Comparing the costs of a deleted standard vault and a deleted Managed HSM: the soft-deleted standard vault is not billed, the soft-deleted Managed HSM is billed at the full hourly rate until purged."
+miniLab:
+  goal:
+    fr: "Créer un coffre en Azure RBAC avec purge protection, envoyer ses journaux AuditEvent vers Log Analytics, puis le supprimer, le lister à l'état supprimé et le récupérer."
+    en: "Create a vault with Azure RBAC and purge protection, send its AuditEvent logs to Log Analytics, then delete it, list it in the deleted state and recover it."
+  language: azcli
+  code: |
+    az group create --name "myResourceGroup" --location "EastUS"
+
+    az keyvault create --name "<vault-name>" --resource-group "myResourceGroup" --enable-rbac-authorization true --enable-purge-protection true
+
+    az keyvault show --name "<vault-name>" --resource-group "myResourceGroup"
+
+    az monitor diagnostic-settings create --resource "<key-vault-resource-id>" --name "KeyVaultLogs" --logs '[{"category":"AuditEvent","enabled":true}]' --workspace "<log-analytics-workspace-id>"
+
+    az keyvault delete --name "<vault-name>" --resource-group "myResourceGroup"
+    az keyvault list-deleted --resource-type vault
+    az keyvault recover --name "<vault-name>"
+  notes:
+    fr: "Le nom doit être unique au niveau mondial. Avec la purge protection, az keyvault purge échouerait : seule la récupération est possible avant la fin de la rétention. Après la récupération, les attributions de rôles Azure RBAC du coffre sont à recréer."
+    en: "The name must be globally unique. With purge protection, az keyvault purge would fail: only recovery is possible before the retention ends. After recovery, the vault's Azure RBAC role assignments must be recreated."
+sources:
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/key-vault-recovery
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-portal
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-cli
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/quick-create-bicep
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-access-policy
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/secure-key-vault
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/logging
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/howto-logging
+  - https://learn.microsoft.com/en-us/azure/key-vault/general/monitor-key-vault
+  - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/soft-delete-overview
+  - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/recovery
+  - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/quick-create-cli
+  - https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/logging
+status: verified
+verifiedAt: "2026-09-27"
+previewFeature: false

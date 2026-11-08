@@ -1,0 +1,434 @@
+id: ccarf-d1-session-state
+certId: ccar-f
+kind: skill
+skillIds: [D1.1.7]
+estMinutes: 13
+level: core
+prerequisites: [ccarf-d1-agentic-loop]
+title:
+  fr: "Gérer l'état de session : reprise et scission (fork)"
+  en: "Managing session state: resumption and forking"
+tldr:
+  fr:
+    - "Une session est la conversation persistée (prompts, appels d'outils, tool_result) ; la reprendre restaure cette conversation, pas le système de fichiers."
+    - "Nommer une session (-n, /rename) permet de la reprendre précisément avec --resume <nom> ; --continue ne rouvre que la session la plus récente du répertoire courant."
+    - "fork_session (Python) / forkSession (TypeScript), combiné à resume, crée une nouvelle session avec son propre id sans toucher à l'historique de l'originale ; côté CLI, l'équivalent est --resume <id> --fork-session ou /branch."
+    - "Reprendre une session ne rafraîchit pas les tool_result face aux fichiers modifiés entretemps : il faut dire explicitement à l'agent quels fichiers ont changé pour cibler sa ré-analyse."
+    - "Quand les résultats d'outils précédents sont largement périmés ou la session encombrée de corrections ratées, mieux vaut démarrer une session neuve avec un résumé structuré écrit plutôt que reprendre."
+  en:
+    - "A session is the persisted conversation (prompts, tool calls, tool_result blocks); resuming it restores that conversation, not the filesystem."
+    - "Naming a session (-n, /rename) lets you resume it precisely with --resume <name>; --continue only reopens the most recent session in the current directory."
+    - "fork_session (Python) / forkSession (TypeScript), combined with resume, creates a new session with its own id without touching the original's history; the CLI equivalent is --resume <id> --fork-session or /branch."
+    - "Resuming a session does not refresh its tool_result blocks against files that changed since: you must tell the agent explicitly which files changed so it targets its re-analysis."
+    - "When prior tool results are extensively stale or the session is cluttered with failed corrections, starting a fresh session with a written structured summary is more reliable than resuming."
+visual:
+  kind: decision
+  direction: TB
+  caption:
+    fr: "Face à une nouvelle tâche qui pourrait s'appuyer sur une session précédente : si le contexte est encore valide, reprendre (--continue pour la plus récente, --resume <nom> pour une session précise) ; pour explorer une alternative sans perdre le fil, scinder avec fork_session ; si des fichiers ont changé depuis, le dire explicitement à l'agent ; si le contexte est trop périmé ou pollué, repartir d'une session neuve avec un résumé structuré."
+    en: "Facing a new task that could build on a prior session: if the context is still valid, resume (--continue for the most recent, --resume <name> for a specific one); to explore an alternative without losing the thread, fork with fork_session; if files changed since, tell the agent explicitly; if the context is too stale or cluttered, start fresh with a written structured summary instead."
+  recall: true
+  nodes:
+    - id: start
+      label: { fr: "Nouvelle tâche liée", en: "New related task" }
+      shape: stadium
+      detail:
+        fr: "Vous voulez que Claude s'appuie sur une session déjà lancée, plutôt que repartir de zéro."
+        en: "You want Claude to build on a session already run, rather than starting from zero."
+    - id: checkStale
+      label: { fr: "Contexte encore valide ?", en: "Context still valid?" }
+      shape: decision
+      detail:
+        fr: "L'historique et les tool_result de la session précédente reflètent-ils encore l'état actuel du code et de la tâche ?"
+        en: "Does the prior session's history and tool_result content still reflect the current state of the code and task?"
+    - id: freshSummary
+      label: { fr: "Session neuve + résumé", en: "Fresh session + summary" }
+      shape: box
+      detail:
+        fr: "Démarrer une session vierge et lui donner un résumé structuré écrit (ce qui a été trouvé, ce qui reste à faire) plutôt que de reprendre un historique pollué ou périmé."
+        en: "Start a blank session and give it a written structured summary (what was found, what remains) instead of resuming a polluted or stale history."
+    - id: checkScope
+      label: { fr: "Quelle session ?", en: "Which session?" }
+      shape: decision
+      detail:
+        fr: "S'agit-il de la session la plus récente du répertoire courant, ou d'une session précise parmi plusieurs ?"
+        en: "Is it the most recent session in the current directory, or one specific session among several?"
+    - id: continueFlag
+      label: { fr: "--continue (-c)", en: "--continue (-c)" }
+      shape: box
+      detail:
+        fr: "Rouvre la conversation la plus récente du répertoire courant, sans avoir à connaître ni id ni nom."
+        en: "Reopens the most recent conversation in the current directory, with no id or name to track."
+    - id: resumeNamed
+      label: { fr: "--resume <nom>", en: "--resume <name>" }
+      shape: box
+      detail:
+        fr: "Reprend directement la session portant ce nom (fixé avec -n ou /rename) ; un nom ambigu ouvre le sélecteur interactif à la place."
+        en: "Resumes the session with that name directly (set with -n or /rename); an ambiguous name opens the interactive picker instead."
+    - id: checkFork
+      label: { fr: "Explorer une alternative ?", en: "Explore an alternative?" }
+      shape: decision
+      detail:
+        fr: "Voulez-vous tester une autre approche à partir de cette même base d'analyse, sans perdre le fil en cours ?"
+        en: "Do you want to try a different approach from this same analysis baseline, without losing the ongoing thread?"
+    - id: forkSession
+      label: { fr: "fork_session / --fork-session", en: "fork_session / --fork-session" }
+      shape: box
+      detail:
+        fr: "Crée une nouvelle session avec une copie de l'historique ; l'originale garde son id et reste inchangée, reprenable séparément."
+        en: "Creates a new session with a copy of the history; the original keeps its id and stays unchanged, resumable separately."
+    - id: checkFiles
+      label: { fr: "Fichiers modifiés depuis ?", en: "Files changed since?" }
+      shape: decision
+      detail:
+        fr: "Le code que la session avait lu ou analysé a-t-il été modifié depuis, par vous, un collègue ou un autre processus ?"
+        en: "Has the code the session read or analyzed changed since, by you, a teammate, or another process?"
+    - id: tellAgent
+      label: { fr: "Informer Claude du changement", en: "Tell agent what changed" }
+      shape: round
+      detail:
+        fr: "Nommer précisément les fichiers modifiés dans le prochain message, pour une ré-analyse ciblée plutôt qu'une ré-exploration complète."
+        en: "Name the specific changed files in the next message, for a targeted re-analysis instead of a full re-exploration."
+  edges:
+    - { from: start, to: checkStale }
+    - {
+        from: checkStale,
+        to: freshSummary,
+        label: { fr: "périmé / pollué", en: "stale / cluttered" },
+      }
+    - { from: checkStale, to: checkScope, label: { fr: "encore valide", en: "still valid" } }
+    - { from: checkScope, to: continueFlag, label: { fr: "la plus récente", en: "most recent" } }
+    - {
+        from: checkScope,
+        to: resumeNamed,
+        label: { fr: "une session précise", en: "a specific one" },
+      }
+    - { from: continueFlag, to: checkFork }
+    - { from: resumeNamed, to: checkFork }
+    - { from: checkFork, to: forkSession, label: { fr: "oui, scinder", en: "yes, branch" } }
+    - { from: checkFork, to: checkFiles, label: { fr: "non, continuer", en: "no, continue" } }
+    - { from: forkSession, to: checkFiles }
+    - { from: checkFiles, to: tellAgent, label: { fr: "oui", en: "yes" } }
+  recap:
+    - title:
+        fr: Évaluer le contexte
+        en: Assess context
+      nodeIds:
+        - start
+        - checkStale
+        - freshSummary
+    - title:
+        fr: Choisir la session
+        en: Choose the session
+      nodeIds:
+        - checkScope
+        - continueFlag
+        - resumeNamed
+    - title:
+        fr: Explorer une variante
+        en: Explore a branch
+      nodeIds:
+        - checkFork
+        - forkSession
+    - title:
+        fr: Actualiser les informations
+        en: Update the context
+      nodeIds:
+        - checkFiles
+        - tellAgent
+concepts:
+  - fr: >-
+      Une session Claude Code est l'historique de conversation que la CLI ou l'Agent SDK accumule
+      pendant qu'un agent travaille : chaque prompt, chaque appel d'outil et chaque tool_result,
+      écrits automatiquement sur disque pour pouvoir y revenir plus tard. La CLI stocke les sessions
+      en JSONL sous ~/.claude/projects/<project>/<session-id>.jsonl. Reprendre une session restaure
+      cette conversation, pas le système de fichiers : seules les modifications faites par les
+      outils d'édition de fichiers de Claude sont suivies, séparément, par le checkpointing ; celles
+      faites par des commandes Bash ne le sont pas, et les modifications extérieures (à la main, par
+      une autre session) ne sont normalement pas capturées.
+    en: >-
+      A Claude Code session is the conversation history the CLI or the Agent SDK accumulates while
+      an agent works: every prompt, tool call, and tool_result, written to disk automatically so you
+      can return to it later. The CLI stores sessions as JSONL under
+      ~/.claude/projects/<project>/<session-id>.jsonl. Resuming a session restores that conversation,
+      not the filesystem: only changes made through Claude's file-editing tools are tracked,
+      separately, by checkpointing; changes made by Bash commands aren't, and outside changes (by
+      hand, by another session) normally aren't captured.
+  - fr: >-
+      Pour revenir à une session précise plutôt qu'à la plus récente, on la nomme : -n <nom> au
+      lancement, /rename <nom> en cours de session, ou le titre que Claude Code attribue après
+      l'acceptation d'un plan. claude --resume <nom> reprend directement cette session si le nom est
+      unique ; un nom ambigu ouvre le sélecteur interactif à la place (accessible aussi avec claude
+      --resume ou /resume, sans argument). claude --continue (-c) évite d'avoir à nommer quoi que ce
+      soit et rouvre la session la plus récente du répertoire courant.
+    en: >-
+      To return to a specific past session rather than the most recent one, name it: -n <name> at
+      launch, /rename <name> during the session, or the title Claude Code assigns after a plan is
+      accepted. claude --resume <name> resumes that session directly when the name is unique; an
+      ambiguous name opens the interactive picker instead (also reachable with claude --resume or
+      /resume, with no argument). claude --continue (-c) skips naming entirely and reopens the most
+      recent session in the current directory.
+  - fr: >-
+      L'Agent SDK expose les deux mêmes idées comme options typées de query() : resume prend un id
+      de session précis (capturé via ResultMessage.session_id sur une exécution antérieure) et
+      poursuit cette session ; fork_session (Python) / forkSession (TypeScript), combiné à resume,
+      crée une nouvelle session qui démarre avec une copie de l'historique de l'originale mais reçoit
+      son propre id de session pour la suite. La session d'origine reste totalement inchangée, si
+      bien que les deux peuvent être reprises séparément ensuite. L'équivalent côté CLI est claude
+      --resume <id> --fork-session, ou /branch en cours de session.
+    en: >-
+      The Agent SDK exposes the same two ideas as typed options on query(): resume takes a specific
+      session ID (captured from ResultMessage.session_id on a prior run) and continues that session;
+      fork_session (Python) / forkSession (TypeScript), combined with resume, creates a new session
+      that starts as a copy of the original's history but gets its own session ID going forward. The
+      original session is left completely unchanged, so both can be resumed independently afterward.
+      The CLI equivalent is claude --resume <id> --fork-session, or /branch inside an interactive
+      session.
+  - fr: >-
+      Une session reprise restaure l'historique de conversation, y compris chaque tool_use et
+      tool_result tels qu'enregistrés, ainsi que le modèle, l'agent et, dans la plupart des cas, le
+      mode de permission utilisés. Elle ne rafraîchit pas cet historique face à l'état actuel du
+      monde : les sessions persistent la conversation, pas le système de fichiers ; le
+      checkpointing ne suit pas les fichiers modifiés par des commandes Bash et ne capture
+      normalement pas les modifications faites hors de Claude Code ou par d'autres sessions. Si les
+      fichiers qu'un tool_result décrivait ont changé depuis, ce tool_result est périmé, et rien dans
+      l'historique restauré ne le signale : sauf si on le lui dit, l'agent risque de raisonner sur
+      ce contenu obsolète.
+    en: >-
+      A resumed session restores conversation history, including every tool_use and tool_result
+      exactly as recorded, plus the model, agent, and, in most cases, the permission mode it was
+      using. It does not refresh that history against the current state of the world: sessions
+      persist the conversation, not the filesystem; checkpointing does not track files changed by
+      Bash commands and normally doesn't capture changes made outside Claude Code or by other
+      sessions. If files a prior tool_result described have changed since, that tool_result is stale,
+      and nothing in the restored history flags it: unless told, the agent may keep reasoning from
+      the outdated content.
+  - fr: >-
+      Reprendre reste le bon réflexe par défaut quand le contexte antérieur est encore globalement
+      valide : il suffit d'indiquer à l'agent quels fichiers précis ont changé depuis, pour qu'il
+      cible sa ré-analyse au lieu de tout ré-explorer. Quand les résultats d'outils sont largement
+      périmés, ou qu'une session a accumulé des corrections ratées et des impasses, démarrer une
+      session neuve avec un résumé structuré écrit est plus fiable : la nouvelle session part d'un
+      contexte propre et centré sur la tâche, et le résumé indique exactement sur quoi s'appuyer, au
+      lieu de demander à l'agent de trier un historique pollué ou obsolète. La documentation de
+      l'Agent SDK va dans le même sens : plutôt que de dépendre de la reprise, capturer les
+      résultats utiles (analyse, décisions, diffs) comme état applicatif et les injecter dans le
+      prompt d'une session neuve est souvent plus robuste.
+    en: >-
+      Resuming is the right default when the prior context is still mostly valid: just tell the agent
+      which specific files changed since, so it re-analyzes only what's needed instead of
+      re-exploring everything. When tool results are extensively stale, or a session has accumulated
+      failed corrections and dead ends, starting a new session with a written structured summary is
+      more reliable: the new session gets clean context focused on the task, and the summary states
+      exactly what to build on, instead of asking the agent to sift through a polluted or outdated
+      history. The Agent SDK docs make the same point: instead of relying on resume, capturing the
+      results you need (analysis, decisions, diffs) as application state and passing them into a
+      fresh session's prompt is often more robust.
+keyPoints:
+  - id: kp-session-def
+    fr: >-
+      Une session est l'historique de conversation persisté sur disque (prompts, tool_use,
+      tool_result) ; ce n'est pas un instantané du système de fichiers, qui relève d'un mécanisme
+      distinct, le checkpointing.
+    en: >-
+      A session is the conversation history persisted to disk (prompts, tool_use, tool_result); it is
+      not a snapshot of the filesystem, which is a separate mechanism, checkpointing.
+    examWeight: high
+  - id: kp-name-session
+    fr: >-
+      Une session se nomme avec -n <nom> au lancement ou /rename <nom> en cours de session ; en cas
+      de conflit de nom avec une session déjà en cours, Claude Code renomme la nouvelle en variante et
+      le signale.
+    en: >-
+      A session is named with -n <name> at launch or /rename <name> during the session; on a name
+      conflict with an already-running session, Claude Code renames the new one to a variant and
+      reports it.
+    examWeight: medium
+  - id: kp-resume-name
+    fr: >-
+      claude --resume <nom> reprend directement la session portant ce nom quand il est unique ; un
+      nom ambigu (plusieurs sessions correspondantes) ouvre le sélecteur interactif avec le nom
+      pré-rempli au lieu de reprendre directement.
+    en: >-
+      claude --resume <name> resumes the session with that name directly when it is unique; an
+      ambiguous name (several matching sessions) opens the interactive picker with the name
+      pre-filled instead of resuming directly.
+    examWeight: high
+  - id: kp-continue-scope
+    fr: >-
+      claude --continue (-c) rouvre la session la plus récente du répertoire de travail courant, y
+      compris les sessions y ayant ajouté un répertoire avec /add-dir ; il exclut par défaut les
+      sessions claude -p, Agent SDK et celles démarrées par /loop.
+    en: >-
+      claude --continue (-c) reopens the most recent session in the current working directory,
+      including sessions that added it with /add-dir; it excludes claude -p, Agent SDK, and
+      /loop-started sessions by default.
+    examWeight: medium
+  - id: kp-resume-picker
+    fr: >-
+      claude --resume (sans argument) ou /resume en cours de session ouvrent le sélecteur interactif
+      de sessions ; --from-pr <numéro> filtre ce sélecteur aux sessions liées à une pull request
+      donnée.
+    en: >-
+      claude --resume (with no argument) or /resume during a session open the interactive session
+      picker; --from-pr <number> filters that picker to sessions linked to a given pull request.
+    examWeight: medium
+  - id: kp-sdk-resume
+    fr: >-
+      Dans l'Agent SDK, resume prend un id de session précis, capturé sur ResultMessage.session_id
+      (Python) ou le champ session_id du message result (TypeScript) d'une exécution antérieure.
+    en: >-
+      In the Agent SDK, resume takes a specific session ID, captured from ResultMessage.session_id
+      (Python) or the session_id field of the result message (TypeScript) on a prior run.
+    examWeight: medium
+  - id: kp-fork-session
+    fr: >-
+      fork_session (Python) / forkSession (TypeScript), toujours combiné à resume, crée une nouvelle
+      session avec son propre id à partir d'une copie de l'historique de la session d'origine ; celle-ci
+      reste inchangée et reste reprenable séparément. Côté CLI, l'équivalent est --resume <id>
+      --fork-session, ou /branch en cours de session.
+    en: >-
+      fork_session (Python) / forkSession (TypeScript), always combined with resume, creates a new
+      session with its own id from a copy of the original session's history; the original stays
+      unchanged and remains separately resumable. The CLI equivalent is --resume <id> --fork-session,
+      or /branch during a session.
+    examWeight: high
+  - id: kp-not-restored-fs
+    fr: >-
+      Reprendre une session restaure la conversation, pas le système de fichiers : le checkpointing
+      ne suit pas les modifications faites par des commandes Bash et ne capture normalement pas
+      celles faites hors de Claude Code ou par d'autres sessions ; les tool_result déjà enregistrés
+      ne se mettent pas à jour tout seuls.
+    en: >-
+      Resuming a session restores the conversation, not the filesystem: checkpointing does not track
+      changes made by Bash commands and normally doesn't capture changes made outside Claude Code or
+      by other sessions; already recorded tool_result blocks don't update themselves.
+    examWeight: high
+  - id: kp-inform-changes
+    fr: >-
+      Quand des fichiers déjà analysés ont changé depuis, il faut le dire explicitement à l'agent en
+      les nommant, pour obtenir une ré-analyse ciblée sur ces fichiers plutôt qu'une ré-exploration
+      complète du code.
+    en: >-
+      When previously analyzed files have changed since, tell the agent explicitly by naming them, to
+      get a targeted re-analysis of those files instead of a full re-exploration of the code.
+    examWeight: high
+  - id: kp-fresh-summary
+    fr: >-
+      Quand les tool_result précédents sont largement périmés ou que la session est encombrée de
+      corrections ratées, démarrer une session neuve avec un résumé structuré écrit est plus fiable
+      que reprendre : le contexte repart propre et centré sur ce qu'il faut construire.
+    en: >-
+      When prior tool_result content is extensively stale or the session is cluttered with failed
+      corrections, starting a fresh session with a written structured summary is more reliable than
+      resuming: the context starts clean and focused on what to build.
+    examWeight: high
+comparison:
+  title:
+    { fr: "Reprendre une session ou la scinder (fork)", en: "Resuming a session vs forking it" }
+  columns:
+    - { fr: "Reprendre (resume)", en: "Resume (continue in place)" }
+    - { fr: "Scinder (fork_session)", en: "Fork (fork_session)" }
+  rows:
+    - label: { fr: "Id de session après l'appel", en: "Session ID after the call" }
+      cells:
+        - fr: "Le même id ; l'historique se prolonge dans la session d'origine"
+          en: "Same id; history extends within the original session"
+        - fr: "Un nouvel id, distinct de la session d'origine"
+          en: "A new id, distinct from the original session"
+    - label: { fr: "Historique de la session d'origine", en: "Original session's history" }
+      cells:
+        - fr: "Prolongé par la nouvelle requête"
+          en: "Extended by the new request"
+        - fr: "Inchangé ; reste disponible tel quel"
+          en: "Untouched; remains available as-is"
+    - label: { fr: "Cas d'usage typique", en: "Typical use case" }
+      cells:
+        - fr: "Poursuivre exactement le même fil d'analyse"
+          en: "Continue exactly the same thread of analysis"
+        - fr: "Comparer deux approches divergentes à partir de la même base d'analyse"
+          en: "Compare two divergent approaches from the same analysis baseline"
+    - label: { fr: "Équivalent CLI", en: "CLI equivalent" }
+      cells:
+        - fr: "claude --resume <nom> ou claude --continue"
+          en: "claude --resume <name> or claude --continue"
+        - fr: "claude --resume <id> --fork-session, ou /branch"
+          en: "claude --resume <id> --fork-session, or /branch"
+decisionRules:
+  - fr: "Si l'on veut la session la plus récente du répertoire courant → utiliser claude --continue (-c), sans avoir besoin d'un id ou d'un nom."
+    en: "If you want the most recent session in the current directory → use claude --continue (-c), no id or name needed."
+  - fr: "Si l'on veut une session précise, pas forcément la plus récente → la nommer (-n ou /rename) puis la reprendre avec claude --resume <nom>."
+    en: "If you need a specific session, not necessarily the most recent → name it (-n or /rename) then resume it with claude --resume <name>."
+  - fr: "Si l'on ne se souvient pas du nom ou de l'id exact → lancer claude --resume sans argument (ou /resume en session) pour ouvrir le sélecteur interactif."
+    en: "If you don't remember the exact name or id → run claude --resume with no argument (or /resume during a session) to open the interactive picker."
+  - fr: "Si l'on veut explorer une approche différente à partir d'une base d'analyse partagée sans perdre le fil d'origine → scinder avec fork_session / forkSession (Agent SDK) ou --resume <id> --fork-session / /branch (CLI)."
+    en: "If you want to explore a different approach from a shared analysis baseline without losing the original thread → fork with fork_session / forkSession (Agent SDK) or --resume <id> --fork-session / /branch (CLI)."
+  - fr: "Si des fichiers déjà analysés ont été modifiés depuis (par vous, un collègue ou un autre processus) → les nommer explicitement à l'agent au lieu de compter sur les tool_result déjà enregistrés."
+    en: "If previously analyzed files were modified since (by you, a teammate, or another process) → name them explicitly to the agent instead of relying on already-recorded tool_result content."
+  - fr: "Si les résultats d'outils précédents sont largement périmés ou la session polluée de corrections ratées → démarrer une session neuve avec un résumé structuré écrit plutôt que reprendre."
+    en: "If prior tool results are extensively stale or the session is cluttered with failed corrections → start a fresh session with a written structured summary instead of resuming."
+  - fr: "Si Claude Code propose, à la reprise d'une session volumineuse et inactive depuis longtemps (offre Pro ou Max, plus d'environ une heure et de 100 000 tokens), « Resume from summary » (lance /compact) ou « Resume full session as-is » → choisir selon que l'on privilégie le coût par requête ou le détail complet."
+    en: 'If Claude Code offers, when you resume a large, long-idle session (Pro or Max plan, idle more than about an hour and over 100,000 tokens), "Resume from summary" (runs /compact) or "Resume full session as-is" → choose based on whether you prioritize per-request cost or full detail.'
+examTraps:
+  - fr: "Croire que claude --continue peut rouvrir n'importe quelle session récente sur la machine : il ne rouvre que la plus récente du répertoire de travail courant (et des répertoires ajoutés avec /add-dir)."
+    en: "Assuming claude --continue can reopen any recent session on the machine: it only reopens the most recent one in the current working directory (and directories added with /add-dir)."
+  - fr: "Confondre reprendre et scinder : sans --fork-session / fork_session, reprendre la même session depuis deux terminaux fait s'entrelacer les messages dans un seul et même historique ; scinder crée un id distinct qui laisse l'original intact."
+    en: "Confusing resume and fork: without --fork-session / fork_session, resuming the same session from two terminals interleaves messages into one shared transcript; forking creates a distinct id that leaves the original untouched."
+  - fr: "Penser qu'une session reprise garantit un contenu de fichier à jour : les sessions persistent la conversation, pas le système de fichiers, et le checkpointing ne capture normalement pas les changements faits en dehors de Claude Code."
+    en: "Believing a resumed session guarantees up-to-date file contents: sessions persist the conversation, not the filesystem, and checkpointing normally doesn't capture changes made outside Claude Code."
+  - fr: "Confondre le checkpointing (rewind du code et de la conversation au sein d'une même session, via /rewind) avec la reprise de session (retrouver une session après une fermeture ou un redémarrage) : ce sont deux mécanismes distincts, même si les checkpoints sont enregistrés avec la conversation et que /rewind reste utilisable après une reprise."
+    en: "Confusing checkpointing (rewinding code and conversation within one session, via /rewind) with session resumption (returning to a session after closing or restarting): these are two distinct mechanisms, even though checkpoints are saved with the conversation so /rewind still works after you resume."
+  - fr: "Continuer à reprendre une session malgré des corrections répétées et un contexte encombré : la pratique recommandée est de repartir d'une session neuve avec un résumé structuré plutôt que de prolonger l'historique pollué."
+    en: "Continuing to resume a session despite repeated corrections and cluttered context: the recommended practice is to start a fresh session with a structured summary instead of extending the polluted history."
+  - fr: "Supposer que claude --resume <nom> reprend toujours directement : si le nom correspond à plusieurs sessions, Claude Code ouvre le sélecteur avec le nom pré-rempli au lieu de reprendre directement."
+    en: "Assuming claude --resume <name> always resumes directly: if the name matches more than one session, Claude Code opens the picker with the name pre-filled instead of resuming directly."
+miniLab:
+  goal:
+    fr: "Capturer l'id d'une session Agent SDK ayant produit une analyse de référence, puis la scinder deux fois pour explorer deux approches divergentes sans perdre la base d'origine."
+    en: "Capture the id of an Agent SDK session that produced a baseline analysis, then fork it twice to explore two divergent approaches without losing the original baseline."
+  language: python
+  code: |
+    import asyncio
+    from claude_agent_sdk import query, ClaudeAgentOptions, ResultMessage
+
+    async def main():
+        baseline_id = None
+
+        # First pass: build the shared analysis baseline.
+        async for message in query(
+            prompt="Analyze the checkout module and list its external dependencies",
+            options=ClaudeAgentOptions(allowed_tools=["Read", "Grep", "Glob"]),
+        ):
+            if isinstance(message, ResultMessage):
+                baseline_id = message.session_id
+
+        # Explore one alternative from that baseline: fork, don't resume in place.
+        async for message in query(
+            prompt="From this baseline, outline a strangler-fig migration plan",
+            options=ClaudeAgentOptions(resume=baseline_id, fork_session=True, max_turns=5),
+        ):
+            if isinstance(message, ResultMessage) and message.subtype == "success":
+                print(message.result)
+
+        # baseline_id itself is untouched: still resumable for a second, independent fork.
+        async for message in query(
+            prompt="From this baseline, outline a big-bang rewrite plan instead",
+            options=ClaudeAgentOptions(resume=baseline_id, fork_session=True, max_turns=5),
+        ):
+            if isinstance(message, ResultMessage) and message.subtype == "success":
+                print(message.result)
+
+    asyncio.run(main())
+  notes:
+    fr: "fork_session ne s'utilise jamais seul : il doit être combiné à resume, qui indique la session de départ à copier. baseline_id reste valable après chaque fork, ce qui permet d'en dériver autant de branches indépendantes que nécessaire."
+    en: "fork_session is never used alone: it must be combined with resume, which names the starting session to copy. baseline_id stays valid after each fork, so you can derive as many independent branches from it as needed."
+sources:
+  - https://code.claude.com/docs/en/sessions
+  - https://code.claude.com/docs/en/agent-sdk/sessions
+  - https://code.claude.com/docs/en/cli-reference
+  - https://code.claude.com/docs/en/checkpointing
+  - https://code.claude.com/docs/en/best-practices
+status: verified
+verifiedAt: "2026-09-27"
+previewFeature: false
+needsHumanReview: false

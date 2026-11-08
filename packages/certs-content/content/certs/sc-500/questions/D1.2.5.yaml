@@ -1,0 +1,504 @@
+questions:
+  - id: sc500-q-d1-2-5-01
+    certId: sc-500
+    skillIds:
+      - D1.2.5
+    type: single
+    difficulty: 1
+    stem:
+      fr: "Une équipe configure une key rotation policy sur une clé de son vault. Que fait une rotation de cette clé ?"
+      en: "A team configures a key rotation policy on a key in its vault. What does a rotation of that key do?"
+    options:
+      - id: a
+        fr: "Elle génère une nouvelle version de la clé avec un nouveau matériau de clé"
+        en: "It generates a new version of the key with new key material"
+        correct: true
+        why:
+          fr: "La rotation crée une nouvelle version d'une clé existante avec un nouveau matériau ; l'ancienne version reste disponible."
+          en: "Rotation generates a new version of an existing key with new key material; the old version remains available."
+      - id: b
+        fr: "Elle remplace le matériau de la version courante, sur place"
+        en: "It replaces the key material of the current version in place"
+        correct: false
+        why:
+          fr: "Le matériau d'une clé ne peut pas être modifié une fois la clé créée ; la rotation ajoute une version."
+          en: "Key material cannot be modified once the key is provisioned; rotation adds a version."
+      - id: c
+        fr: "Elle rechiffre immédiatement toutes les données protégées par la clé"
+        en: "It immediately re-encrypts all the data protected by the key"
+        correct: false
+        why:
+          fr: "La rotation ré-enveloppe les clés de chiffrement de données (DEK) ; elle ne rechiffre pas les données sous-jacentes."
+          en: "Rotation re-wraps the data encryption keys (DEKs); it does not re-encrypt the underlying data."
+      - id: d
+        fr: "Elle exporte la clé vers un HSM et supprime la copie du vault"
+        en: "It exports the key to an HSM and deletes the copy in the vault"
+        correct: false
+        why:
+          fr: "Key Vault ne prend pas en charge l'export de clé ; la rotation n'est qu'une nouvelle version dans le vault."
+          en: "Key Vault does not support key export; rotation is just a new version inside the vault."
+    explanation:
+      fr: "Une rotation produit une nouvelle version avec un nouveau matériau. Les services qui utilisent l'URI de clé sans version suivent la dernière version, et l'ancienne version doit rester activée tant que les DEK ne sont pas ré-enveloppées."
+      en: "A rotation produces a new version with new key material. Services that use the versionless key URI follow the latest version, and the old version must stay enabled until the DEKs are re-wrapped."
+    lessonId: sc500-d1-keyvault-objects
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/how-to-configure-key-rotation
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys-details
+    tags:
+      - keys
+      - rotation
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-5-02
+    certId: sc-500
+    skillIds:
+      - D1.2.5
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une clé importée depuis un HSM local ne peut pas être renouvelée automatiquement. L'équipe veut tout de même être avertie plusieurs semaines avant son expiration, pour la faire tourner à la main. Quelle configuration convient ?"
+      en: "A key imported from an on-premises HSM cannot be rotated automatically. The team still wants a warning several weeks before it expires so that they can rotate it by hand. Which configuration fits?"
+    options:
+      - id: a
+        fr: "Définir une Expiration Date sur la clé, un Expiry time et un Notification time dans la key rotation policy, et s'abonner à l'événement Event Grid KeyNearExpiry"
+        en: "Set an Expiration Date on the key, an Expiry time and a Notification time in the key rotation policy, and subscribe to the Event Grid KeyNearExpiry event"
+        correct: true
+        why:
+          fr: "La notification near expiry sert justement de rappel pour une rotation manuelle quand l'automatisation est impossible ; elle exige l'Expiry time de la policy et l'Expiration Date de la clé."
+          en: "The near-expiry notification exists as a reminder for manual rotation when automation is not possible; it requires the policy's Expiry time and the key's Expiration Date."
+      - id: b
+        fr: "Ajouter à la policy l'action Rotate déclenchée un certain temps après la création"
+        en: "Add a Rotate action to the policy, triggered some time after creation"
+        correct: false
+        why:
+          fr: "La rotation automatique n'est pas utilisable pour ce cas (clé importée depuis un HSM local) et elle ne prévient personne."
+          en: "Automatic rotation cannot be used in this case (key imported from an on-premises HSM), and it warns nobody."
+      - id: c
+        fr: "Renseigner des certificate contacts dans le vault"
+        en: "Fill in certificate contacts in the vault"
+        correct: false
+        why:
+          fr: "Les certificate contacts reçoivent les événements de cycle de vie des certificats, pas ceux des clés."
+          en: "Certificate contacts receive certificate lifecycle events, not key events."
+      - id: d
+        fr: "Activer l'action autoRenew dans une stratégie de certificat"
+        en: "Enable the autoRenew action in a certificate policy"
+        correct: false
+        why:
+          fr: "autoRenew appartient à la stratégie d'un certificat et ne s'applique pas à une clé isolée."
+          en: "autoRenew belongs to a certificate's policy and does not apply to a standalone key."
+    explanation:
+      fr: "Quand la rotation automatique est impossible, la notification near expiry de la key rotation policy, livrée par Event Grid, sert de rappel ou de déclencheur d'une rotation personnalisée."
+      en: "When automated rotation cannot be used, the near-expiry notification of the key rotation policy, delivered through Event Grid, serves as a reminder or a trigger for custom rotation."
+    lessonId: sc500-d1-keyvault-objects
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/how-to-configure-key-rotation
+      - https://learn.microsoft.com/en-us/azure/event-grid/event-schema-key-vault
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/overview-renew-certificate
+    tags:
+      - keys
+      - event-grid
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-5-03
+    certId: sc-500
+    skillIds:
+      - D1.2.5
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Une application App Service lit un mot de passe via le paramètre @Microsoft.KeyVault(VaultName=myvault;SecretName=dbpass), sans version, avec une managed identity autorisée à lire les secrets. Les opérateurs créent une nouvelle version du secret. Que se passe-t-il ?"
+      en: "An App Service app reads a password through the setting @Microsoft.KeyVault(VaultName=myvault;SecretName=dbpass), with no version, using a managed identity allowed to read secrets. Operators create a new version of the secret. What happens?"
+    options:
+      - id: a
+        fr: "L'application passe automatiquement à la dernière version, au plus tard sous 24 heures"
+        en: "The app automatically moves to the latest version, within 24 hours at the latest"
+        correct: true
+        why:
+          fr: "Sans version dans la référence, la dernière version est utilisée ; App Service met les valeurs en cache et les relit toutes les 24 heures."
+          en: "With no version in the reference, the latest version is used; App Service caches the values and refetches them every 24 hours."
+      - id: b
+        fr: "L'application garde l'ancienne version tant qu'on ne modifie pas la référence pour y mettre la nouvelle"
+        en: "The app keeps the old version until the reference is edited to point to the new one"
+        correct: false
+        why:
+          fr: "C'est le comportement d'une référence qui fixe un SecretVersion ; ici la version est omise."
+          en: "That is the behavior of a reference that pins a SecretVersion; here the version is omitted."
+      - id: c
+        fr: "L'application reçoit la nouvelle valeur en quelques secondes grâce à un événement Event Grid interne"
+        en: "The app receives the new value within seconds through an internal Event Grid event"
+        correct: false
+        why:
+          fr: "App Service ne se base pas sur un événement : il met en cache la valeur et la relit toutes les 24 heures, ou tout de suite après un changement de configuration."
+          en: "App Service does not rely on an event: it caches the value and refetches every 24 hours, or immediately after a configuration change."
+      - id: d
+        fr: "L'application doit être redéployée avec un nouveau code pour lire la nouvelle version"
+        en: "The app must be redeployed with new code to read the new version"
+        correct: false
+        why:
+          fr: "Le code lit le paramètre comme n'importe quel autre ; la référence est résolue par la plateforme, sans changement de code."
+          en: "The code reads the setting like any other; the platform resolves the reference, with no code change."
+    explanation:
+      fr: "Une Key Vault reference sans version suit la dernière version du secret, avec un délai maximal de 24 heures dû au cache. Toute modification de configuration force une relecture immédiate."
+      en: "A Key Vault reference without a version follows the secret's latest version, with a delay of up to 24 hours because of caching. Any configuration change forces an immediate refetch."
+    lessonId: sc500-d1-keyvault-objects
+    sources:
+      - https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/about-keys-secrets-certificates
+    tags:
+      - secrets
+      - app-service
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-5-04
+    certId: sc-500
+    skillIds:
+      - D1.2.5
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Un mot de passe SQL est stocké comme secret. Il doit être renouvelé automatiquement avant expiration, et la base doit recevoir le nouveau mot de passe. Quelle conception convient ?"
+      en: "A SQL password is stored as a secret. It must be renewed automatically before it expires, and the database must receive the new password. Which design fits?"
+    options:
+      - id: a
+        fr: "Un abonnement Event Grid à SecretNearExpiry qui déclenche une Azure Function : elle crée une nouvelle version du secret et met à jour SQL Server"
+        en: "An Event Grid subscription to SecretNearExpiry that triggers an Azure Function: it creates a new secret version and updates SQL Server"
+        correct: true
+        why:
+          fr: "C'est le schéma documenté pour la rotation d'un secret : l'événement near expiry déclenche la fonction, qui met à jour Key Vault et la base."
+          en: "This is the documented pattern for secret rotation: the near-expiry event triggers the function, which updates Key Vault and the database."
+      - id: b
+        fr: "Une key rotation policy avec l'action Rotate sur le secret"
+        en: "A key rotation policy with the Rotate action on the secret"
+        correct: false
+        why:
+          fr: "La rotation policy est une fonction des clés ; un secret n'en a pas et se renouvelle par un mécanisme piloté par événement."
+          en: "The rotation policy is a key feature; a secret has none and is renewed through an event-driven mechanism."
+      - id: c
+        fr: "Une lifetime action autoRenew sur le secret, avec DigiCert comme émetteur"
+        en: "An autoRenew lifetime action on the secret, with DigiCert as issuer"
+        correct: false
+        why:
+          fr: "Les lifetime actions et les émetteurs appartiennent aux certificats ; un secret est une valeur opaque sans émetteur."
+          en: "Lifetime actions and issuers belong to certificates; a secret is an opaque value with no issuer."
+      - id: d
+        fr: "Une Expiration Date sur le secret : Key Vault le remplace lui-même par une nouvelle valeur à l'échéance"
+        en: "An Expiration Date on the secret: Key Vault replaces it with a new value itself at the deadline"
+        correct: false
+        why:
+          fr: "L'attribut exp d'un secret est informatif : Key Vault ne génère pas de nouvelle valeur et ne met pas à jour la base."
+          en: "A secret's exp attribute is informational: Key Vault neither generates a new value nor updates the database."
+    explanation:
+      fr: "Key Vault n'a pas de rotation native des secrets. On s'abonne à l'événement SecretNearExpiry, publié 30 jours avant l'expiration, avec une Azure Function qui crée la nouvelle version et applique le nouveau mot de passe au service cible."
+      en: "Key Vault has no native secret rotation. You subscribe to the SecretNearExpiry event, published 30 days before expiry, with an Azure Function that creates the new version and applies the new password to the target service."
+    lessonId: sc500-d1-keyvault-objects
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/secrets/tutorial-rotation
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/autorotation
+      - https://learn.microsoft.com/en-us/azure/key-vault/secrets/about-secrets
+    tags:
+      - secrets
+      - rotation
+      - event-grid
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-5-05
+    certId: sc-500
+    skillIds:
+      - D1.2.5
+    type: single
+    difficulty: 2
+    stem:
+      fr: "Un certificat est émis par l'autorité interne de l'entreprise, qui n'est pas intégrée à Key Vault. Le responsable veut être averti à temps pour le renouveler. Quelle lifetime action choisir dans la stratégie du certificat ?"
+      en: "A certificate is issued by the company's internal authority, which is not integrated with Key Vault. The owner wants to be warned in time to renew it. Which lifetime action should the certificate policy use?"
+    options:
+      - id: a
+        fr: "Email all contacts at a given time (emailContacts), avec des certificate contacts renseignés"
+        en: "Email all contacts at a given time (emailContacts), with certificate contacts filled in"
+        correct: true
+        why:
+          fr: "Pour une autorité non intégrée, Key Vault peut seulement envoyer une notification quand il est temps de renouveler."
+          en: "For a non-integrated CA, Key Vault can only send a notification when it is time to renew."
+      - id: b
+        fr: "Automatically renew at a given time (autoRenew)"
+        en: "Automatically renew at a given time (autoRenew)"
+        correct: false
+        why:
+          fr: "L'autorenouvellement passe par les partenariats avec les autorités ; il ne s'applique pas aux certificats d'autorités non partenaires."
+          en: "Autorenewal relies on partnerships with authorities; it does not apply to certificates from non-partnered CAs."
+      - id: c
+        fr: "Aucune : Key Vault ne peut envoyer d'alerte pour un certificat issu d'une autorité non intégrée"
+        en: "None: Key Vault cannot alert for a certificate from a non-integrated authority"
+        correct: false
+        why:
+          fr: "Les notifications d'expiration sont justement prévues pour ce cas, pour plusieurs destinataires."
+          en: "Near-expiration notifications are precisely provided for this case, for several recipients."
+    explanation:
+      fr: "Avec une autorité non intégrée, la lifetime action emailContacts prévient les certificate contacts ; le renouvellement se fait à la main : nouvelle version, téléchargement de la CSR, signature par l'autorité, fusion de la réponse signée."
+      en: "With a non-integrated CA, the emailContacts lifetime action warns the certificate contacts; renewal is manual: new version, download the CSR, have the authority sign it, merge the signed response."
+    lessonId: sc500-d1-keyvault-objects
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/overview-renew-certificate
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/tutorial-rotate-certificates
+    tags:
+      - certificates
+      - lifecycle
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-5-06
+    certId: sc-500
+    skillIds:
+      - D1.2.5
+    type: multi
+    difficulty: 1
+    stem:
+      fr: "Un administrateur crée un certificat dans un vault pour la première fois. Quels éléments sont créés avec le certificat ? (Choisir deux réponses.)"
+      en: "An administrator creates a certificate in a vault for the first time. Which items are created along with the certificate? (Select two answers.)"
+    options:
+      - id: a
+        fr: "Une clé adressable portant le même nom que le certificat"
+        en: "An addressable key with the same name as the certificate"
+        correct: true
+        why:
+          fr: "La clé adressable permet les opérations sur clé ; ses opérations découlent du champ keyusage de la stratégie."
+          en: "The addressable key allows key operations; its operations come from the policy's keyusage field."
+      - id: b
+        fr: "Un secret adressable portant le même nom que le certificat"
+        en: "An addressable secret with the same name as the certificate"
+        correct: true
+        why:
+          fr: "Le secret adressable permet de récupérer la valeur du certificat, en PFX ou PEM."
+          en: "The addressable secret lets you retrieve the certificate value, in PFX or PEM format."
+      - id: c
+        fr: "Une clé de compte de stockage gérée"
+        en: "A managed storage account key"
+        correct: false
+        why:
+          fr: "Les clés de compte de stockage sont un type d'objet distinct (déprécié) ; elles ne sont pas créées avec un certificat."
+          en: "Storage account keys are a separate (deprecated) object type; they are not created with a certificate."
+      - id: d
+        fr: "Un issuer object DigiCert"
+        en: "A DigiCert issuer object"
+        correct: false
+        why:
+          fr: "Un issuer object est créé une fois par un administrateur, puis référencé dans la stratégie ; il n'est pas créé avec le certificat."
+          en: "An issuer object is created once by an administrator and then referenced in the policy; it is not created with the certificate."
+    explanation:
+      fr: "Un certificat Key Vault est bâti sur une clé et un secret du même nom, gérés par Key Vault et en lecture seule. Si le nom est déjà pris, la création échoue avec une erreur 409."
+      en: "A Key Vault certificate is built on a key and a secret with the same name, managed by Key Vault and read-only. If the name is already in use, the creation fails with a 409 error."
+    lessonId: sc500-d1-keyvault-objects
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/about-certificates
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/create-certificate
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/about-keys-secrets-certificates
+    tags:
+      - certificates
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-5-07
+    certId: sc-500
+    skillIds:
+      - D1.2.5
+    type: single
+    difficulty: 3
+    stem:
+      fr: "Un certificat a été créé avec une stratégie qui déclare la clé non exportable. Un déploiement récupère son secret adressable en attendant un PFX avec la clé privée pour un serveur web. Que contient la valeur obtenue ?"
+      en: "A certificate was created with a policy that marks the key as non-exportable. A deployment retrieves its addressable secret, expecting a PFX with the private key for a web server. What does the returned value contain?"
+    options:
+      - id: a
+        fr: "Le certificat sans la clé privée : elle ne fait pas partie de la valeur"
+        en: "The certificate without the private key: it is not part of the value"
+        correct: true
+        why:
+          fr: "Si la stratégie déclare la clé non exportable, la clé privée n'est pas incluse quand le certificat est lu comme secret ; les opérations se font via la clé adressable."
+          en: "If the policy marks the key non-exportable, the private key is not included when the certificate is retrieved as a secret; operations go through the addressable key."
+      - id: b
+        fr: "Un PFX complet avec la clé privée, protégé par un mot de passe généré par Key Vault"
+        en: "A full PFX with the private key, protected by a password generated by Key Vault"
+        correct: false
+        why:
+          fr: "La clé privée d'un certificat non exportable n'est jamais restituée, avec ou sans mot de passe."
+          en: "The private key of a non-exportable certificate is never returned, with or without a password."
+      - id: c
+        fr: "Un PEM complet avec la clé privée, si l'appelant a le rôle Key Vault Certificates Officer"
+        en: "A full PEM with the private key, if the caller has the Key Vault Certificates Officer role"
+        correct: false
+        why:
+          fr: "Le caractère exportable dépend de la stratégie du certificat, pas du rôle de l'appelant."
+          en: "Whether the key is exportable depends on the certificate policy, not on the caller's role."
+      - id: d
+        fr: "Une erreur 409 (conflict), car un certificat non exportable n'a pas de secret adressable"
+        en: "A 409 (conflict) error, because a non-exportable certificate has no addressable secret"
+        correct: false
+        why:
+          fr: "Le secret adressable existe toujours ; l'erreur 409 concerne la création avec un nom déjà pris."
+          en: "The addressable secret always exists; the 409 error concerns creating an object with a name already in use."
+    explanation:
+      fr: "La clé privée n'est restituée dans le secret (PFX ou PEM) que si la stratégie déclare la clé exportable, ce qui n'est possible qu'avec RSA et EC ; les clés HSM sont non exportables. Pour un certificat non exportable, la clé adressable sert aux opérations cryptographiques."
+      en: "The private key is returned in the secret (PFX or PEM) only if the policy marks the key exportable, which is possible only with RSA and EC; HSM keys are non-exportable. For a non-exportable certificate, the addressable key handles the cryptographic operations."
+    lessonId: sc500-d1-keyvault-objects
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/about-certificates
+      - https://learn.microsoft.com/en-us/azure/key-vault/certificates/create-certificate
+    tags:
+      - certificates
+      - private-key
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-5-08
+    certId: sc-500
+    skillIds:
+      - D1.2.5
+    type: multi
+    difficulty: 2
+    stem:
+      fr: "Une équipe veut copier une clé d'un vault à un autre vault, situé dans une autre région de la même géographie et de la même subscription. Quelles affirmations sur backup et restore Key Vault sont exactes ? (Choisir deux réponses.)"
+      en: "A team wants to copy a key from one vault to another vault in a different region of the same geography and the same subscription. Which statements about Key Vault backup and restore are correct? (Select two answers.)"
+    options:
+      - id: a
+        fr: "Le backup produit un blob chiffré, restaurable uniquement dans un vault de la même subscription et de la même géographie Azure"
+        en: "The backup produces an encrypted blob that can only be restored into a vault in the same Azure subscription and geography"
+        correct: true
+        why:
+          fr: "Le blob ne peut pas être déchiffré hors d'Azure ; il faut le restaurer dans un vault de la même subscription et de la même géographie."
+          en: "The blob cannot be decrypted outside Azure; it must be restored into a vault in the same subscription and geography."
+      - id: b
+        fr: "Une clé se sauvegarde individuellement : il n'existe pas de sauvegarde du vault entier en une seule opération"
+        en: "A key is backed up individually: there is no single operation that backs up the whole vault"
+        correct: true
+        why:
+          fr: "Les clés, secrets et certificats doivent être sauvegardés un par un."
+          en: "Keys, secrets and certificates must be backed up one by one."
+      - id: c
+        fr: "Le blob de backup peut être utilisé hors d'Azure, par exemple dans un HSM local"
+        en: "The backup blob can be used outside Azure, for example in an on-premises HSM"
+        correct: false
+        why:
+          fr: "Une clé produite par backup ne peut pas être utilisée hors du service."
+          en: "A key produced by backup cannot be used outside the service."
+      - id: d
+        fr: "Désactiver ou supprimer la clé d'origine désactive aussi la copie restaurée"
+        en: "Disabling or deleting the original key also disables the restored copy"
+        correct: false
+        why:
+          fr: "La copie restaurée est entièrement indépendante de l'original et reste fonctionnelle dans son vault."
+          en: "The restored copy is fully independent of the original and stays functional in its vault."
+      - id: e
+        fr: "Le backup conserve un nombre illimité de versions passées de la clé"
+        en: "The backup keeps an unlimited number of past versions of the key"
+        correct: false
+        why:
+          fr: "Key Vault ne prend pas en charge le backup de plus de 500 versions passées d'un objet ; cela peut produire une erreur."
+          en: "Key Vault does not support backing up more than 500 past versions of an object; attempting to may return an error."
+    explanation:
+      fr: "Le backup et le restore fonctionnent objet par objet et passent par un blob chiffré lié à la même subscription et à la même géographie. La copie restaurée est indépendante de l'original, et le backup est limité à 500 versions passées."
+      en: "Backup and restore work object by object and go through an encrypted blob tied to the same subscription and geography. The restored copy is independent of the original, and backup is limited to 500 past versions."
+    lessonId: sc500-d1-keyvault-objects
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/general/backup
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys-details
+    tags:
+      - backup
+      - keys
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-5-09
+    certId: sc-500
+    skillIds:
+      - D1.2.5
+    type: single
+    difficulty: 2
+    stem:
+      fr: "La date d'expiration (exp) d'un secret contenant une chaîne de connexion est dépassée depuis hier. Quel est l'effet sur l'opération get de ce secret ?"
+      en: "The expiration date (exp) of a secret holding a connection string passed yesterday. What is the effect on the get operation for that secret?"
+    options:
+      - id: a
+        fr: "L'opération get fonctionne toujours : exp est informatif et permet des opérations de récupération"
+        en: "The get operation still works: exp is informational and allows recovery operations"
+        correct: true
+        why:
+          fr: "La documentation précise que get fonctionne pour les secrets expirés ou pas encore valides, hors de la fenêtre nbf/exp."
+          en: "The documentation states that get works for expired or not-yet-valid secrets, outside the nbf/exp window."
+      - id: b
+        fr: "Key Vault renvoie une erreur 403 (Forbidden) pour toute lecture"
+        en: "Key Vault returns a 403 (Forbidden) error for every read"
+        correct: false
+        why:
+          fr: "Le code 403 est décrit pour les opérations cryptographiques sur clés, pas pour la lecture d'un secret expiré."
+          en: "The 403 behavior is described for cryptographic operations on keys, not for reading an expired secret."
+      - id: c
+        fr: "Key Vault supprime le secret et le place en soft-deleted"
+        en: "Key Vault deletes the secret and moves it to soft-deleted"
+        correct: false
+        why:
+          fr: "Une date d'expiration ne supprime rien : le secret et ses versions restent dans le vault."
+          en: "An expiration date deletes nothing: the secret and its versions stay in the vault."
+      - id: d
+        fr: "Key Vault génère automatiquement une nouvelle version du secret avec une valeur aléatoire"
+        en: "Key Vault automatically generates a new secret version with a random value"
+        correct: false
+        why:
+          fr: "Key Vault ne fournit pas de sémantique sur les secrets : il n'en génère pas de nouvelle valeur."
+          en: "Key Vault provides no semantics for secrets: it does not generate new values."
+    explanation:
+      fr: "Pour un secret, exp et nbf sont informatifs et get fonctionne même expiré. Pour bloquer la lecture, on met l'attribut enabled à false. Pour une clé, en revanche, seules decrypt, release, unwrap et verify restent permises hors de la fenêtre."
+      en: "For a secret, exp and nbf are informational and get works even when expired. To block reads, set the enabled attribute to false. For a key, by contrast, only decrypt, release, unwrap and verify remain allowed outside the window."
+    lessonId: sc500-d1-keyvault-objects
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/secrets/about-secrets
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/about-keys-details
+    tags:
+      - secrets
+      - attributes
+    status: verified
+    verifiedAt: 2026-09-27
+  - id: sc500-q-d1-2-5-10
+    certId: sc-500
+    skillIds:
+      - D1.2.5
+    type: multi
+    difficulty: 3
+    stem:
+      fr: "Une clé RSA doit envoyer un événement Event Grid de quasi-expiration 30 jours avant son expiration, grâce à sa key rotation policy. Que faut-il avoir défini ? (Choisir deux réponses.)"
+      en: "An RSA key must send an Event Grid near-expiry event 30 days before it expires, using its key rotation policy. What must be defined? (Select two answers.)"
+    options:
+      - id: a
+        fr: "Un Expiry time dans la key rotation policy"
+        en: "An Expiry time in the key rotation policy"
+        correct: true
+        why:
+          fr: "Le Notification time exige un Expiry time dans la rotation policy."
+          en: "Notification time requires an Expiry time in the rotation policy."
+      - id: b
+        fr: "Une Expiration Date sur la clé elle-même"
+        en: "An Expiration Date on the key itself"
+        correct: true
+        why:
+          fr: "Le Notification time exige aussi une Expiration Date sur la clé."
+          en: "Notification time also requires an Expiration Date on the key."
+      - id: c
+        fr: "Une Rotation time (intervalle de rotation) réglée à moins de sept jours"
+        en: "A Rotation time (rotation interval) set to less than seven days"
+        correct: false
+        why:
+          fr: "Impossible : la documentation fixe sept jours comme valeur minimale du Rotation time, depuis la création et depuis l'expiration ; ce n'est de toute façon pas ce que la notification exige."
+          en: "Not possible: the documentation sets seven days as the minimum Rotation time, from creation and from expiration; and it is not what the notification requires anyway."
+      - id: d
+        fr: "Une action Rotate qui rechiffre immédiatement les données protégées par la clé"
+        en: "A Rotate action that immediately re-encrypts the data protected by the key"
+        correct: false
+        why:
+          fr: "Faux dans sa prémisse : la rotation ré-enveloppe les DEK, elle ne rechiffre pas les données ; ce n'est de toute façon pas ce que la notification exige."
+          en: "Wrong on its face: rotation re-wraps the DEKs, it does not re-encrypt the data; and it is not what the notification requires anyway."
+    explanation:
+      fr: "Le Notification time de la rotation policy déclenche l'événement Event Grid KeyNearExpiry ; il exige un Expiry time dans la policy et une Expiration Date sur la clé. Le délai (ici 30 jours) est réglé dans la policy ; pour les secrets et les certificats, l'événement near expiry part 30 jours avant l'expiration. Le Rotation time (distinct du Notification time) a un minimum de sept jours, et la rotation elle-même ne rechiffre jamais les données : elle ré-enveloppe les DEK."
+      en: "The rotation policy's Notification time triggers the Event Grid KeyNearExpiry event; it requires an Expiry time in the policy and an Expiration Date on the key. The timing (here 30 days) is set in the policy; for secrets and certificates, the near-expiry event fires 30 days before expiry. Rotation time (distinct from Notification time) has a seven-day minimum, and rotation itself never re-encrypts the data: it re-wraps the DEKs."
+    lessonId: sc500-d1-keyvault-objects
+    sources:
+      - https://learn.microsoft.com/en-us/azure/key-vault/keys/how-to-configure-key-rotation
+      - https://learn.microsoft.com/en-us/azure/event-grid/event-schema-key-vault
+    tags:
+      - keys
+      - event-grid
+    status: verified
+    verifiedAt: 2026-09-27

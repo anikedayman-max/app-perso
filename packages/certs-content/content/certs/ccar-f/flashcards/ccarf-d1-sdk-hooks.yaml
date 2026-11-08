@@ -1,0 +1,104 @@
+lessonId: ccarf-d1-sdk-hooks
+cards:
+  - id: def-hook
+    kind: definition
+    front:
+      en: What is a hook in the Claude Agent SDK?
+      fr: Qu'est-ce qu'un hook dans l'Agent SDK de Claude ?
+    back:
+      en: "A callback function registered under options.hooks, keyed by event name (PreToolUse, PostToolUse, ...) and filtered by an optional matcher on the tool name. It is application code that always runs on a matching event, not an instruction the model decides whether to follow."
+      fr: "Une fonction de rappel enregistrée sous options.hooks, indexée par nom d'événement (PreToolUse, PostToolUse, ...) et filtrée par un matcher optionnel sur le nom de l'outil. C'est du code de l'application, qui s'exécute toujours sur un événement correspondant, pas une instruction que le modèle choisit de suivre."
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+  - id: def-pretooluse
+    kind: definition
+    front:
+      en: When does a PreToolUse hook run, and what is the one decision it can make that PostToolUse cannot?
+      fr: Quand un hook PreToolUse s'exécute-t-il, et quelle décision peut-il prendre que PostToolUse ne peut pas ?
+    back:
+      en: 'Before the tool executes, receiving tool_name, tool_input and tool_use_id. Unlike PostToolUse, it can prevent the call: returning permissionDecision: "deny" stops the tool before any side effect happens.'
+      fr: 'Avant l''exécution de l''outil, en recevant tool_name, tool_input et tool_use_id. Contrairement à PostToolUse, il peut empêcher l''appel : renvoyer permissionDecision: "deny" arrête l''outil avant tout effet de bord.'
+    sources:
+      - https://code.claude.com/docs/en/hooks
+  - id: fact-pretooluse-fields
+    kind: fact
+    front:
+      en: Which fields can a PreToolUse hook set inside hookSpecificOutput?
+      fr: Quels champs un hook PreToolUse peut-il définir dans hookSpecificOutput ?
+    back:
+      en: 'permissionDecision ("allow", "deny", "ask", or "defer"), permissionDecisionReason, updatedInput (rewrites the tool''s arguments before it runs), and additionalContext.'
+      fr: 'permissionDecision ("allow", "deny", "ask" ou "defer"), permissionDecisionReason, updatedInput (réécrit les arguments de l''outil avant son exécution), et additionalContext.'
+    sources:
+      - https://code.claude.com/docs/en/hooks
+  - id: fact-posttooluse-fields
+    kind: fact
+    front:
+      en: Which fields can a PostToolUse hook set inside hookSpecificOutput?
+      fr: Quels champs un hook PostToolUse peut-il définir dans hookSpecificOutput ?
+    back:
+      en: "additionalContext (adds a note alongside the result) and updatedToolOutput (replaces the tool's result before Claude sees it, for any tool). The older updatedMCPToolOutput covers MCP tools only and is deprecated."
+      fr: "additionalContext (ajoute une note à côté du résultat) et updatedToolOutput (remplace le résultat de l'outil avant que Claude ne le voie, pour tout outil). L'ancien updatedMCPToolOutput ne couvre que les outils MCP et est déprécié."
+    sources:
+      - https://code.claude.com/docs/en/hooks
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+  - id: fact-updatedtooloutput-shape
+    kind: fact
+    front:
+      en: What happens if a PostToolUse hook's updatedToolOutput doesn't match a built-in tool's output shape?
+      fr: Que se passe-t-il si l'updatedToolOutput d'un hook PostToolUse ne respecte pas le format de sortie d'un outil intégré ?
+    back:
+      en: "It is ignored, and Claude receives the tool's original, unmodified output instead. MCP tool output, by contrast, is passed through without schema validation."
+      fr: "Il est ignoré, et Claude reçoit à la place le résultat original de l'outil, non modifié. Le résultat d'un outil MCP, en revanche, est transmis sans validation de format."
+    sources:
+      - https://code.claude.com/docs/en/hooks
+  - id: fact-matchers
+    kind: fact
+    front:
+      en: What does the matcher of a PreToolUse or PostToolUse hook filter on, and which forms can it take?
+      fr: Sur quoi filtre le matcher d'un hook PreToolUse ou PostToolUse, et quelles formes peut-il prendre ?
+    back:
+      en: 'The tool name: an exact name, a pipe-separated list ("Write|Edit"), an MCP pattern ("mcp__server__tool" or "mcp__server__.*"), or a regular expression. An omitted matcher runs the hook for every call of that event. Other events match a different field (for example the notification type).'
+      fr: 'Le nom de l''outil : un nom exact, une liste séparée par des barres ("Write|Edit"), un motif MCP ("mcp__serveur__outil" ou "mcp__serveur__.*"), ou une expression régulière. Un matcher omis déclenche le hook pour tout appel de cet événement. D''autres événements filtrent sur un autre champ (par exemple le type de notification).'
+    sources:
+      - https://code.claude.com/docs/en/agent-sdk/hooks
+  - id: trap-posttooluse-cannot-block
+    kind: trap
+    front:
+      en: 'Does PostToolUse''s decision: "block" remove the original tool result from what Claude sees?'
+      fr: 'Le decision: "block" de PostToolUse retire-t-il le résultat original de l''outil de ce que voit Claude ?'
+    back:
+      en: "No. It only adds the reason next to the unchanged tool_result. Claude still sees the original output. Actually replacing it requires updatedToolOutput."
+      fr: "Non. Il ne fait qu'ajouter reason à côté du tool_result inchangé. Claude voit toujours le résultat original. Le remplacer réellement exige updatedToolOutput."
+    sources:
+      - https://code.claude.com/docs/en/hooks
+  - id: trap-posttooluse-no-undo
+    kind: trap
+    front:
+      en: Can a PostToolUse hook undo a refund that process_refund already processed?
+      fr: Un hook PostToolUse peut-il annuler un remboursement déjà traité par process_refund ?
+    back:
+      en: "No. PostToolUse fires only after the tool has already executed, so its side effects (a refund processed, a file written) already took effect. updatedToolOutput only changes what the model sees afterward; blocking must happen at PreToolUse."
+      fr: "Non. PostToolUse ne se déclenche qu'après l'exécution de l'outil, donc ses effets de bord (remboursement traité, fichier écrit) ont déjà eu lieu. updatedToolOutput ne change que ce que le modèle voit ensuite ; le blocage doit se faire dans PreToolUse."
+    sources:
+      - https://code.claude.com/docs/en/hooks
+  - id: trap-prompt-vs-hook
+    kind: trap
+    front:
+      en: 'Is a CLAUDE.md rule like "never refund more than $500" a guaranteed way to enforce that limit?'
+      fr: "Une règle CLAUDE.md comme « ne jamais rembourser plus de 500 $ » garantit-elle réellement cette limite ?"
+    back:
+      en: "No. A prompt or CLAUDE.md instruction is followed probabilistically by the model; it can be missed on an ambiguous or unusually phrased request. A guaranteed limit belongs in a PreToolUse hook that denies the call in code."
+      fr: "Non. Une instruction de prompt ou de CLAUDE.md n'est suivie par le modèle que de façon probabiliste ; elle peut être manquée sur une requête ambiguë ou formulée de façon inhabituelle. Une limite garantie se code dans un hook PreToolUse qui refuse l'appel."
+    sources:
+      - https://code.claude.com/docs/en/hooks-guide
+  - id: comparison-pretooluse-posttooluse
+    kind: comparison
+    front:
+      en: "PreToolUse vs PostToolUse: what can each one still change?"
+      fr: "PreToolUse contre PostToolUse : que peut encore changer chacun ?"
+    back:
+      en: 'PreToolUse (before execution): can block the call (permissionDecision: "deny") and rewrite its input (updatedInput). PostToolUse (after execution): cannot block or undo anything already done, but can replace what Claude sees (updatedToolOutput) or add a note (additionalContext).'
+      fr: 'PreToolUse (avant exécution) : peut bloquer l''appel (permissionDecision: "deny") et réécrire son entrée (updatedInput). PostToolUse (après exécution) : ne peut ni bloquer ni annuler ce qui est déjà fait, mais peut remplacer ce que Claude voit (updatedToolOutput) ou ajouter une note (additionalContext).'
+    sources:
+      - https://code.claude.com/docs/en/hooks
+      - https://code.claude.com/docs/en/agent-sdk/hooks

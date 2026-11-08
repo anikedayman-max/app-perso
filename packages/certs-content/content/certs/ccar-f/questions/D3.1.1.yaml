@@ -1,0 +1,266 @@
+questions:
+  - id: ccarf-q-0013
+    certId: ccar-f
+    skillIds: [D3.1.1]
+    type: single
+    difficulty: 1
+    caseStudyId: claude-code-dev
+    stem:
+      en: "On a team using Claude Code, a new hire complains that Claude never follows the lead engineer's Python conventions, even though the lead insists they wrote them down. It turns out the lead only ever put them in their own ~/.claude/CLAUDE.md. What is the best way to make sure every team member's session, including those of future hires, sees these conventions?"
+      fr: "Dans une équipe qui utilise Claude Code, une nouvelle recrue se plaint que Claude ne suit jamais les conventions Python de l'ingénieur référent, qui jure pourtant les avoir écrites. Il s'avère qu'il les a seulement mises dans son propre ~/.claude/CLAUDE.md. Quelle est la meilleure façon de garantir que la session de chaque membre, futures recrues comprises, les voie ?"
+    options:
+      - id: a
+        en: "Move the conventions into the project's CLAUDE.md (repository root or .claude/CLAUDE.md) so they are committed and shared through version control."
+        fr: "Déplacer les conventions vers le CLAUDE.md de projet (racine du dépôt ou .claude/CLAUDE.md) pour qu'elles soient versionnées et partagées."
+        correct: true
+        why:
+          en: "A project CLAUDE.md is shared with the whole team through version control; a user-level file never is."
+          fr: "Un CLAUDE.md de projet est partagé avec toute l'équipe par le contrôle de version ; un fichier de niveau utilisateur ne l'est jamais."
+      - id: b
+        en: "Have every teammate manually copy the lead's ~/.claude/CLAUDE.md file onto their own machine."
+        fr: "Faire copier manuellement à chaque coéquipier le fichier ~/.claude/CLAUDE.md du référent sur sa propre machine."
+        correct: false
+        why:
+          en: "It would work today, but it must be repeated for every new hire, drifts as soon as either copy changes, and isn't reviewed like a committed file."
+          fr: "Cela marcherait aujourd'hui, mais il faudrait le refaire pour chaque recrue ; les copies divergent dès que l'une change, sans revue comme un fichier versionné."
+      - id: c
+        en: "Add `@~/.claude/CLAUDE.md` as an import at the top of the project's CLAUDE.md."
+        fr: "Ajouter `@~/.claude/CLAUDE.md` en import en tête du CLAUDE.md de projet."
+        correct: false
+        why:
+          en: "~ resolves to each teammate's own home directory, so the import points at their own user file (already loaded anyway), never at the lead's."
+          fr: "~ se résout vers le répertoire personnel de chaque coéquipier ; l'import vise donc son propre fichier utilisateur (déjà chargé de toute façon), jamais celui du référent."
+    explanation:
+      en: "User-level CLAUDE.md is personal to that user's machine and is never shared via version control. Team-wide conventions belong in the project's CLAUDE.md instead."
+      fr: "Un CLAUDE.md de niveau utilisateur est personnel à la machine de cet utilisateur et n'est jamais partagé par le contrôle de version. Les conventions communes à l'équipe relèvent du CLAUDE.md de projet."
+    lessonId: ccarf-d3-claude-md-hierarchy
+    sources:
+      - https://code.claude.com/docs/en/memory
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-0014
+    certId: ccar-f
+    skillIds: [D3.1.1]
+    type: single
+    difficulty: 2
+    caseStudyId: claude-code-dev
+    stem:
+      en: "In a monorepo where the team uses Claude Code, an architect wants Python style and migration rules specific to the payments/ package to reach Claude only while it works inside payments/, without adding to every other package's context. Which setup achieves that?"
+      fr: "Dans un monorepo où l'équipe utilise Claude Code, une architecte veut que le style Python et les règles de migration propres au package payments/ n'atteignent Claude que lorsqu'il travaille dans payments/, sans alourdir le contexte des autres packages. Quelle configuration l'obtient ?"
+    options:
+      - id: a
+        en: "Add a payments/CLAUDE.md next to that package's code; it loads at launch if Claude starts there, or on demand once Claude reads a file inside payments/."
+        fr: "Ajouter un payments/CLAUDE.md à côté du code de ce package ; il se charge au lancement si Claude démarre là, ou à la demande dès qu'il lit un fichier de payments/."
+        correct: true
+        why:
+          en: "A subdirectory's CLAUDE.md only enters context when Claude starts there or reads a file inside it, so unrelated packages never load it."
+          fr: "Le CLAUDE.md d'un sous-répertoire n'entre dans le contexte que si Claude y démarre ou y lit un fichier ; les autres packages ne le chargent donc jamais."
+      - id: b
+        en: "Put the payments rules directly in the repository's root CLAUDE.md so nobody misses them."
+        fr: "Mettre les règles de payments directement dans le CLAUDE.md racine du dépôt pour que personne ne les manque."
+        correct: false
+        why:
+          en: "The root file loads at launch for every task, so payments-only conventions would bloat context even when nobody touches that package."
+          fr: "Le fichier racine se charge au lancement pour chaque tâche ; des conventions propres à payments alourdiraient le contexte même sans y toucher."
+      - id: c
+        en: "Put the rules in the repository root's .claude/rules/payments.md with no `paths` field."
+        fr: "Mettre les règles dans .claude/rules/payments.md à la racine du dépôt, sans champ `paths`."
+        correct: false
+        why:
+          en: "A rules file without a `paths` field loads unconditionally, like an unscoped CLAUDE.md, so it would apply to every task, not only work inside payments/."
+          fr: "Un fichier de règles sans champ `paths` se charge sans condition, comme un CLAUDE.md non ciblé ; il s'appliquerait donc à toute tâche, pas seulement au travail dans payments/."
+    explanation:
+      en: "A per-directory CLAUDE.md is the mechanism that loads on demand for that directory's own code; a root file always loads, and an unscoped rules file also always loads."
+      fr: "Un CLAUDE.md par répertoire est le mécanisme qui se charge à la demande pour le code de ce répertoire ; un fichier racine se charge toujours, tout comme un fichier de règles non ciblé."
+    lessonId: ccarf-d3-claude-md-hierarchy
+    sources:
+      - https://code.claude.com/docs/en/memory
+      - https://code.claude.com/docs/en/large-codebases
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-0015
+    certId: ccar-f
+    skillIds: [D3.1.1]
+    type: single
+    difficulty: 1
+    caseStudyId: dev-productivity
+    stem:
+      en: "A developer wants their own sandbox URL and preferred test fixtures available every time they open this one project, but not in their other projects, and never committed for teammates. Where should this go?"
+      fr: "Une développeuse veut que son URL de bac à sable et ses données de test préférées soient disponibles à chaque ouverture de ce projet précis, mais pas dans ses autres projets, et sans jamais être versionnées pour ses coéquipiers. Où faut-il les placer ?"
+    options:
+      - id: a
+        en: "CLAUDE.local.md at the project root, added to .gitignore."
+        fr: "CLAUDE.local.md à la racine du projet, ajouté au .gitignore."
+        correct: true
+        why:
+          en: "CLAUDE.local.md is exactly for personal, project-specific preferences like sandbox URLs, and it is meant to be gitignored."
+          fr: "CLAUDE.local.md est prévu précisément pour des préférences personnelles propres au projet, comme des URLs de bac à sable, et est fait pour être ignoré par Git."
+      - id: b
+        en: "The project's committed .claude/CLAUDE.md."
+        fr: "Le .claude/CLAUDE.md versionné du projet."
+        correct: false
+        why:
+          en: "That file is shared with the whole team through version control, which is exactly what must be avoided here."
+          fr: "Ce fichier est partagé avec toute l'équipe par le contrôle de version, ce qu'il faut justement éviter ici."
+      - id: c
+        en: "~/.claude/CLAUDE.md."
+        fr: "~/.claude/CLAUDE.md."
+        correct: false
+        why:
+          en: "It stays uncommitted, but it applies to every project on the developer's machine, which the stem rules out."
+          fr: "Il reste hors du dépôt, mais il s'applique à tous les projets de la machine de la développeuse, ce que l'énoncé exclut."
+    explanation:
+      en: "CLAUDE.local.md loads alongside the project's CLAUDE.md but stays out of version control, matching both requirements at once."
+      fr: "CLAUDE.local.md se charge aux côtés du CLAUDE.md du projet tout en restant hors du contrôle de version, ce qui satisfait les deux exigences à la fois."
+    lessonId: ccarf-d3-claude-md-hierarchy
+    sources:
+      - https://code.claude.com/docs/en/memory
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  # review: the exam guide names /memory for verifying loaded memory files; current docs add /context
+  # (Memory files list) as the confirmation. The correct option names both so it holds under either
+  # reading; confirm the real exam never opposes the two commands.
+  - id: ccarf-q-0016
+    certId: ccar-f
+    skillIds: [D3.1.1]
+    type: single
+    difficulty: 2
+    caseStudyId: claude-code-dev
+    stem:
+      en: "In the same repository, Claude applies the team's commit-message convention in one developer's sessions but ignores it in another's. Nobody has edited any instruction file yet. What should the second developer do first?"
+      fr: "Dans le même dépôt, Claude applique la convention de messages de commit de l'équipe dans les sessions d'un développeur, mais l'ignore dans celles d'un autre. Personne n'a encore modifié de fichier d'instructions. Que doit faire le second développeur en premier ?"
+    options:
+      - id: a
+        en: "In their own session, review the memory files Claude Code picks up with /memory, confirm which ones actually loaded (Memory files list in /context), and compare with the teammate's session."
+        fr: "Dans sa propre session, passer en revue les fichiers de mémoire pris en compte avec /memory, confirmer ceux qui ont réellement été chargés (liste Memory files de /context), puis comparer avec la session du coéquipier."
+        correct: true
+        why:
+          en: "The exam guide names /memory for verifying loaded memory files, and current docs confirm the actual load in /context; comparing both sessions shows which file (often a user-level one) only one developer has."
+          fr: "Le guide d'examen désigne /memory pour vérifier les fichiers de mémoire chargés, et la documentation actuelle confirme le chargement réel dans /context ; comparer les deux sessions révèle le fichier (souvent de niveau utilisateur) qu'un seul développeur possède."
+      - id: b
+        en: "Restate the convention in chat at the start of each session."
+        fr: "Rappeler la convention en chat au début de chaque session."
+        correct: false
+        why:
+          en: "This diagnoses nothing, and an instruction given only in conversation doesn't persist into later sessions."
+          fr: "Cela ne diagnostique rien, et une instruction donnée seulement en conversation ne persiste pas dans les sessions suivantes."
+      - id: c
+        en: "Add the convention to their own ~/.claude/CLAUDE.md so it overrides whatever the project file says."
+        fr: "Ajouter la convention à son propre ~/.claude/CLAUDE.md pour qu'elle écrase ce que dit le fichier de projet."
+        correct: false
+        why:
+          en: "It skips the diagnosis and fixes only one machine; also, CLAUDE.md files are concatenated, so a user file doesn't override the project file."
+          fr: "Cela saute le diagnostic et ne corrige qu'une machine ; de plus, les fichiers CLAUDE.md sont concaténés, donc un fichier utilisateur n'écrase pas le fichier de projet."
+      - id: d
+        en: "Run /init so Claude reworks the project CLAUDE.md from the codebase."
+        fr: "Lancer /init pour que Claude retravaille le CLAUDE.md de projet à partir du code."
+        correct: false
+        why:
+          en: "/init creates a starting CLAUDE.md or, if one exists, suggests improvements instead of overwriting it; either way it doesn't show which files each session loaded, and it targets a shared file before the cause is known."
+          fr: "/init crée un CLAUDE.md de départ ou, s'il en existe un, propose des améliorations sans l'écraser ; dans les deux cas il ne montre pas quels fichiers chaque session a chargés, et il vise un fichier partagé avant que la cause soit connue."
+    explanation:
+      en: "Diagnose before editing: list and open the memory files with /memory (the guide's tool), confirm the actual load in /context, and compare the two sessions to find the file only one of them has."
+      fr: "Diagnostiquer avant de modifier : lister et ouvrir les fichiers de mémoire avec /memory (l'outil du guide), confirmer le chargement réel dans /context, et comparer les deux sessions pour trouver le fichier qu'une seule possède."
+    lessonId: ccarf-d3-claude-md-hierarchy
+    sources:
+      - https://code.claude.com/docs/en/memory
+      - https://code.claude.com/docs/en/commands
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+    needsHumanReview: true
+
+  - id: ccarf-q-0017
+    certId: ccar-f
+    skillIds: [D3.1.1]
+    type: single
+    difficulty: 3
+    caseStudyId: claude-code-dev
+    stem:
+      en: "To avoid duplicating a shared security-standards file across three packages, an architect writes `@../../standards/security.md` at the top of each package's CLAUDE.md, at packages/api/CLAUDE.md, packages/web/CLAUDE.md, and packages/shared/CLAUDE.md. Developers always launch Claude Code from the repository root. Which statement about this setup is accurate?"
+      fr: "Pour éviter de dupliquer un fichier partagé de standards de sécurité dans trois packages, une architecte écrit `@../../standards/security.md` en tête de chaque CLAUDE.md de package, à packages/api/CLAUDE.md, packages/web/CLAUDE.md et packages/shared/CLAUDE.md. Les développeurs lancent toujours Claude Code depuis la racine du dépôt. Quelle affirmation sur cette configuration est exacte ?"
+    options:
+      - id: a
+        en: "It works as intended, because a relative import path resolves relative to the file that contains the import, not the current working directory."
+        fr: "Cela fonctionne comme prévu, car un chemin d'import relatif se résout par rapport au fichier qui contient l'import, pas au répertoire de travail courant."
+        correct: true
+        why:
+          en: "Each package's CLAUDE.md sits at the same relative depth from the shared file, so the identical relative path reaches it from every package."
+          fr: "Le CLAUDE.md de chaque package se trouve à la même profondeur relative par rapport au fichier partagé, donc le même chemin relatif l'atteint depuis chaque package."
+      - id: b
+        en: "It will fail, because CLAUDE.md imports must always use absolute paths."
+        fr: "Cela échouera, car les imports de CLAUDE.md doivent toujours utiliser des chemins absolus."
+        correct: false
+        why:
+          en: "Both relative and absolute paths are allowed for CLAUDE.md imports."
+          fr: "Les imports de CLAUDE.md acceptent aussi bien les chemins relatifs que les chemins absolus."
+      - id: c
+        en: "It will import security.md itself, but silently ignore anything security.md further imports."
+        fr: "Cela importera security.md lui-même, mais ignorera silencieusement tout ce que security.md importe à son tour."
+        correct: false
+        why:
+          en: "Imports recurse up to four hops deep, so a further import inside security.md is still expanded, not silently dropped."
+          fr: "Les imports se récursent jusqu'à quatre niveaux de profondeur, donc un import supplémentaire dans security.md est bien développé, pas ignoré silencieusement."
+    explanation:
+      en: "Relative import paths in CLAUDE.md resolve against the importing file's own location, and imports can chain up to four hops, so a shared file reused this way behaves the same from every package at the same depth."
+      fr: "Les chemins d'import relatifs dans CLAUDE.md se résolvent par rapport à l'emplacement du fichier qui importe, et les imports peuvent s'enchaîner jusqu'à quatre niveaux ; un fichier partagé réutilisé ainsi se comporte donc de la même façon depuis chaque package à la même profondeur."
+    lessonId: ccarf-d3-claude-md-hierarchy
+    sources:
+      - https://code.claude.com/docs/en/memory
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"
+
+  - id: ccarf-q-0018
+    certId: ccar-f
+    skillIds: [D3.1.1]
+    type: single
+    difficulty: 2
+    caseStudyId: claude-code-dev
+    stem:
+      en: "A team's root CLAUDE.md has grown to several hundred lines mixing testing, API conventions, and deployment steps, and edits by different topic owners keep colliding in review. They want one file per topic, every topic still applied in every session as today, and a future topic file picked up without editing CLAUDE.md. Which approach fits?"
+      fr: "Le CLAUDE.md racine d'une équipe atteint plusieurs centaines de lignes mêlant tests, conventions d'API et étapes de déploiement, et les modifications des différents responsables de thème se télescopent en revue. L'équipe veut un fichier par thème, chaque thème toujours appliqué à chaque session comme aujourd'hui, et qu'un futur fichier de thème soit pris en compte sans modifier CLAUDE.md. Quelle approche convient ?"
+    options:
+      - id: a
+        en: "Move each topic into its own file under .claude/rules/ (testing.md, api-conventions.md, deployment.md) with no `paths` frontmatter, and keep only project-wide basics in CLAUDE.md."
+        fr: "Déplacer chaque thème dans son propre fichier sous .claude/rules/ (testing.md, api-conventions.md, deployment.md) sans en-tête `paths`, et ne garder que les bases communes dans CLAUDE.md."
+        correct: true
+        why:
+          en: "Every .md file in .claude/rules/ is discovered automatically, and one without `paths` loads at launch with the same priority as .claude/CLAUDE.md, so behavior is unchanged and each topic has its own file."
+          fr: "Chaque fichier .md de .claude/rules/ est découvert automatiquement, et un fichier sans `paths` se charge au lancement avec la même priorité que .claude/CLAUDE.md ; le comportement est inchangé et chaque thème a son fichier."
+      - id: b
+        en: "Move each topic into docs/<topic>.md and reference each one with an `@docs/<topic>.md` import from CLAUDE.md."
+        fr: "Déplacer chaque thème dans docs/<thème>.md et référencer chacun par un import `@docs/<thème>.md` depuis CLAUDE.md."
+        correct: false
+        why:
+          en: "The imports would load, but every new topic file needs a new import line in CLAUDE.md, which the team wants to avoid."
+          fr: "Les imports se chargeraient bien, mais chaque nouveau fichier de thème exige une nouvelle ligne d'import dans CLAUDE.md, ce que l'équipe veut éviter."
+      - id: c
+        en: "Have each topic owner move their section into their own ~/.claude/CLAUDE.md."
+        fr: "Demander à chaque responsable de thème de déplacer sa section dans son propre ~/.claude/CLAUDE.md."
+        correct: false
+        why:
+          en: "User-level files aren't shared through version control, so everyone except each owner would lose that topic."
+          fr: "Les fichiers de niveau utilisateur ne sont pas partagés par le contrôle de version ; tout le monde sauf le responsable perdrait ce thème."
+      - id: d
+        en: "Create testing/CLAUDE.md, api-conventions/CLAUDE.md, and deployment/CLAUDE.md as new folders at the repository root."
+        fr: "Créer testing/CLAUDE.md, api-conventions/CLAUDE.md et deployment/CLAUDE.md dans de nouveaux dossiers à la racine du dépôt."
+        correct: false
+        why:
+          en: "A subdirectory's CLAUDE.md loads only when Claude reads a file in that directory; these folders hold no code, so the topics would stop reaching sessions."
+          fr: "Le CLAUDE.md d'un sous-répertoire ne se charge que quand Claude lit un fichier de ce répertoire ; ces dossiers ne contiennent pas de code, donc les thèmes n'atteindraient plus les sessions."
+    explanation:
+      en: ".claude/rules/ is the built-in way to replace a monolithic CLAUDE.md with topic files: they are discovered automatically and, without `paths`, load like .claude/CLAUDE.md. This organizes the instructions; it doesn't reduce context."
+      fr: ".claude/rules/ est le moyen prévu pour remplacer un CLAUDE.md monolithique par des fichiers par thème : ils sont découverts automatiquement et, sans `paths`, se chargent comme .claude/CLAUDE.md. Cela organise les instructions sans réduire le contexte."
+    lessonId: ccarf-d3-claude-md-hierarchy
+    sources:
+      - https://code.claude.com/docs/en/memory
+    tags: []
+    status: verified
+    verifiedAt: "2026-09-27"

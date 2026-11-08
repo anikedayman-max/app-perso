@@ -1,0 +1,464 @@
+id: ccarf-d1-workflow-enforcement
+certId: ccar-f
+kind: skill
+skillIds: [D1.1.4]
+estMinutes: 13
+level: core
+prerequisites: [ccarf-d1-agentic-loop]
+title:
+  fr: "Appliquer l'ordre d'un workflow : hooks programmatiques et résumés de transfert"
+  en: "Enforcing workflow order: programmatic hooks and handoff summaries"
+tldr:
+  fr:
+    - "Une consigne dans le prompt (une règle CLAUDE.md, une phrase du system prompt) est un texte que Claude lit et suit la plupart du temps, mais rien dans le runtime ne le vérifie : le taux d'échec n'est pas nul."
+    - "L'application programmatique est du code applicatif — un hook PreToolUse — qui inspecte une requête d'outil et peut la refuser avant son exécution, indépendamment de ce que le modèle a décidé."
+    - "Les hooks sont évalués avant les règles deny, les règles ask, le mode de permission et les règles allow ; un deny renvoyé par un hook bloque l'appel même en mode bypassPermissions."
+    - "La conformité déterministe (un verrou basé sur un hook) est nécessaire dès qu'ignorer une étape a une conséquence externe difficile à annuler, comme vérifier l'identité avant un remboursement."
+    - "Pour une demande à plusieurs volets, décomposez-la en éléments distincts et utilisez les blocs tool_use qui en résultent — Claude peut en demander plusieurs par tour — afin que les résultats partagent un même historique avant la synthèse ; pour une escalade humaine en cours de traitement, le guide d'examen recommande un résumé de transfert structuré (identifiant client, cause racine, montant du remboursement, action recommandée)."
+  en:
+    - "Prompt-based guidance (a CLAUDE.md rule, a system-prompt sentence) is text Claude reads and usually follows, but nothing in the runtime checks it: it has a non-zero failure rate."
+    - "Programmatic enforcement is application code — a PreToolUse hook — that inspects a tool request and can deny it outright before it runs, independent of what the model decided."
+    - "Hooks are evaluated before deny rules, ask rules, the permission mode, and allow rules; a hook's deny blocks the call even in bypassPermissions mode."
+    - "Deterministic compliance (a hook-based gate) is required whenever skipping a step has an external, hard-to-reverse consequence, such as verifying identity before a refund."
+    - "For a multi-concern request, decompose it into items and use the resulting tool_use blocks — Claude may request several per turn — so results share one history before synthesis; for a mid-process human escalation, the exam guide recommends a structured handoff summary (customer ID, root cause, refund amount, recommended action)."
+visual:
+  kind: decision
+  direction: TB
+  caption:
+    fr: "Pour une contrainte d'ordre entre outils, la criticité de la conséquence en cas d'oubli détermine s'il faut une simple consigne dans le prompt ou un hook PreToolUse qui bloque l'appel en code."
+    en: "For an ordering requirement between tools, how critical the consequence of skipping it is decides whether a prompt instruction is enough or a PreToolUse hook must block the call in code."
+  recall: true
+  nodes:
+    - id: concern
+      label: { fr: "Contrainte d'ordre", en: "Ordering requirement" }
+      shape: stadium
+      detail:
+        fr: "Par exemple : process_refund ne doit jamais s'exécuter avant que get_customer ait renvoyé un identifiant client vérifié."
+        en: "For example: process_refund must never run before get_customer has returned a verified customer ID."
+    - id: askCritical
+      label: { fr: "Risque si ignorée ?", en: "Risk if skipped?" }
+      shape: decision
+      detail:
+        fr: "Une conséquence externe et difficile à annuler (financière, conformité) rend l'ordre critique."
+        en: "An external, hard-to-reverse consequence (financial, compliance) makes the order critical."
+    - id: promptPath
+      label: { fr: "Consigne dans le prompt", en: "Prompt instruction" }
+      shape: box
+      detail:
+        fr: "Une règle dans CLAUDE.md ou le system prompt : Claude la lit et la suit la plupart du temps."
+        en: "A rule in CLAUDE.md or the system prompt: Claude reads it and usually follows it."
+    - id: hookPath
+      label: { fr: "Hook PreToolUse", en: "PreToolUse hook" }
+      shape: box
+      detail:
+        fr: "Du code d'application exécuté par le SDK avant que l'appel d'outil ne s'exécute."
+        en: "Application code run by the SDK before the tool call executes."
+    - id: promptOutcome
+      label: { fr: "Conformité best-effort", en: "Best-effort compliance" }
+      shape: box
+      detail:
+        fr: "Taux d'échec non nul : rien dans le runtime ne vérifie que l'instruction a été suivie."
+        en: "Non-zero failure rate: nothing in the runtime checks that the instruction was followed."
+    - id: hookAllow
+      label: { fr: "Prérequis rempli", en: "Prerequisite met" }
+      shape: box
+      detail:
+        fr: "Le callback renvoie {} : l'appel poursuit le reste du flux de permissions (un allow de hook ne saute pas les règles deny et ask)."
+        en: "The callback returns {}: the call continues through the rest of the permission flow (a hook's allow does not skip deny and ask rules)."
+    - id: hookDeny
+      label: { fr: "Prérequis manquant", en: "Prerequisite missing" }
+      shape: box
+      detail:
+        fr: 'Le callback renvoie permissionDecision: "deny" avec un permissionDecisionReason, montré à Claude ; l''outil ne s''exécute jamais.'
+        en: 'The callback returns permissionDecision: "deny" with a permissionDecisionReason, shown to Claude; the tool never executes.'
+    - id: deterministicOutcome
+      label: { fr: "Conformité déterministe", en: "Deterministic compliance" }
+      shape: round
+      detail:
+        fr: "Le même contrôle s'exécute à chaque appel, indépendamment de ce que le modèle a « décidé »."
+        en: 'The same check runs on every call, independent of what the model "decided."'
+  edges:
+    - { from: concern, to: askCritical }
+    - {
+        from: askCritical,
+        to: promptPath,
+        label: { fr: "non / préférence", en: "no / preference" },
+      }
+    - {
+        from: askCritical,
+        to: hookPath,
+        label: { fr: "oui / déterminisme requis", en: "yes / deterministic required" },
+      }
+    - { from: promptPath, to: promptOutcome }
+    - { from: hookPath, to: hookAllow, label: { fr: "prérequis rempli", en: "prerequisite met" } }
+    - {
+        from: hookPath,
+        to: hookDeny,
+        label: { fr: "prérequis manquant", en: "prerequisite missing" },
+      }
+    - { from: hookAllow, to: deterministicOutcome }
+    - { from: hookDeny, to: deterministicOutcome }
+  recap:
+    - title:
+        fr: Évaluer le risque
+        en: Assess risk
+      nodeIds:
+        - concern
+        - askCritical
+    - title:
+        fr: Consigne
+        en: Instruction
+      nodeIds:
+        - promptPath
+        - promptOutcome
+    - title:
+        fr: Contrôle en code
+        en: Code enforcement
+      nodeIds:
+        - hookPath
+        - hookAllow
+        - hookDeny
+        - deterministicOutcome
+concepts:
+  - fr: >-
+      Une contrainte d'ordre entre outils peut être appliquée de deux façons. La consigne dans le
+      prompt est un texte — une règle CLAUDE.md, une phrase du system prompt, une description
+      d'outil — que Claude lit et, la plupart du temps, suit. Rien dans le runtime ne vérifie qu'il
+      l'a vraiment fait : l'instruction a un taux d'échec non nul. L'application programmatique est
+      du code applicatif qui inspecte la requête elle-même et peut la refuser purement et
+      simplement, indépendamment de ce que le modèle pensait être le bon ordre.
+    en: >-
+      A workflow-ordering requirement can be enforced two different ways. Prompt-based guidance is
+      text — a CLAUDE.md rule, a system-prompt sentence, a tool description — that Claude reads and,
+      most of the time, follows. Nothing in the runtime checks whether it actually did: the
+      instruction has a non-zero failure rate. Programmatic enforcement is application code that
+      inspects the request itself and can refuse it outright, independent of what the model believed
+      the right order to be.
+  - fr: >-
+      Les hooks PreToolUse de l'Agent SDK sont le mécanisme d'application programmatique à
+      l'intérieur d'un appel d'outil. Un hook PreToolUse se déclenche avant l'exécution d'un outil
+      correspondant ; son callback reçoit le nom et l'input de l'outil et renvoie une décision.
+      Renvoyer hookSpecificOutput.permissionDecision: "deny" (avec un permissionDecisionReason)
+      bloque cet appel précis — l'outil ne s'exécute jamais, et la raison est montrée à Claude pour
+      qu'il évite de réessayer. Renvoyer {} laisse l'appel poursuivre le reste des contrôles de
+      permission.
+    en: >-
+      The Agent SDK's PreToolUse hooks are the mechanism for programmatic enforcement inside a tool
+      call. A PreToolUse hook fires before a matched tool executes; its callback receives the tool's
+      name and input and returns a decision. Returning hookSpecificOutput.permissionDecision: "deny"
+      (with a permissionDecisionReason) blocks that call outright — the tool never runs, and the
+      reason is shown to Claude so it avoids retrying. Returning {} lets the call continue through
+      the remaining permission checks.
+  - fr: >-
+      Cela compte à cause de la place des hooks dans l'évaluation des permissions du SDK : ils
+      s'exécutent en premier, avant les règles deny, les règles ask, le mode de permission actif et
+      les règles allow. Le deny d'un hook bloque quand même l'appel en mode bypassPermissions, et
+      quand plusieurs hooks se déclenchent sur le même événement, un seul deny l'emporte sur le
+      allow d'un autre hook. Aucune règle allow, aucun mode de permission, aucune convention
+      documentée ne peut inverser un hook qui refuse — exactement ce qu'exige une contrainte « ne
+      doit jamais être contournée ».
+    en: >-
+      This matters because of where hooks sit in the SDK's permission evaluation: they run first,
+      before deny rules, ask rules, the active permission mode, and allow rules. A hook's deny still
+      blocks the call even in bypassPermissions mode, and when several hooks fire on the same event,
+      a single deny wins over any other hook's allow. No allow rule, permission mode, or documented
+      convention can override a hook that says no — exactly what a "must never happen out of order"
+      requirement needs.
+  - fr: >-
+      C'est ainsi que se construit un verrou de prérequis : un hook PreToolUse associé à l'outil en
+      aval (process_refund) vérifie un état suivi par l'application — par exemple, si l'appel
+      get_customer de cette session a déjà renvoyé un identifiant client vérifié — et refuse l'appel
+      quand ce n'est pas le cas. Réservez ce mécanisme aux étapes dont l'oubli a une conséquence
+      externe et difficile à annuler : vérification d'identité avant une opération financière,
+      écriture destructrice, effet de bord externe irréversible. Une préférence de style ou
+      d'enchaînement sans une telle conséquence peut rester dans le prompt.
+    en: >-
+      This is how a prerequisite gate is built: a PreToolUse hook matched to the downstream tool
+      (process_refund) checks state your application tracks — for example, whether this session's
+      get_customer call already returned a verified customer ID — and denies the call when it
+      hasn't. Reserve this for steps whose skip has an external, hard-to-reverse consequence:
+      identity verification before a financial operation, a destructive write, an irreversible
+      external side effect. A style or sequencing preference with no such consequence can stay in
+      the prompt.
+  - fr: >-
+      Les mêmes mécanismes d'appel d'outil soutiennent deux autres patrons. Une demande à plusieurs
+      volets se décompose au mieux en éléments distincts, investigués via les blocs tool_use
+      correspondants — Claude peut par défaut en demander plusieurs dans un même tour, et
+      l'application décide de les exécuter en parallèle ou non — afin que chaque résultat s'ajoute
+      au même historique avant que Claude ne synthétise une résolution unique. Et quand un dossier
+      est escaladé en cours de traitement vers un agent humain sans accès à la transcription, le
+      guide d'examen recommande de constituer un résumé de transfert structuré — identifiant client,
+      cause racine, montant du remboursement, action recommandée — un patron de conception que vous
+      implémentez dans votre propre outil d'escalade, pas un champ défini par le SDK.
+    en: >-
+      The same tool-call mechanics support two more patterns. A multi-concern request is best
+      decomposed into its distinct items and investigated through the relevant tool_use blocks —
+      Claude may request several in one turn by default, and the application decides whether to run
+      them concurrently — so every result lands in the same growing history before Claude
+      synthesizes one resolution. And when a case escalates mid-process to a human agent who has no
+      transcript access, the exam guide recommends compiling a structured handoff summary — customer
+      ID, root cause, refund amount, recommended action — as a design pattern you implement in your
+      own escalation tool, not a field the SDK defines.
+keyPoints:
+  - id: kp-prompt-only-risk
+    fr: >-
+      Une règle d'ordre des étapes écrite uniquement dans un fichier CLAUDE.md, un system prompt ou
+      une description d'outil est une consigne de type prompt : Claude la lit et la suit la plupart
+      du temps, mais rien dans le runtime ne vérifie la conformité, d'où un taux d'échec non nul.
+    en: >-
+      A workflow-ordering rule written only in a CLAUDE.md file, a system prompt, or a tool
+      description is prompt-based guidance: Claude reads it and, most of the time, follows it, but
+      nothing in the runtime verifies compliance, so it carries a non-zero failure rate.
+    examWeight: high
+  - id: kp-pretooluse-deny
+    fr: >-
+      Un hook PreToolUse se déclenche avant l'exécution d'un appel d'outil correspondant ; renvoyer
+      hookSpecificOutput.permissionDecision: "deny" (avec un permissionDecisionReason) bloque cet
+      appel précis, et la raison est montrée à Claude.
+    en: >-
+      A PreToolUse hook fires before a matched tool call executes; returning
+      hookSpecificOutput.permissionDecision: "deny" (with a permissionDecisionReason) blocks that
+      specific call outright, and the reason is shown to Claude.
+    examWeight: high
+  - id: kp-hooks-run-first
+    fr: >-
+      Dans l'ordre d'évaluation des permissions du SDK, les hooks s'exécutent en premier — avant
+      les règles deny, les règles ask, le mode de permission actif et les règles allow — si bien
+      qu'un deny renvoyé par un hook bloque un appel même en mode bypassPermissions.
+    en: >-
+      In the SDK's permission evaluation order, hooks run first — before deny rules, ask rules, the
+      active permission mode, and allow rules — so a hook's deny blocks a call even in
+      bypassPermissions mode.
+    examWeight: high
+  - id: kp-deny-priority
+    fr: >-
+      Quand plusieurs hooks se déclenchent sur le même événement, un deny l'emporte toujours : si
+      l'un des hooks renvoie deny, l'opération est bloquée quel que soit ce que renvoient les
+      autres hooks.
+    en: >-
+      When several hooks fire on the same event, a deny always wins: if any hook returns deny, the
+      operation is blocked regardless of what the other hooks return.
+    examWeight: medium
+  - id: kp-prerequisite-gate
+    fr: >-
+      Pour bloquer un appel d'outil en aval tant qu'un outil prérequis n'a pas abouti (par exemple
+      bloquer process_refund tant que get_customer n'a pas renvoyé un identifiant client vérifié),
+      un hook PreToolUse associé à l'outil en aval vérifie un état suivi par l'application et refuse
+      l'appel si le prérequis manque.
+    en: >-
+      To block a downstream tool call until a prerequisite tool has completed (for example,
+      blocking process_refund until get_customer has returned a verified customer ID), a PreToolUse
+      hook matched to the downstream tool checks state your application tracks and denies the call
+      when the prerequisite is missing.
+    examWeight: high
+  - id: kp-deterministic-when
+    fr: >-
+      Une conformité déterministe, garantie par du code, est nécessaire dès qu'ignorer une étape a
+      une conséquence externe difficile à annuler — la vérification d'identité avant une opération
+      financière comme un remboursement en est le cas type — car c'est justement là qu'un taux
+      d'échec non nul du suivi de consigne est inacceptable.
+    en: >-
+      Deterministic, code-enforced compliance is required whenever skipping a step has an external,
+      hard-to-reverse consequence — identity verification before a financial operation such as a
+      refund is the canonical case — because that is exactly where a non-zero prompt-following
+      failure rate is unacceptable.
+    examWeight: high
+  - id: kp-parallel-tool-calls
+    fr: >-
+      Par défaut, Claude peut demander plusieurs blocs tool_use dans un même tour (« appels
+      d'outils parallèles ») ; l'application décide de les exécuter en parallèle ou
+      séquentiellement, et doit renvoyer un tool_result par tool_use, tous regroupés, dans le
+      message user suivant.
+    en: >-
+      By default Claude may request several tool_use blocks in a single turn ("parallel tool
+      calls"); the application decides whether to run them concurrently or sequentially, and must
+      return one tool_result per tool_use, all together, in the next user message.
+    examWeight: medium
+  - id: kp-decompose-investigate
+    fr: >-
+      Pour une demande qui regroupe plusieurs préoccupations distinctes, la décomposer et lancer
+      les appels d'outils correspondant à chacune permet à tous les résultats de s'accumuler dans
+      le même historique de conversation partagé avant que Claude ne synthétise une résolution
+      unifiée, plutôt que de traiter chaque préoccupation dans un échange isolé qui perd les
+      constats précédents.
+    en: >-
+      For a request that bundles several distinct concerns, decomposing it and issuing the relevant
+      tool calls for each concern lets every result accumulate in the same shared conversation
+      history before Claude synthesizes one unified resolution, instead of handling each concern in
+      an isolated exchange that loses earlier findings.
+    examWeight: medium
+  - id: kp-handoff-summary
+    fr: >-
+      Le guide d'examen recommande de constituer un résumé de transfert structuré — identifiant
+      client, analyse de la cause racine, montant du remboursement et action recommandée —
+      lorsqu'un dossier est escaladé en cours de traitement vers un agent humain qui n'a pas accès
+      à la transcription de la conversation.
+    en: >-
+      The exam guide recommends compiling a structured handoff summary — customer ID, root cause
+      analysis, refund amount, and recommended action — when a case escalates mid-process to a
+      human agent who has no access to the conversation transcript.
+    examWeight: high
+  - id: kp-handoff-not-api
+    fr: >-
+      Un résumé de transfert structuré est un patron de conception recommandé par le guide
+      d'examen, pas une fonctionnalité produit ni un objet de l'Agent SDK ou de l'API Messages :
+      rien dans l'API ne définit de « handoff » ; c'est vous qui capturez ces champs dans le schéma
+      d'entrée de votre propre outil d'escalade, par exemple escalate_to_human.
+    en: >-
+      A structured handoff summary is a design pattern the exam guide recommends, not a product
+      feature or an Agent SDK/Messages API object: nothing in the API defines a "handoff"; you
+      capture those fields yourself in the input schema of your own escalation tool, such as
+      escalate_to_human.
+    examWeight: medium
+comparison:
+  title:
+    fr: "Consigne dans le prompt ou application programmatique"
+    en: "Prompt-only guidance vs programmatic enforcement"
+  columns:
+    - {
+        fr: "Consigne dans le prompt (CLAUDE.md / system prompt)",
+        en: "Prompt-only guidance (CLAUDE.md / system prompt)",
+      }
+    - {
+        fr: "Application programmatique (hook PreToolUse)",
+        en: "Programmatic enforcement (PreToolUse hook)",
+      }
+  rows:
+    - label: { fr: "Qui vérifie la conformité", en: "Who verifies compliance" }
+      cells:
+        - fr: "Le modèle, quand il lit et suit la consigne"
+          en: "The model, when it reads and follows the instruction"
+        - fr: "Votre code, dans un hook PreToolUse, à chaque appel correspondant"
+          en: "Your code, in a PreToolUse hook, on every matched call"
+    - label: { fr: "Taux de conformité", en: "Compliance rate" }
+      cells:
+        - fr: "Élevé mais non nul : un cas limite ou une entrée adverse peut passer outre"
+          en: "High but non-zero: an edge case or adversarial input can slip through"
+        - fr: "Déterministe : un appel refusé n'atteint jamais l'exécution"
+          en: "Deterministic: a denied call never reaches execution"
+    - label:
+        { fr: "S'applique même en bypassPermissions", en: "Still applies in bypassPermissions" }
+      cells:
+        - fr: "Non : rien ne la fait respecter dans ce mode"
+          en: "No: nothing enforces it in that mode"
+        - fr: "Oui : les hooks sont évalués avant l'étape du mode de permission"
+          en: "Yes: hooks are evaluated before the permission-mode step"
+    - label: { fr: "Terrain adapté", en: "Best fit" }
+      cells:
+        - fr: "Style, ton, préférences d'enchaînement sans risque"
+          en: "Style, tone, low-risk sequencing preferences"
+        - fr: "Ordre critique pour la sécurité ou la conformité (ex. vérifier l'identité avant un remboursement)"
+          en: "Safety- or compliance-critical ordering (e.g., identity verification before a refund)"
+decisionRules:
+  - fr: "Si ignorer une étape peut provoquer une conséquence externe difficile à annuler (par ex. rembourser avant que l'identité ne soit vérifiée) → l'imposer avec un hook PreToolUse qui refuse l'appel en aval, pas seulement une consigne dans le prompt."
+    en: "If skipping a step could cause an external, hard-to-reverse consequence (e.g., issuing a refund before identity is verified) → enforce it with a PreToolUse hook that denies the downstream call, not just a prompt instruction."
+  - fr: "Si l'exigence n'est qu'une préférence de style ou d'enchaînement sans impact sur la sécurité → une consigne CLAUDE.md ou système suffit."
+    en: "If the requirement is only a style or sequencing preference with no safety impact → a CLAUDE.md or system-prompt instruction is sufficient."
+  - fr: "Si le contrôle doit tenir même quand la session tourne en mode bypassPermissions → l'implémenter comme un hook, car les hooks sont évalués avant l'étape du mode de permission et un deny de hook s'applique quand même."
+    en: "If the check must hold even when the session runs in bypassPermissions mode → implement it as a hook, since hooks are evaluated before the permission-mode step and a hook's deny still applies there."
+  - fr: "Si une demande client regroupe plusieurs préoccupations distinctes → la décomposer en éléments séparés et lancer les appels d'outils correspondants (en parallèle si indépendants) avant de synthétiser une résolution unique."
+    en: "If a customer request bundles multiple distinct concerns → decompose it into separate items and issue the relevant tool calls (in parallel where independent) before synthesizing a single resolution."
+  - fr: "Si un dossier est escaladé en cours de traitement vers un humain qui ne voit pas la transcription → constituer un résumé de transfert structuré (identifiant client, cause racine, montant du remboursement, action recommandée) avant la transmission."
+    en: "If a case escalates mid-process to a human who cannot see the transcript → compile a structured handoff summary (customer ID, root cause, refund amount, recommended action) before handing it off."
+  - fr: "Si plusieurs hooks s'appliquent au même appel d'outil → concevoir chacun pour décider indépendamment, car un seul deny l'emporte quoi que renvoient les autres."
+    en: "If several hooks apply to the same tool call → design each one to decide independently, since a single deny wins regardless of what the others return."
+examTraps:
+  - fr: "Considérer une règle CLAUDE.md ou une phrase du system prompt comme « toujours vérifier l'identité avant de rembourser » comme une application suffisante : elle est lue par le modèle, pas vérifiée par du code, elle conserve donc un taux d'échec non nul en production."
+    en: 'Treating a CLAUDE.md rule or a system-prompt sentence like "always verify identity before refunding" as sufficient enforcement: it is read by the model, not checked by code, so it still has a non-zero failure rate under real production traffic.'
+  - fr: "Croire qu'une règle allow ou la présence d'un outil dans allowed_tools impose un ordre : les règles allow/deny décident si un appel est auto-approuvé selon le nom ou le motif de l'outil, elles n'inspectent pas ce qui s'est passé plus tôt dans la conversation."
+    en: "Believing an allow rule or a tool's presence in allowed_tools enforces ordering: allow/deny rules decide whether a call is auto-approved by tool name or pattern, they don't inspect what happened earlier in the conversation."
+  - fr: "Supposer que le mode bypassPermissions neutralise un verrou de prérequis : les hooks sont évalués avant l'étape du mode de permission, si bien qu'un deny de hook bloque quand même l'appel en mode bypassPermissions."
+    en: "Assuming bypassPermissions mode defeats a prerequisite gate: hooks are evaluated before the permission-mode step, so a hook's deny still blocks the call even in bypassPermissions mode."
+  - fr: "Confondre les « appels d'outils parallèles » avec le lancement de sous-agents : des blocs tool_use indépendants demandés dans un même tour partagent automatiquement la même conversation : leurs tool_result reviennent ensemble dans le message user suivant ; c'est un patron différent du lancement de sous-agents séparés (énoncé de tâche 1.3)."
+    en: 'Confusing "parallel tool calls" with spawning subagents: independent tool_use blocks requested in one turn share the same conversation: their tool_result blocks come back together in the next user message; that is a different pattern from launching separate subagents (task statement 1.3).'
+  - fr: "Considérer le résumé de transfert structuré comme un objet de l'Agent SDK ou de l'API Messages : c'est un patron de conception recommandé par le guide d'examen, mis en œuvre via les champs que vous choisissez pour votre propre outil d'escalade, pas un schéma défini par Anthropic."
+    en: "Treating the structured handoff summary as an Agent SDK or Messages API object: it is a design pattern the exam guide recommends, implemented through the fields you choose for your own escalation tool, not a schema Anthropic defines."
+miniLab:
+  goal:
+    fr: "Écrire un hook PreToolUse qui bloque de façon déterministe process_refund tant que get_customer n'a pas enregistré un identifiant client vérifié pour cette session."
+    en: "Write a PreToolUse hook that deterministically blocks process_refund until get_customer has recorded a verified customer ID for that session."
+  language: typescript
+  code: |
+    import {
+      query, tool, createSdkMcpServer, HookCallback, PreToolUseHookInput
+    } from "@anthropic-ai/claude-agent-sdk";
+    import { z } from "zod";
+
+    // Your backend calls (not part of the SDK).
+    declare function verifyCustomer(email: string): Promise<string | null>;
+    declare function issueRefund(customerId: string, amount: number): Promise<string>;
+
+    const verifiedCustomerIds = new Set<string>();
+
+    const getCustomer = tool(
+      "get_customer",
+      "Look up and verify a customer by email",
+      { email: z.string() },
+      async (args) => {
+        const id = await verifyCustomer(args.email);
+        if (id) verifiedCustomerIds.add(id); // the state the gate checks
+        return { content: [{ type: "text", text: id ? `Verified customer ${id}` : "Not verified" }] };
+      }
+    );
+
+    const processRefund = tool(
+      "process_refund",
+      "Refund an order for a verified customer",
+      { customer_id: z.string(), amount: z.number() },
+      async (args) => ({
+        content: [{ type: "text", text: await issueRefund(args.customer_id, args.amount) }]
+      })
+    );
+
+    const supportServer = createSdkMcpServer({
+      name: "support",
+      version: "1.0.0",
+      tools: [getCustomer, processRefund]
+    });
+
+    const requireVerifiedCustomer: HookCallback = async (input, toolUseID, { signal }) => {
+      const preInput = input as PreToolUseHookInput;
+      const toolInput = preInput.tool_input as { customer_id?: string };
+
+      if (!toolInput.customer_id || !verifiedCustomerIds.has(toolInput.customer_id)) {
+        return {
+          hookSpecificOutput: {
+            hookEventName: preInput.hook_event_name,
+            permissionDecision: "deny",
+            permissionDecisionReason:
+              "process_refund requires a customer ID verified by get_customer first"
+          }
+        };
+      }
+      return {}; // prerequisite met: continue through the normal permission checks
+    };
+
+    for await (const message of query({
+      prompt: "The customer jane@example.com wants a refund of 40 EUR for order #4521.",
+      options: {
+        mcpServers: { support: supportServer },
+        allowedTools: ["mcp__support__get_customer", "mcp__support__process_refund"],
+        hooks: {
+          // Custom tools are named mcp__<server key>__<tool name>.
+          PreToolUse: [{ matcher: "mcp__support__process_refund", hooks: [requireVerifiedCustomer] }]
+        }
+      }
+    })) {
+      if (message.type === "result" && message.subtype === "success") console.log(message.result);
+    }
+  notes:
+    fr: "Les outils personnalisés de l'Agent SDK passent par un serveur MCP en processus : process_refund s'appelle donc mcp__support__process_refund, et c'est ce nom que le matcher doit viser. Même si allowedTools pré-approuve process_refund, le hook s'exécute avant les règles allow et son deny l'emporte. Le gestionnaire de get_customer alimente ici l'état vérifié ; les formes complètes d'entrée et de sortie des hooks PreToolUse/PostToolUse relèvent de l'énoncé de tâche 1.5."
+    en: "Agent SDK custom tools go through an in-process MCP server, so process_refund is named mcp__support__process_refund, and that is the name the matcher must target. Even though allowedTools pre-approves process_refund, the hook runs before allow rules and its deny wins. Here the get_customer handler fills the verified state; the full PreToolUse/PostToolUse input and output shapes are covered by task statement 1.5."
+sources:
+  - https://code.claude.com/docs/en/agent-sdk/hooks
+  - https://code.claude.com/docs/en/agent-sdk/permissions
+  - https://code.claude.com/docs/en/agent-sdk/custom-tools
+  - https://code.claude.com/docs/en/hooks-guide
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use
+  - https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls
+  - https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542750%2FClaude+Certified+Architect+%E2%80%93+Foundations+Exam+Guide.pdf
+status: verified
+verifiedAt: "2026-09-27"
+previewFeature: false
+needsHumanReview: false
