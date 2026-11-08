@@ -1,5 +1,13 @@
 # Agent quotidien « veille IA » (module Veille IA)
 
+> Deux producteurs possibles pour le digest du jour, le premier arrivé gagne :
+> - **cron** (05:37 UTC, `src/cron.ts`) : lit les premiers 10 Ko de chaque flux
+>   RSS/Atom du profil et confie sélection et rédaction à Haiku. Actif dès que
+>   le secret `ANTHROPIC_API_KEY` existe (`wrangler secret put ANTHROPIC_API_KEY`).
+>   Coût : ~20-30k jetons d'entrée par jour. Les pages HTML sont ignorées.
+> - **agent planifié** (ci-dessous) : abonnement, lit aussi les pages HTML et
+>   ouvre chaque article, donc des résumés plus riches.
+
 Tâche planifiée Claude (abonnement, aucun crédit API) qui prépare le digest
 d'actualités IA chaque matin. Elle passe uniquement par ce worker
 (CLAUDE.md §2) : lecture du profil de veille, dépôt du digest validé.

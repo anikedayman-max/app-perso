@@ -1,6 +1,7 @@
-import { assertEnv, createAdminClient, isAgentRequest } from '@perso/workers-shared';
+import { assertEnv, createAdminClient, isAgentRequest, runJob } from '@perso/workers-shared';
 import { REQUIRED, type Env } from './env';
 import { agentContext, agentPutDigest } from './agent';
+import { cronDigest } from './cron';
 
 const json = (body: unknown, status: number) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -30,5 +31,13 @@ export default {
       if (/invalid/.test(msg)) return json({ error: 'invalid_digest', detail: msg.slice(0, 2000) }, 422);
       return json({ error: 'failed' }, 500);
     }
+  },
+
+  /** Cron quotidien : digest autonome via l'API (voir cron.ts). */
+  async scheduled(controller, env) {
+    await runJob('news:cron', controller, async () => {
+      assertEnv(env, REQUIRED);
+      await cronDigest(env, createAdminClient(env));
+    });
   },
 } satisfies ExportedHandler<Env>;
