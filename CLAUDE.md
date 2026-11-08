@@ -59,7 +59,9 @@ SHA-256 (`AGENT_TOKEN_SHA256`, valeur publique dans `wrangler.jsonc`), valide
 la charge utile avec Zod et reste le seul à écrire en base. Périmètre du jeton :
 lire le profil du module, déposer un résultat. Jamais d'accès Supabase direct
 pour l'agent. Auth : `isAgentRequest` (`workers/_shared/src/agent.ts`).
-Modèles : `workers/grocery/src/agent.ts`, `workers/training/src/agent.ts`.
+Modèles : `workers/grocery/src/agent.ts`, `workers/training/src/agent.ts`,
+`workers/news/src/agent.ts` (quotidien : l'agent lit le web lui-même, le
+worker ne parse aucun flux).
 
 ---
 
@@ -206,7 +208,7 @@ arbitrée en base sur `changed_at` (heure de l'action côté client, trigger
   - **5 Cron Triggers par compte**, tous workers confondus. Un worker par
     source = 5 jobs planifiés max. Au-delà : regrouper, ou plan payant (5 $/mois).
     **Utilisés : 2/5** (`day` : plan 05:00 UTC + sync agenda */15).
-    `grocery`, `training`, `nutrition` et `certs` n'en consomment aucun (à la demande / agent planifié / aucun worker).
+    `grocery`, `training`, `nutrition`, `news` et `certs` n'en consomment aucun (à la demande / agent planifié / aucun worker).
   - **10 ms de CPU par invocation**. L'attente réseau (fetch Gmail, Claude,
     Supabase) ne compte pas ; le parsing et la transformation, si. Ne pas
     parser de gros volumes dans le worker : filtrer côté API source

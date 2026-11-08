@@ -1,0 +1,23 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "news",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  // Pas de cron : la veille est préparée chaque matin par un agent planifié
+  // Claude (abonnement, aucun crédit API) qui appelle /agent/*. Budget crons
+  // inchangé : 2/5 (CLAUDE.md §8). Pas de route front : le hub lit la base.
+
+  // Valeurs NON secrètes. Secret via `wrangler secret put` : SUPABASE_SECRET_KEY
+  "vars": {
+    "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
+    "OWNER_USER_ID": "cb5820ce-bea8-4baf-8667-c5c0265ff81d",
+    "TIMEZONE": "Europe/Paris",
+    // Jours conservés (les favoris ne sont jamais purgés).
+    "RETENTION_DAYS": "90",
+    // SHA-256 du jeton agt_… de l'agent. Public par construction : le jeton
+    // lui-même n'est jamais versionné.
+    "AGENT_TOKEN_SHA256": "118e6f17857a816b8efe6859b6c5b607c2780d2123d80bf3d3639682b2780fa7"
+  }
+}
