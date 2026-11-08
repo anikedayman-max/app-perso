@@ -17,7 +17,6 @@ export interface Env extends BaseEnv {
 export const REQUIRED: (keyof Env & string)[] = [
   'SUPABASE_URL',
   'SUPABASE_SECRET_KEY',
-  'ANTHROPIC_API_KEY',
   'OWNER_USER_ID',
   'GOOGLE_CLIENT_ID',
   'GOOGLE_CLIENT_SECRET',

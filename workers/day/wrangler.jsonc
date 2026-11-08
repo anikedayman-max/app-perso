@@ -11,7 +11,7 @@
   "triggers": { "crons": ["0 5 * * *", "*/15 6-21 * * *"] },
 
   // Valeurs NON secrètes. Les secrets passent par `wrangler secret put` :
-  // SUPABASE_SECRET_KEY, ANTHROPIC_API_KEY, GOOGLE_CLIENT_ID,
+  // SUPABASE_SECRET_KEY, GOOGLE_CLIENT_ID,
   // GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN
   "vars": {
     "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
