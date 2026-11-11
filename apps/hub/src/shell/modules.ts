@@ -23,4 +23,5 @@ export const modules: HubModule[] = [
   { id: 'nutrition', label: 'Nutrition', icon: '🥗', path: 'nutrition', Component: lazy(() => import('../modules/nutrition')) },
   { id: 'certs', label: 'Certifs', icon: '🎓', path: 'certifs', Component: lazy(() => import('../modules/certs')) },
   { id: 'news', label: 'Veille IA', icon: '📰', path: 'veille', Component: lazy(() => import('../modules/news')) },
+  { id: 'wealth', label: 'Patrimoine', icon: '💰', path: 'patrimoine', Component: lazy(() => import('../modules/wealth')) },
 ];

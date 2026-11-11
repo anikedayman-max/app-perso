@@ -210,7 +210,7 @@ arbitrée en base sur `changed_at` (heure de l'action côté client, trigger
     source = 5 jobs planifiés max. Au-delà : regrouper, ou plan payant (5 $/mois).
     **Utilisés : 3/5** (`day` : plan 05:00 UTC + sync agenda */15 ;
     `news` : digest 05:37 UTC).
-    `grocery`, `training`, `nutrition` et `certs` n'en consomment aucun (à la demande / agent planifié / aucun worker).
+    `grocery`, `training`, `nutrition`, `wealth` et `certs` n'en consomment aucun (à la demande / agent planifié / aucun worker).
   - **10 ms de CPU par invocation**. L'attente réseau (fetch Gmail, Claude,
     Supabase) ne compte pas ; le parsing et la transformation, si. Ne pas
     parser de gros volumes dans le worker : filtrer côté API source

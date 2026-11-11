@@ -13,3 +13,4 @@ export * from './training-planner';
 export * from './nutrition';
 export * from './certs';
 export * from './news';
+export * from './wealth';
