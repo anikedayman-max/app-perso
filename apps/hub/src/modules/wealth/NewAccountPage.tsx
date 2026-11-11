@@ -1,25 +1,67 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
-import { WEALTH_CATEGORIES, WEALTH_CATEGORY_LABELS, type WealthCategory } from '@perso/shared';
+import { useNavigate, useSearchParams } from 'react-router';
+import {
+  WEALTH_CATEGORIES,
+  WEALTH_CATEGORY_LABELS,
+  WEALTH_ENTITIES,
+  WEALTH_ENTITY_LABELS,
+  WEALTH_ZONES,
+  WEALTH_ZONE_LABELS,
+  viewParts,
+  wealthView,
+  type WealthCategory,
+  type WealthEntity,
+  type WealthZone,
+} from '@perso/shared';
 import { today, useCreateAccount } from './api';
-import { BASE, CATEGORY_STYLE, ErrorBanner, card, field, ghostBtn, parseAmount, primaryBtn } from './ui';
+import { BASE, CATEGORY_STYLE, ENTITY_STYLE, ErrorBanner, MANUAL_CURRENCIES, ZONE_STYLE, card, field, fmtEur, ghostBtn, parseAmount, parseRate, primaryBtn, round2, useScope } from './ui';
 
-/** Compte saisi à la main (euros) avec sa valeur du jour. */
+const chip = (on: boolean) => `rounded-2xl px-3 py-2 text-left text-sm ${on ? 'bg-indigo-600 text-white dark:bg-indigo-400 dark:text-indigo-950' : 'bg-neutral-100 dark:bg-neutral-800'}`;
+
+/** Compte saisi à la main : perso ou pro, France / Maroc / international, dans sa devise. */
 export function NewAccountPage() {
   const navigate = useNavigate();
   const create = useCreateAccount();
+  const { scope } = useScope();
+  const [params] = useSearchParams();
+  // Vue d'origine (?view=) ou, à défaut, filtre en cours : préremplit perso / pro et la zone.
+  const origin = wealthView.safeParse(params.get('view') ?? scope);
+  const from = origin.success ? viewParts(origin.data) : null;
   const [name, setName] = useState('');
   const [institution, setInstitution] = useState('');
-  const [category, setCategory] = useState<WealthCategory>('livret');
+  const [entity, setEntity] = useState<WealthEntity>(from?.entity ?? 'perso');
+  const [zone, setZone] = useState<WealthZone>(from?.country === 'ma' ? 'ma' : 'fr');
+  const [category, setCategory] = useState<WealthCategory>('cash');
+  const [currency, setCurrency] = useState<string>(from?.country === 'ma' ? 'MAD' : 'EUR');
   const [amount, setAmount] = useState('');
-  const value = parseAmount(amount);
-  const valid = name.trim().length > 0 && value !== null;
+  const [rate, setRate] = useState('');
+
+  const value = amount.trim() === '' ? null : parseAmount(amount);
+  const amountOk = amount.trim() === '' || value !== null;
+  const fx = currency === 'EUR' ? 1 : parseRate(rate);
+  const needsRate = value !== null && currency !== 'EUR';
+  const valueEur = value !== null && fx ? round2(value / fx) : null;
+  const valid = name.trim().length > 0 && amountOk && (!needsRate || fx !== null);
+
+  function pickZone(z: WealthZone) {
+    setZone(z);
+    // Un compte marocain est en dirhams par défaut, les autres en euros.
+    setCurrency(z === 'ma' ? 'MAD' : 'EUR');
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!valid) return;
     create.mutate(
-      { name: name.trim(), institution: institution.trim() || null, category, value: value!, as_of: today() },
+      {
+        name: name.trim(),
+        institution: institution.trim() || null,
+        category,
+        entity,
+        zone,
+        currency,
+        first: value !== null && valueEur !== null ? { as_of: today(), value, value_eur: valueEur } : null,
+      },
       { onSuccess: (id) => navigate(`${BASE}/comptes/${id}`, { replace: true }) },
     );
   }
@@ -29,33 +71,73 @@ export function NewAccountPage() {
       <h1 className="text-lg font-semibold">Nouveau compte</h1>
       <label className="block space-y-1 text-sm">
         <span className="text-neutral-500">Nom</span>
-        <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Livret A" maxLength={80} autoFocus />
+        <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Compte courant" maxLength={80} autoFocus />
       </label>
       <label className="block space-y-1 text-sm">
         <span className="text-neutral-500">Établissement (facultatif)</span>
         <input className={field} value={institution} onChange={(e) => setInstitution(e.target.value)} placeholder="Ma banque" maxLength={80} />
       </label>
+
+      <fieldset className="space-y-1 text-sm">
+        <legend className="text-neutral-500">À qui appartient-il ?</legend>
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          {WEALTH_ENTITIES.map((x) => (
+            <button key={x} type="button" aria-pressed={entity === x} onClick={() => setEntity(x)} className={chip(entity === x)}>
+              {ENTITY_STYLE[x].icon} {WEALTH_ENTITY_LABELS[x]}
+              <span className="block text-xs opacity-70">{x === 'perso' ? 'Patrimoine privé' : 'La société'}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-1 text-sm">
+        <legend className="text-neutral-500">Zone</legend>
+        <div className="grid grid-cols-3 gap-2 pt-1">
+          {WEALTH_ZONES.map((z) => (
+            <button key={z} type="button" aria-pressed={zone === z} onClick={() => pickZone(z)} className={chip(zone === z)}>
+              {ZONE_STYLE[z].icon} {WEALTH_ZONE_LABELS[z]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
       <fieldset className="space-y-1 text-sm">
         <legend className="text-neutral-500">Catégorie</legend>
         <div className="grid grid-cols-2 gap-2 pt-1">
           {WEALTH_CATEGORIES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={category === c}
-              onClick={() => setCategory(c)}
-              className={`rounded-2xl px-3 py-2 text-left ${category === c ? 'bg-indigo-600 text-white dark:bg-indigo-400 dark:text-indigo-950' : 'bg-neutral-100 dark:bg-neutral-800'}`}
-            >
+            <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={chip(category === c)}>
               {CATEGORY_STYLE[c].icon} {WEALTH_CATEGORY_LABELS[c]}
             </button>
           ))}
         </div>
       </fieldset>
-      <label className="block space-y-1 text-sm">
-        <span className="text-neutral-500">Valeur aujourd’hui (€)</span>
-        <input className={`${field} text-lg tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="12 500" />
-        {amount && value === null && <span className="text-xs text-red-600 dark:text-red-400">Montant invalide (2 décimales max)</span>}
-      </label>
+
+      <div className="grid grid-cols-[1fr_7rem] gap-2">
+        <label className="block space-y-1 text-sm">
+          <span className="text-neutral-500">Valeur aujourd’hui (facultatif)</span>
+          <input className={`${field} text-lg tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="12 500" />
+        </label>
+        <label className="block space-y-1 text-sm">
+          <span className="text-neutral-500">Devise</span>
+          <select className={`${field} text-lg`} value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            {MANUAL_CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {!amountOk && <p className="text-xs text-red-600 dark:text-red-400">Montant invalide (2 décimales max)</p>}
+      {needsRate && (
+        <label className="block space-y-1 text-sm">
+          <span className="text-neutral-500">Taux : 1 EUR = combien de {currency} ?</span>
+          <input className={`${field} tabular-nums`} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="ex. 10,85" />
+          {valueEur !== null && <span className="text-xs text-neutral-500">soit {fmtEur(valueEur, true)}</span>}
+        </label>
+      )}
+      <p className="text-xs text-neutral-400">La devise ne se change plus après la création.</p>
+
       <ErrorBanner error={create.error} />
       <div className="flex gap-2">
         <button type="button" className={ghostBtn} onClick={() => navigate(-1)}>

@@ -5,15 +5,19 @@
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
 
-  // Pas de cron : seule la tâche planifiée Claude (lecture IBKR + Qonto)
-  // appelle ce worker. Budget crons inchangé : 3/5 (CLAUDE.md §8).
-  // Pas de route front : le hub lit et écrit les comptes manuels en base (RLS).
+  // Pas de cron : la tâche planifiée Claude (lecture IBKR + Qonto) appelle
+  // /agent/*, le hub appelle POST /scan (lecture d'une capture de soldes).
+  // Budget crons inchangé : 3/5 (CLAUDE.md §8). Le hub lit et écrit les
+  // comptes manuels directement en base (RLS).
 
-  // Valeurs NON secrètes. Secret via `wrangler secret put` : SUPABASE_SECRET_KEY
+  // Valeurs NON secrètes. Secrets via `wrangler secret put` :
+  // SUPABASE_SECRET_KEY, ANTHROPIC_API_KEY (POST /scan uniquement)
+  // Secrets facultatifs (compte IBKR pro) : IBKR_FLEX_TOKEN, IBKR_FLEX_QUERY_ID
   "vars": {
     "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
     "OWNER_USER_ID": "cb5820ce-bea8-4baf-8667-c5c0265ff81d",
     "TIMEZONE": "Europe/Paris",
+    "ALLOWED_ORIGINS": "https://app-perso-bii.pages.dev,http://localhost:5173,http://localhost:4173",
     // SHA-256 du jeton agt_… de l'agent patrimoine. Vide = endpoints fermés.
     // Jeton dédié à ce worker ; le jeton lui-même n'est jamais versionné.
     "AGENT_TOKEN_SHA256": "0653ef6cda6eca0f19deaf7fe455c62a2fb8f61ab5a9b3f83777dfce3a39d45b"

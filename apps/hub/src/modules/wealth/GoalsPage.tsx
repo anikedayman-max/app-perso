@@ -2,22 +2,27 @@ import { useState, type FormEvent } from 'react';
 import {
   WEALTH_CATEGORIES,
   WEALTH_CATEGORY_LABELS,
+  WEALTH_ENTITIES,
+  WEALTH_ENTITY_LABELS,
   addDays,
   latestByAccount,
   monthsBetween,
   projectWealth,
   requiredMonthly,
+  scopeEntity,
   type WealthCategory,
+  type WealthEntity,
   type WealthGoal,
 } from '@perso/shared';
 import { today, useAccounts, useDeleteGoal, useGoals, useSaveGoal, useSnapshots } from './api';
-import { ErrorBanner, Skeleton, card, field, fmtDay, fmtEur, fmtPct, ghostBtn, parseAmount, primaryBtn } from './ui';
+import { ErrorBanner, Skeleton, card, field, fmtDay, fmtEur, fmtPct, ghostBtn, parseAmount, primaryBtn, useScope } from './ui';
 
 /** Objectifs (montant cible à une date) et simulateur de patrimoine futur. */
 export function GoalsPage() {
   const accounts = useAccounts();
   const snapshots = useSnapshots();
   const goals = useGoals();
+  const { scope } = useScope();
   if (accounts.isPending || snapshots.isPending || goals.isPending) return <Skeleton className="h-96" />;
   if (accounts.error) return <ErrorBanner error={accounts.error} />;
   if (snapshots.error) return <ErrorBanner error={snapshots.error} />;
@@ -25,16 +30,21 @@ export function GoalsPage() {
 
   const active = accounts.data.filter((a) => !a.archived);
   const latest = latestByAccount(snapshots.data.filter((s) => active.some((a) => a.id === s.account_id)));
-  const valueOf = (scope: WealthCategory | null) =>
-    active.filter((a) => scope === null || a.category === scope).reduce((s, a) => s + (latest.get(a.id)?.value_eur ?? 0), 0);
+  const valueOf = (category: WealthCategory | null, entity: WealthEntity | null) =>
+    active
+      .filter((a) => (category === null || a.category === category) && (entity === null || a.entity === entity))
+      .reduce((s, a) => s + (latest.get(a.id)?.value_eur ?? 0), 0);
+  const entityScope = scopeEntity(scope);
+  // Un objectif perso n'apparaît pas dans la vue Pro, et inversement ; un objectif global est toujours visible.
+  const visible = goals.data.filter((g) => entityScope === null || g.entity === null || g.entity === entityScope);
 
   return (
     <div className="space-y-4">
-      {goals.data.map((g) => (
-        <GoalCard key={g.id} goal={g} current={valueOf(g.scope)} />
+      {visible.map((g) => (
+        <GoalCard key={g.id} goal={g} current={valueOf(g.scope, g.entity)} />
       ))}
       <GoalForm key={goals.data.length} />
-      <Simulator netWorth={valueOf(null)} />
+      <Simulator key={scope} netWorth={valueOf(null, entityScope)} />
     </div>
   );
 }
@@ -52,7 +62,8 @@ function GoalCard({ goal, current }: { goal: WealthGoal; current: number }) {
         <div>
           <h2 className="font-semibold">{goal.name}</h2>
           <p className="text-xs text-neutral-500">
-            {goal.scope ? WEALTH_CATEGORY_LABELS[goal.scope] : 'Patrimoine net'} · {fmtEur(goal.target_eur)} au {fmtDay(goal.target_date)}
+            {goal.scope ? WEALTH_CATEGORY_LABELS[goal.scope] : 'Patrimoine net'}
+            {goal.entity && ` ${WEALTH_ENTITY_LABELS[goal.entity].toLowerCase()}`} · {fmtEur(goal.target_eur)} au {fmtDay(goal.target_date)}
           </p>
         </div>
         <span className="text-lg font-bold tabular-nums">{fmtPct(progress)}</span>
@@ -92,6 +103,7 @@ function GoalForm({ goal, onDone }: { goal?: WealthGoal; onDone?: () => void }) 
   const [amount, setAmount] = useState(goal ? String(goal.target_eur) : '');
   const [date, setDate] = useState(goal?.target_date ?? addDays(today(), 365 * 5));
   const [scope, setScope] = useState<WealthCategory | ''>(goal?.scope ?? '');
+  const [entity, setEntity] = useState<WealthEntity | ''>(goal?.entity ?? '');
   const [rate, setRate] = useState(goal ? String(goal.expected_return * 100).replace('.', ',') : '0');
   const target = parseAmount(amount);
   const r = parseAmount(rate);
@@ -109,7 +121,7 @@ function GoalForm({ goal, onDone }: { goal?: WealthGoal; onDone?: () => void }) 
     e.preventDefault();
     if (!valid) return;
     save.mutate(
-      { id: goal?.id, name: name.trim(), target_eur: target!, target_date: date, scope: scope || null, expected_return: r! / 100 },
+      { id: goal?.id, name: name.trim(), target_eur: target!, target_date: date, scope: scope || null, entity: entity || null, expected_return: r! / 100 },
       { onSuccess: () => (onDone ? onDone() : setOpen(false)) },
     );
   }
@@ -118,13 +130,21 @@ function GoalForm({ goal, onDone }: { goal?: WealthGoal; onDone?: () => void }) 
     <form onSubmit={submit} className={`${card} space-y-3 p-5`}>
       <h2 className="text-sm font-semibold">{goal ? 'Modifier l’objectif' : 'Nouvel objectif'}</h2>
       <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Apport appartement" maxLength={80} aria-label="Nom" />
-      <div className="flex gap-2">
-        <input className={`${field} flex-1 tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant cible €" aria-label="Montant cible en euros" />
-        <input type="date" className={`${field} w-40`} value={date} min={addDays(today(), 1)} onChange={(e) => setDate(e.target.value)} aria-label="Échéance" />
+      <div className="grid grid-cols-[1fr_10rem] gap-2">
+        <input className={`${field} tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant cible €" aria-label="Montant cible en euros" />
+        <input type="date" className={field} value={date} min={addDays(today(), 1)} onChange={(e) => setDate(e.target.value)} aria-label="Échéance" />
       </div>
+      <select className={field} value={entity} onChange={(e) => setEntity(e.target.value as WealthEntity | '')} aria-label="Perso, pro ou tout">
+        <option value="">Perso + pro</option>
+        {WEALTH_ENTITIES.map((x) => (
+          <option key={x} value={x}>
+            {WEALTH_ENTITY_LABELS[x]} seulement
+          </option>
+        ))}
+      </select>
       <div className="flex gap-2">
         <select className={`${field} flex-1`} value={scope} onChange={(e) => setScope(e.target.value as WealthCategory | '')} aria-label="Périmètre">
-          <option value="">Patrimoine net</option>
+          <option value="">Toutes catégories</option>
           {WEALTH_CATEGORIES.map((c) => (
             <option key={c} value={c}>
               {WEALTH_CATEGORY_LABELS[c]}

@@ -5,6 +5,69 @@ des comptes Interactive Brokers et Qonto et les dépose via ce worker
 (CLAUDE.md §2). Elle lit les connecteurs **en lecture seule** et n'a aucun
 accès direct à Supabase. Les autres comptes se saisissent dans le hub.
 
+## Qui relève quoi
+
+| Compte | Classement par défaut | Relevé par |
+|---|---|---|
+| Interactive Brokers perso | perso, international | la tâche planifiée (connecteur IBKR, un seul compte) |
+| Qonto (société) | pro, France | la tâche planifiée (connecteur Qonto) |
+| Interactive Brokers pro | pro, international | ce worker, par le Flex Web Service d'IBKR |
+| Banques, PEA, Maroc, or… | choisi à la création | saisie manuelle dans le hub |
+
+Le classement perso / pro et la zone se corrigent dans le hub ; un relevé ne les
+écrase jamais. Le relevé Flex part à la fin de chaque `PUT /agent/snapshot`
+(un seul déclencheur quotidien, aucun cron), ou seul par `POST /agent/flex`.
+
+## Route `POST /scan` (appelée par le hub, pas par l'agent)
+
+Le hub envoie la capture d'écran des soldes de comptes marocains (JPEG base64
+≤ 1,4 Mo, réduite à 1280 px côté navigateur) avec `{ image, entity, currency }`.
+Le worker la fait lire par Claude vision (`CLAUDE_MODEL`, Haiku par défaut) et
+renvoie `{ accounts: [{ name, kind, balance, currency }], note }` : une
+**proposition**, rien n'est écrit en base. Le hub la fait valider (rapprochement
+avec les comptes existants, taux EUR/MAD) puis enregistre lui-même via la RLS
+des comptes manuels.
+
+- Auth : JWT de session Supabase en `Authorization`, réservé à `OWNER_USER_ID` ;
+  CORS limité à `ALLOWED_ORIGINS` (`wrangler.jsonc`).
+- Secret requis : `pnpm exec wrangler secret put ANTHROPIC_API_KEY` (sans lui,
+  `/scan` répond 502 `scan_failed` ; le reste du worker n'en dépend pas).
+- Un solde illisible revient à `null` : le modèle n'estime jamais un montant.
+- La capture n'est ni stockée ni loguée (seuls le nombre de comptes et de
+  jetons le sont). Coût : quelques centimes par mois.
+- Codes d'erreur : `unauthorized` (401), `bad_request` (400),
+  `anthropic_key` / `anthropic_credit` / `scan_failed` (502).
+
+## Compte IBKR pro (Flex Web Service)
+
+Un jeton Flex ne permet que de télécharger un rapport : lecture seule par
+construction. À faire une fois, connecté au **compte IBKR de la société** :
+
+1. Portail IBKR → Performance & Reports → Flex Queries → créer une
+   **Activity Flex Query** (format XML, période « Last Business Day ») avec les
+   sections :
+   - Account Information (champs Account ID, Currency)
+   - Open Positions (Symbol, Description, Asset Class, Sub Category, Currency,
+     Quantity, Mark Price, Position Value, Cost Basis Price, FX Rate To Base,
+     Conid ; option « Summary »)
+   - Cash Report (Currency, Ending Cash)
+   - Net Asset Value (NAV) in Base (Total), facultative
+   - Conversion Rates, obligatoire si la devise de base n'est pas l'euro
+2. Noter le **Query ID**, puis Flex Web Service → activer et générer le **jeton**.
+3. Les déposer comme secrets (jamais dans le dépôt) :
+   ```bash
+   cd workers/wealth
+   pnpm exec wrangler secret put IBKR_FLEX_TOKEN
+   pnpm exec wrangler secret put IBKR_FLEX_QUERY_ID
+   ```
+4. Tester : `curl -s -X POST -H "authorization: Bearer $TOKEN" https://wealth.<compte>.workers.dev/agent/flex`
+   Une donnée manquante (taux, devise de base, liquidités) donne une erreur qui
+   nomme la section à ajouter : rien n'est estimé.
+
+Non vérifié contre un vrai rapport IBKR au moment de l'écriture : le format
+suit la documentation Flex (attributs `OpenPosition`, `CashReportCurrency`,
+`ConversionRate`). Le premier `POST /agent/flex` fait foi.
+
 ## Mise en service
 
 ```bash
