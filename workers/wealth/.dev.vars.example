@@ -1,0 +1,5 @@
+# Copier en .dev.vars (gitignoré) pour `pnpm --filter @perso/worker-wealth dev`.
+# Valeurs factices. Pas de clé Anthropic : ce worker n'appelle aucun LLM.
+SUPABASE_SECRET_KEY=sb_secret_xxx
+# Pour tester en local avec un jeton de test (remplace la valeur vide de wrangler.jsonc) :
+# AGENT_TOKEN_SHA256=<sha256 de agt_test_local…>
