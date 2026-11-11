@@ -14,5 +14,5 @@ export interface Env extends BaseEnv {
 
 export const REQUIRED: (keyof Env & string)[] = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'OWNER_USER_ID', 'TIMEZONE'];
 
-/** POST /scan : en plus, l'origine CORS et la clé API Anthropic. */
-export const REQUIRED_SCAN: (keyof Env & string)[] = [...REQUIRED, 'ALLOWED_ORIGINS', 'ANTHROPIC_API_KEY'];
+/** POST /scan : l'origine CORS en plus. ANTHROPIC_API_KEY est contrôlée après l'authentification (réponse 502 explicite). */
+export const REQUIRED_SCAN_BASE: (keyof Env & string)[] = [...REQUIRED, 'ALLOWED_ORIGINS'];

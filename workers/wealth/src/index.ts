@@ -1,6 +1,6 @@
 import { assertEnv, createAdminClient, isAgentRequest } from '@perso/workers-shared';
 import { wealthScanRequest } from '@perso/shared';
-import { REQUIRED, REQUIRED_SCAN, type Env } from './env';
+import { REQUIRED, REQUIRED_SCAN_BASE, type Env } from './env';
 import { readCapture } from './scan';
 import { agentContext, agentPutSnapshot } from './agent';
 import { flexConfigured, syncFlex } from './flex';
@@ -29,7 +29,7 @@ function corsHeaders(env: Env, origin: string | null): Record<string, string> {
 async function scan(request: Request, env: Env, cors: Record<string, string>) {
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (!token) return json({ error: 'unauthorized' }, 401, cors);
-  assertEnv(env, REQUIRED_SCAN);
+  assertEnv(env, REQUIRED_SCAN_BASE);
   const db = createAdminClient(env);
   const { data: auth, error: authError } = await db.auth.getUser(token);
   if (authError || auth.user?.id !== env.OWNER_USER_ID) return json({ error: 'unauthorized' }, 401, cors);
@@ -37,6 +37,7 @@ async function scan(request: Request, env: Env, cors: Record<string, string>) {
   const parsed = wealthScanRequest.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return json({ error: 'bad_request' }, 400, cors);
   const { image, entity } = parsed.data;
+  if (!env.ANTHROPIC_API_KEY) return json({ error: 'anthropic_key' }, 502, cors);
   try {
     // Libellés des comptes marocains déjà suivis : Claude les reprend à l'identique.
     const { data: known, error } = await db

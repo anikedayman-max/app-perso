@@ -38,14 +38,14 @@ const env = {
 } as never;
 
 const image = 'A'.repeat(200);
-const call = (init: RequestInit & { origin?: string } = {}, path = '/scan') =>
+const call = (init: RequestInit & { origin?: string } = {}, path = '/scan', e: unknown = env) =>
   worker.fetch!(
     new Request(`https://wealth.example${path}`, {
       method: 'POST',
       ...init,
       headers: { 'content-type': 'application/json', ...(init.origin ? { origin: init.origin } : {}), ...(init.headers as Record<string, string>) },
     }) as never,
-    env,
+    e as never,
     {} as never,
   );
 const valid = () => JSON.stringify({ image, entity: 'perso', currency: 'MAD' });
@@ -89,6 +89,17 @@ describe('POST /scan', () => {
     const res = await call({ body: valid(), headers: { authorization: 'Bearer t' } });
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: code });
+  });
+});
+
+describe('POST /scan sans clé Anthropic', () => {
+  it('répond 502 anthropic_key avec les en-têtes CORS, sans appeler Claude', async () => {
+    asOwner();
+    const res = await call({ body: valid(), headers: { authorization: 'Bearer t' }, origin: 'https://hub.example' }, '/scan', { ...(env as object), ANTHROPIC_API_KEY: '' });
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: 'anthropic_key' });
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://hub.example');
+    expect(readCapture).not.toHaveBeenCalled();
   });
 });
 
