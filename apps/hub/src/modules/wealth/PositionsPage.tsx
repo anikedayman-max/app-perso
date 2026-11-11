@@ -1,6 +1,6 @@
-import { aggregatePositions } from '@perso/shared';
+import { aggregatePositions, inScope } from '@perso/shared';
 import { useAccounts, useLatestHoldings, useSnapshots } from './api';
-import { EmptyState, ErrorBanner, Skeleton, card, fmtEur, fmtMoney, fmtNum, fmtPct, inScope, useScope } from './ui';
+import { EmptyState, ErrorBanner, Skeleton, card, fmtEur, fmtMoney, fmtNum, fmtPct, useScope } from './ui';
 
 /** Positions additionnées : un même titre détenu sur plusieurs comptes = une ligne. */
 export function PositionsPage() {

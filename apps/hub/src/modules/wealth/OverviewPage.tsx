@@ -1,30 +1,46 @@
 import { Link } from 'react-router';
-import { WEALTH_CATEGORY_LABELS, WEALTH_ENTITY_LABELS, WEALTH_ZONE_LABELS, addDays, latestByAccount, netWorthSeries, wealthAllocation, wealthBreakdown } from '@perso/shared';
+import {
+  WEALTH_CATEGORY_LABELS,
+  WEALTH_ENTITY_LABELS,
+  WEALTH_VIEWS,
+  WEALTH_VIEW_LABELS,
+  WEALTH_ZONE_LABELS,
+  addDays,
+  isOtherAsset,
+  latestByAccount,
+  netWorthSeries,
+  viewSummary,
+  wealthAllocation,
+  wealthBreakdown,
+  type WealthAccount,
+  type WealthCategory,
+} from '@perso/shared';
 import { today, useAccounts, useSnapshots } from './api';
-import { BASE, CATEGORY_STYLE, Delta, ENTITY_STYLE, EmptyState, ErrorBanner, Skeleton, ZONE_STYLE, card, fmtDay, fmtEur, fmtPct, inScope, primaryBtn, useScope } from './ui';
+import { BASE, CATEGORY_STYLE, Delta, ENTITY_STYLE, EmptyState, EntityPill, ErrorBanner, Skeleton, VIEW_STYLE, ZONE_STYLE, card, fmtDay, fmtEur, fmtPct, ghostBtn, primaryBtn } from './ui';
 
-/** Patrimoine net, variation 1 mois / 1 an, courbe et répartition par classe. */
+const OTHER_CATEGORIES: WealthCategory[] = ['immobilier', 'crypto', 'or', 'materiel', 'autre'];
+
+/** Accueil : patrimoine net global, Perso / Pro, 4 vues par pays, autres patrimoines, répartition. */
 export function OverviewPage() {
   const accounts = useAccounts();
   const snapshots = useSnapshots();
-  const { scope } = useScope();
   if (accounts.isPending || snapshots.isPending) return <Skeleton className="h-96" />;
   if (accounts.error) return <ErrorBanner error={accounts.error} />;
   if (snapshots.error) return <ErrorBanner error={snapshots.error} />;
 
-  const active = accounts.data.filter((a) => !a.archived && inScope(a, scope));
+  const active = accounts.data.filter((a) => !a.archived);
   if (active.length === 0) {
     return (
       <EmptyState
         icon="💰"
-        title={scope === 'all' ? 'Aucun compte pour l’instant' : `Aucun compte ${WEALTH_ENTITY_LABELS[scope].toLowerCase()}`}
+        title="Aucun compte pour l’instant"
         action={
           <Link to={`${BASE}/comptes/nouveau`} className={`${primaryBtn} w-full`}>
             Ajouter un compte
           </Link>
         }
       >
-        Ajoute tes livrets, assurance-vie ou biens à la main. Les comptes Interactive Brokers et Qonto arrivent tout seuls dès que l’agent planifié tourne.
+        Ajoute tes comptes, ton immobilier ou ton bitcoin à la main. Les comptes Interactive Brokers et Qonto arrivent tout seuls dès que l’agent planifié tourne.
       </EmptyState>
     );
   }
@@ -44,11 +60,14 @@ export function OverviewPage() {
   };
   const m1 = ago(30);
   const y1 = ago(365);
+  const others = active.filter(isOtherAsset);
+  const othersByEntity = wealthBreakdown(others, latest, (a) => a.entity);
+  const othersOf = (e: string) => othersByEntity.find((r) => r.key === e)?.value ?? 0;
 
   return (
     <div className="space-y-4">
       <section className={`${card} p-5`}>
-        <p className="text-sm text-neutral-500">Patrimoine net{scope !== 'all' && ` · ${WEALTH_ENTITY_LABELS[scope]}`}</p>
+        <p className="text-sm text-neutral-500">Patrimoine net</p>
         <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums">{fmtEur(total)}</p>
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
           <span>
@@ -64,13 +83,20 @@ export function OverviewPage() {
         <Chart series={series} />
       </section>
 
+      <Split
+        title="Perso / Pro"
+        rows={wealthBreakdown(active, latest, (a) => a.entity).map((r) => ({
+          ...r,
+          label: `${ENTITY_STYLE[r.key].icon} ${WEALTH_ENTITY_LABELS[r.key]}`,
+          bar: ENTITY_STYLE[r.key].bar,
+          note: othersOf(r.key) !== 0 ? `dont autres patrimoines ${fmtEur(othersOf(r.key))}` : undefined,
+        }))}
+      />
+
+      <ViewCards accounts={active} latest={latest} />
+      <OtherAssets accounts={others} latest={latest} />
+
       <Allocation accounts={active} latest={latest} />
-      {scope === 'all' && (
-        <Split
-          title="Perso / Pro"
-          rows={wealthBreakdown(active, latest, (a) => a.entity).map((r) => ({ ...r, label: `${ENTITY_STYLE[r.key].icon} ${WEALTH_ENTITY_LABELS[r.key]}`, bar: ENTITY_STYLE[r.key].bar }))}
-        />
-      )}
       <Split
         title="Par zone"
         rows={wealthBreakdown(active, latest, (a) => a.zone).map((r) => ({ ...r, label: `${ZONE_STYLE[r.key].icon} ${WEALTH_ZONE_LABELS[r.key]}`, bar: ZONE_STYLE[r.key].bar }))}
@@ -79,8 +105,78 @@ export function OverviewPage() {
   );
 }
 
+type Latest = ReturnType<typeof latestByAccount>;
+
+/** Les 4 vues : un clic ouvre le détail. */
+function ViewCards({ accounts, latest }: { accounts: WealthAccount[]; latest: Latest }) {
+  const summary = viewSummary(accounts, latest);
+  return (
+    <section className="grid grid-cols-2 gap-3">
+      {WEALTH_VIEWS.map((v) => {
+        const s = summary[v];
+        return (
+          <Link key={v} to={`${BASE}/vue/${v}`} className={`${card} block space-y-1 p-4 active:bg-neutral-50 dark:active:bg-neutral-800/50`}>
+            <p className="flex items-center gap-1.5 text-sm font-semibold">
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${VIEW_STYLE[v].bar}`} />
+              {VIEW_STYLE[v].flag} {WEALTH_VIEW_LABELS[v]}
+            </p>
+            <p className="text-xl font-bold tracking-tight tabular-nums">{fmtEur(s.value)}</p>
+            <p className="text-xs text-neutral-500">
+              {s.count === 0 ? 'Aucun compte' : `${s.count} compte${s.count > 1 ? 's' : ''}`}
+              {s.lastAsOf && ` · ${fmtDay(s.lastAsOf)}`}
+            </p>
+          </Link>
+        );
+      })}
+    </section>
+  );
+}
+
+/** Immobilier, bitcoin, or, matériel, divers : saisis à la main, comptés dans le total mais hors des 4 vues. */
+function OtherAssets({ accounts, latest }: { accounts: WealthAccount[]; latest: Latest }) {
+  const groups = OTHER_CATEGORIES.map((c) => ({ c, list: accounts.filter((a) => a.category === c) })).filter((g) => g.list.length > 0);
+  return (
+    <section className={`${card} overflow-hidden`}>
+      <header className="flex items-center justify-between px-5 pt-4 pb-2">
+        <h2 className="text-sm font-semibold">Autres patrimoines</h2>
+        <span className="text-sm font-medium tabular-nums">{fmtEur(accounts.reduce((s, a) => s + (latest.get(a.id)?.value_eur ?? 0), 0))}</span>
+      </header>
+      {groups.length === 0 && <p className="px-5 pb-3 text-sm text-neutral-500">Immobilier, bitcoin, or, matériel : ajoute-les à la main.</p>}
+      {groups.map(({ c, list }) => (
+        <div key={c}>
+          <p className="px-5 pt-2 text-xs font-medium text-neutral-500">
+            {CATEGORY_STYLE[c].icon} {c === 'autre' ? 'Divers' : WEALTH_CATEGORY_LABELS[c]}
+          </p>
+          <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
+            {list.map((a) => {
+              const l = latest.get(a.id);
+              return (
+                <li key={a.id}>
+                  <Link to={`${BASE}/comptes/${a.id}`} className="flex items-center gap-3 px-5 py-2.5 active:bg-neutral-50 dark:active:bg-neutral-800/50">
+                    <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+                      <span className="truncate">{a.name}</span>
+                      <EntityPill entity={a.entity} />
+                    </span>
+                    <span className="text-sm tabular-nums">{l ? fmtEur(l.value_eur) : '—'}</span>
+                    <span className="text-neutral-300">›</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      <div className="p-3">
+        <Link to={`${BASE}/comptes/nouveau`} className={`${ghostBtn} w-full`}>
+          + Ajouter un patrimoine
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 /** Courbe SVG inline (pas de dépendance de graphes, CLAUDE.md §11). */
-function Chart({ series }: { series: { day: string; total: number }[] }) {
+export function Chart({ series }: { series: { day: string; total: number }[] }) {
   if (series.length < 2) return <p className="mt-4 text-xs text-neutral-400">La courbe apparaîtra dès la deuxième date de relevé.</p>;
   const W = 320;
   const H = 120;
@@ -144,7 +240,7 @@ function Allocation({ accounts, latest }: { accounts: Parameters<typeof wealthAl
 }
 
 /** Barre empilée + légende pour une ventilation (perso/pro, zone). Masquée s'il n'y a qu'une part. */
-function Split({ title, rows }: { title: string; rows: { key: string; label: string; bar: string; value: number; pct: number }[] }) {
+function Split({ title, rows }: { title: string; rows: { key: string; label: string; bar: string; value: number; pct: number; note?: string }[] }) {
   if (rows.length < 2) return null;
   return (
     <section className={`${card} space-y-4 p-5`}>
@@ -160,7 +256,10 @@ function Split({ title, rows }: { title: string; rows: { key: string; label: str
         {rows.map((r) => (
           <li key={r.key} className="flex items-center gap-3 text-sm">
             <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${r.bar}`} />
-            <span className="flex-1">{r.label}</span>
+            <span className="flex-1">
+              {r.label}
+              {r.note && <span className="block text-xs text-neutral-500">{r.note}</span>}
+            </span>
             <span className="w-14 text-right text-neutral-500 tabular-nums">{r.pct ? fmtPct(r.pct) : ''}</span>
             <span className="w-28 text-right font-medium tabular-nums">{fmtEur(r.value)}</span>
           </li>

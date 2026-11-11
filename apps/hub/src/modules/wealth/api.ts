@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { latestByAccount, wealthAccounts, wealthGoals, wealthHoldings, wealthSnapshots, zonedToday, type WealthCategory, type WealthEntity, type WealthSnapshot, type WealthZone } from '@perso/shared';
+import { latestByAccount, wealthAccounts, wealthGoals, wealthHoldings, wealthScanResponse, wealthSnapshots, zonedToday, type WealthCategory, type WealthEntity, type WealthScanResponse, type WealthSnapshot, type WealthZone } from '@perso/shared';
 import { supabase } from '../../lib/supabase';
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -197,5 +197,41 @@ export function useDeleteSnapshot() {
       if (error) throw error;
     },
     onSettled: invalidate,
+  });
+}
+
+// ------------------------------------------------- lecture d'une capture
+
+/** URL publique du worker wealth (notre worker, pas une API tierce). */
+const WORKER_URL = import.meta.env.VITE_WEALTH_WORKER_URL?.replace(/\/$/, '') ?? null;
+
+const SCAN_ERRORS: Record<string, string> = {
+  anthropic_credit: 'Crédit API Anthropic épuisé : recharge sur platform.claude.com > Billing.',
+  anthropic_key: 'Clé Anthropic refusée : vérifie ANTHROPIC_API_KEY dans le worker wealth.',
+  unauthorized: 'Session expirée : déconnecte-toi puis reconnecte-toi.',
+  bad_request: 'Capture illisible ou trop lourde : réessaie avec une autre image.',
+  scan_failed: 'La lecture a échoué. Réessaie dans un instant.',
+};
+
+/**
+ * Envoie la capture (JPEG base64, déjà réduite) au worker wealth, qui renvoie
+ * une proposition de soldes. Rien n'est écrit : l'écran de validation décide.
+ */
+export function useScanCapture() {
+  return useMutation({
+    mutationFn: async (v: { image: string; entity: WealthEntity; currency: string }): Promise<WealthScanResponse> => {
+      if (!WORKER_URL) throw new Error('VITE_WEALTH_WORKER_URL n’est pas configurée.');
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error('Session expirée');
+      const res = await fetch(`${WORKER_URL}/scan`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify(v),
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (res.ok) return wealthScanResponse.parse(body);
+      throw new Error(SCAN_ERRORS[body.error ?? ''] ?? `Lecture impossible (${res.status})`);
+    },
   });
 }

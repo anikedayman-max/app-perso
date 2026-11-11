@@ -18,6 +18,26 @@ Le classement perso / pro et la zone se corrigent dans le hub ; un relevé ne le
 écrase jamais. Le relevé Flex part à la fin de chaque `PUT /agent/snapshot`
 (un seul déclencheur quotidien, aucun cron), ou seul par `POST /agent/flex`.
 
+## Route `POST /scan` (appelée par le hub, pas par l'agent)
+
+Le hub envoie la capture d'écran des soldes de comptes marocains (JPEG base64
+≤ 1,4 Mo, réduite à 1280 px côté navigateur) avec `{ image, entity, currency }`.
+Le worker la fait lire par Claude vision (`CLAUDE_MODEL`, Haiku par défaut) et
+renvoie `{ accounts: [{ name, kind, balance, currency }], note }` : une
+**proposition**, rien n'est écrit en base. Le hub la fait valider (rapprochement
+avec les comptes existants, taux EUR/MAD) puis enregistre lui-même via la RLS
+des comptes manuels.
+
+- Auth : JWT de session Supabase en `Authorization`, réservé à `OWNER_USER_ID` ;
+  CORS limité à `ALLOWED_ORIGINS` (`wrangler.jsonc`).
+- Secret requis : `pnpm exec wrangler secret put ANTHROPIC_API_KEY` (sans lui,
+  `/scan` répond 502 `scan_failed` ; le reste du worker n'en dépend pas).
+- Un solde illisible revient à `null` : le modèle n'estime jamais un montant.
+- La capture n'est ni stockée ni loguée (seuls le nombre de comptes et de
+  jetons le sont). Coût : quelques centimes par mois.
+- Codes d'erreur : `unauthorized` (401), `bad_request` (400),
+  `anthropic_key` / `anthropic_credit` / `scan_failed` (502).
+
 ## Compte IBKR pro (Flex Web Service)
 
 Un jeton Flex ne permet que de télécharger un rapport : lecture seule par

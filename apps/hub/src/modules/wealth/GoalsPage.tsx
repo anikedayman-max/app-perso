@@ -9,6 +9,7 @@ import {
   monthsBetween,
   projectWealth,
   requiredMonthly,
+  scopeEntity,
   type WealthCategory,
   type WealthEntity,
   type WealthGoal,
@@ -33,9 +34,9 @@ export function GoalsPage() {
     active
       .filter((a) => (category === null || a.category === category) && (entity === null || a.entity === entity))
       .reduce((s, a) => s + (latest.get(a.id)?.value_eur ?? 0), 0);
-  const scopeEntity = scope === 'all' ? null : scope;
+  const entityScope = scopeEntity(scope);
   // Un objectif perso n'apparaît pas dans la vue Pro, et inversement ; un objectif global est toujours visible.
-  const visible = goals.data.filter((g) => scopeEntity === null || g.entity === null || g.entity === scopeEntity);
+  const visible = goals.data.filter((g) => entityScope === null || g.entity === null || g.entity === entityScope);
 
   return (
     <div className="space-y-4">
@@ -43,7 +44,7 @@ export function GoalsPage() {
         <GoalCard key={g.id} goal={g} current={valueOf(g.scope, g.entity)} />
       ))}
       <GoalForm key={goals.data.length} />
-      <Simulator key={scope} netWorth={valueOf(null, scopeEntity)} />
+      <Simulator key={scope} netWorth={valueOf(null, entityScope)} />
     </div>
   );
 }

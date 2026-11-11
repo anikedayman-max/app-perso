@@ -1,10 +1,12 @@
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
 import { AccountPage } from './AccountPage';
 import { AccountsPage } from './AccountsPage';
+import { CapturePage } from './CapturePage';
 import { GoalsPage } from './GoalsPage';
 import { NewAccountPage } from './NewAccountPage';
 import { OverviewPage } from './OverviewPage';
 import { PositionsPage } from './PositionsPage';
+import { ViewPage } from './ViewPage';
 import { BASE, ScopeProvider, ScopeSwitch } from './ui';
 
 // Chemins absolus : sous une route "patrimoine/*", un lien relatif se résout
@@ -31,7 +33,7 @@ export default function WealthModule() {
       <div className="mx-auto max-w-2xl space-y-4">
         {showTabs && (
           <nav className="sticky top-[calc(3rem+env(safe-area-inset-top))] z-[5] -mx-4 space-y-2 bg-neutral-50/90 px-4 py-2 backdrop-blur dark:bg-neutral-950/90">
-            <ScopeSwitch />
+            {pathname.replace(/\/$/, '') !== BASE && <ScopeSwitch />}
             <div className="flex rounded-2xl bg-neutral-200/60 p-1 text-sm dark:bg-neutral-800/60">
               {tabs.map((t) => (
                 <NavLink
@@ -53,10 +55,12 @@ export default function WealthModule() {
         )}
         <Routes>
           <Route index element={<OverviewPage />} />
+          <Route path="vue/:view" element={<ViewPage />} />
           <Route path="positions" element={<PositionsPage />} />
           <Route path="objectifs" element={<GoalsPage />} />
           <Route path="comptes" element={<AccountsPage />} />
           <Route path="comptes/nouveau" element={<NewAccountPage />} />
+          <Route path="comptes/capture" element={<CapturePage />} />
           <Route path="comptes/:id" element={<AccountPage />} />
           <Route path="*" element={<Navigate to={BASE} replace />} />
         </Routes>

@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { WEALTH_ENTITY_LABELS, type WealthAccount, type WealthCategory, type WealthEntity, type WealthZone } from '@perso/shared';
+import { WEALTH_ENTITY_LABELS, WEALTH_VIEWS, parseScope, type WealthCategory, type WealthEntity, type WealthScope, type WealthView, type WealthZone } from '@perso/shared';
 
 // Composants propres au module (CLAUDE.md §10.5 : on ne dépend pas des autres
 // modules). Accent indigo, pour distinguer Patrimoine des autres modules.
@@ -45,20 +45,19 @@ export const MANUAL_CURRENCIES = ['EUR', 'MAD', 'USD', 'GBP', 'CHF'] as const;
 
 // ------------------------------------------------------- périmètre perso/pro
 
-export type Scope = 'all' | WealthEntity;
+export type Scope = WealthScope;
 const SCOPE_KEY = 'wealth:scope';
 const ScopeCtx = createContext<{ scope: Scope; setScope: (s: Scope) => void }>({ scope: 'all', setScope: () => {} });
 
 function readScope(): Scope {
   try {
-    const v = localStorage.getItem(SCOPE_KEY);
-    return v === 'perso' || v === 'pro' ? v : 'all';
+    return parseScope(localStorage.getItem(SCOPE_KEY));
   } catch {
     return 'all';
   }
 }
 
-/** Filtre Tout / Perso / Pro partagé par tous les écrans du module (mémorisé sur l'appareil). */
+/** Filtre Tout / France Perso / France Pro / Maroc Perso / Maroc Pro partagé par les écrans du module (mémorisé sur l'appareil). */
 export function ScopeProvider({ children }: { children: ReactNode }) {
   const [scope, set] = useState<Scope>(readScope);
   const setScope = (s: Scope) => {
@@ -72,14 +71,19 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
   return <ScopeCtx.Provider value={{ scope, setScope }}>{children}</ScopeCtx.Provider>;
 }
 export const useScope = () => useContext(ScopeCtx);
-export const inScope = (a: Pick<WealthAccount, 'entity'>, scope: Scope) => scope === 'all' || a.entity === scope;
+
+export const VIEW_STYLE: Record<WealthView, { flag: string; short: string; bar: string }> = {
+  'fr-perso': { flag: '🇫🇷', short: 'Perso', bar: 'bg-indigo-500' },
+  'fr-pro': { flag: '🇫🇷', short: 'Pro', bar: 'bg-emerald-500' },
+  'ma-perso': { flag: '🇲🇦', short: 'Perso', bar: 'bg-rose-500' },
+  'ma-pro': { flag: '🇲🇦', short: 'Pro', bar: 'bg-amber-500' },
+};
 
 export function ScopeSwitch() {
   const { scope, setScope } = useScope();
   const opts: { v: Scope; label: string }[] = [
     { v: 'all', label: 'Tout' },
-    { v: 'perso', label: `${ENTITY_STYLE.perso.icon} ${WEALTH_ENTITY_LABELS.perso}` },
-    { v: 'pro', label: `${ENTITY_STYLE.pro.icon} ${WEALTH_ENTITY_LABELS.pro}` },
+    ...WEALTH_VIEWS.map((v) => ({ v: v as Scope, label: `${VIEW_STYLE[v].flag} ${VIEW_STYLE[v].short}` })),
   ];
   return (
     <div className="flex rounded-2xl bg-neutral-200/60 p-1 text-sm dark:bg-neutral-800/60" role="radiogroup" aria-label="Périmètre">
@@ -90,7 +94,7 @@ export function ScopeSwitch() {
           role="radio"
           aria-checked={scope === o.v}
           onClick={() => setScope(o.v)}
-          className={`flex-1 rounded-xl py-1.5 transition ${scope === o.v ? 'bg-white font-semibold shadow-sm dark:bg-neutral-900' : 'text-neutral-500'}`}
+          className={`flex-1 whitespace-nowrap rounded-xl px-1 py-1.5 transition ${scope === o.v ? 'bg-white font-semibold shadow-sm dark:bg-neutral-900' : 'text-neutral-500'}`}
         >
           {o.label}
         </button>

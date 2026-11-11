@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
-import { WEALTH_CATEGORIES, WEALTH_CATEGORY_LABELS, WEALTH_SOURCE_LABELS, latestByAccount } from '@perso/shared';
+import { WEALTH_CATEGORIES, WEALTH_CATEGORY_LABELS, WEALTH_SOURCE_LABELS, inScope, latestByAccount } from '@perso/shared';
 import { useAccounts, useSnapshots } from './api';
-import { BASE, CATEGORY_STYLE, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE, card, fmtDay, fmtEur, inScope, primaryBtn, useScope } from './ui';
+import { BASE, CATEGORY_STYLE, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE, card, fmtDay, fmtEur, primaryBtn, useScope } from './ui';
 
 /** Comptes groupés par catégorie, avec leur dernière valeur. */
 export function AccountsPage() {

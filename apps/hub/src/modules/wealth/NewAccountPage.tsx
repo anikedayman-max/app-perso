@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   WEALTH_CATEGORIES,
   WEALTH_CATEGORY_LABELS,
@@ -7,6 +7,8 @@ import {
   WEALTH_ENTITY_LABELS,
   WEALTH_ZONES,
   WEALTH_ZONE_LABELS,
+  viewParts,
+  wealthView,
   type WealthCategory,
   type WealthEntity,
   type WealthZone,
@@ -21,12 +23,16 @@ export function NewAccountPage() {
   const navigate = useNavigate();
   const create = useCreateAccount();
   const { scope } = useScope();
+  const [params] = useSearchParams();
+  // Vue d'origine (?view=) ou, à défaut, filtre en cours : préremplit perso / pro et la zone.
+  const origin = wealthView.safeParse(params.get('view') ?? scope);
+  const from = origin.success ? viewParts(origin.data) : null;
   const [name, setName] = useState('');
   const [institution, setInstitution] = useState('');
-  const [entity, setEntity] = useState<WealthEntity>(scope === 'pro' ? 'pro' : 'perso');
-  const [zone, setZone] = useState<WealthZone>('fr');
+  const [entity, setEntity] = useState<WealthEntity>(from?.entity ?? 'perso');
+  const [zone, setZone] = useState<WealthZone>(from?.country === 'ma' ? 'ma' : 'fr');
   const [category, setCategory] = useState<WealthCategory>('cash');
-  const [currency, setCurrency] = useState<string>('EUR');
+  const [currency, setCurrency] = useState<string>(from?.country === 'ma' ? 'MAD' : 'EUR');
   const [amount, setAmount] = useState('');
   const [rate, setRate] = useState('');
 
