@@ -1,22 +1,23 @@
 import { Link } from 'react-router';
-import { WEALTH_CATEGORY_LABELS, addDays, latestByAccount, netWorthSeries, wealthAllocation } from '@perso/shared';
+import { WEALTH_CATEGORY_LABELS, WEALTH_ENTITY_LABELS, WEALTH_ZONE_LABELS, addDays, latestByAccount, netWorthSeries, wealthAllocation, wealthBreakdown } from '@perso/shared';
 import { today, useAccounts, useSnapshots } from './api';
-import { BASE, CATEGORY_STYLE, Delta, EmptyState, ErrorBanner, Skeleton, card, fmtDay, fmtEur, fmtPct, primaryBtn } from './ui';
+import { BASE, CATEGORY_STYLE, Delta, ENTITY_STYLE, EmptyState, ErrorBanner, Skeleton, ZONE_STYLE, card, fmtDay, fmtEur, fmtPct, inScope, primaryBtn, useScope } from './ui';
 
 /** Patrimoine net, variation 1 mois / 1 an, courbe et répartition par classe. */
 export function OverviewPage() {
   const accounts = useAccounts();
   const snapshots = useSnapshots();
+  const { scope } = useScope();
   if (accounts.isPending || snapshots.isPending) return <Skeleton className="h-96" />;
   if (accounts.error) return <ErrorBanner error={accounts.error} />;
   if (snapshots.error) return <ErrorBanner error={snapshots.error} />;
 
-  const active = accounts.data.filter((a) => !a.archived);
+  const active = accounts.data.filter((a) => !a.archived && inScope(a, scope));
   if (active.length === 0) {
     return (
       <EmptyState
         icon="💰"
-        title="Aucun compte pour l’instant"
+        title={scope === 'all' ? 'Aucun compte pour l’instant' : `Aucun compte ${WEALTH_ENTITY_LABELS[scope].toLowerCase()}`}
         action={
           <Link to={`${BASE}/comptes/nouveau`} className={`${primaryBtn} w-full`}>
             Ajouter un compte
@@ -47,7 +48,7 @@ export function OverviewPage() {
   return (
     <div className="space-y-4">
       <section className={`${card} p-5`}>
-        <p className="text-sm text-neutral-500">Patrimoine net</p>
+        <p className="text-sm text-neutral-500">Patrimoine net{scope !== 'all' && ` · ${WEALTH_ENTITY_LABELS[scope]}`}</p>
         <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums">{fmtEur(total)}</p>
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
           <span>
@@ -64,6 +65,16 @@ export function OverviewPage() {
       </section>
 
       <Allocation accounts={active} latest={latest} />
+      {scope === 'all' && (
+        <Split
+          title="Perso / Pro"
+          rows={wealthBreakdown(active, latest, (a) => a.entity).map((r) => ({ ...r, label: `${ENTITY_STYLE[r.key].icon} ${WEALTH_ENTITY_LABELS[r.key]}`, bar: ENTITY_STYLE[r.key].bar }))}
+        />
+      )}
+      <Split
+        title="Par zone"
+        rows={wealthBreakdown(active, latest, (a) => a.zone).map((r) => ({ ...r, label: `${ZONE_STYLE[r.key].icon} ${WEALTH_ZONE_LABELS[r.key]}`, bar: ZONE_STYLE[r.key].bar }))}
+      />
     </div>
   );
 }
@@ -123,6 +134,33 @@ function Allocation({ accounts, latest }: { accounts: Parameters<typeof wealthAl
             <span className="flex-1">
               {CATEGORY_STYLE[r.category].icon} {WEALTH_CATEGORY_LABELS[r.category]}
             </span>
+            <span className="w-14 text-right text-neutral-500 tabular-nums">{r.pct ? fmtPct(r.pct) : ''}</span>
+            <span className="w-28 text-right font-medium tabular-nums">{fmtEur(r.value)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Barre empilée + légende pour une ventilation (perso/pro, zone). Masquée s'il n'y a qu'une part. */
+function Split({ title, rows }: { title: string; rows: { key: string; label: string; bar: string; value: number; pct: number }[] }) {
+  if (rows.length < 2) return null;
+  return (
+    <section className={`${card} space-y-4 p-5`}>
+      <h2 className="text-sm font-semibold">{title}</h2>
+      <div className="flex h-3 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800" aria-hidden>
+        {rows
+          .filter((r) => r.value > 0)
+          .map((r) => (
+            <span key={r.key} className={r.bar} style={{ width: `${r.pct * 100}%` }} />
+          ))}
+      </div>
+      <ul className="space-y-2">
+        {rows.map((r) => (
+          <li key={r.key} className="flex items-center gap-3 text-sm">
+            <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${r.bar}`} />
+            <span className="flex-1">{r.label}</span>
             <span className="w-14 text-right text-neutral-500 tabular-nums">{r.pct ? fmtPct(r.pct) : ''}</span>
             <span className="w-28 text-right font-medium tabular-nums">{fmtEur(r.value)}</span>
           </li>

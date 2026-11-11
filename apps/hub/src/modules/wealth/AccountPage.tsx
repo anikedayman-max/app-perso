@@ -1,8 +1,21 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
-import { WEALTH_CATEGORIES, WEALTH_CATEGORY_LABELS, WEALTH_SOURCE_LABELS, type WealthAccount, type WealthCategory, type WealthSnapshot } from '@perso/shared';
+import {
+  WEALTH_CATEGORIES,
+  WEALTH_CATEGORY_LABELS,
+  WEALTH_ENTITIES,
+  WEALTH_ENTITY_LABELS,
+  WEALTH_SOURCE_LABELS,
+  WEALTH_ZONES,
+  WEALTH_ZONE_LABELS,
+  type WealthAccount,
+  type WealthCategory,
+  type WealthEntity,
+  type WealthSnapshot,
+  type WealthZone,
+} from '@perso/shared';
 import { today, useAccounts, useDeleteAccount, useDeleteSnapshot, useHoldings, useSaveSnapshot, useSnapshots, useUpdateAccount } from './api';
-import { BASE, CATEGORY_STYLE, ErrorBanner, Skeleton, card, dangerBtn, field, fmtDay, fmtEur, fmtMoney, fmtNum, fmtPct, ghostBtn, parseAmount, primaryBtn } from './ui';
+import { BASE, CATEGORY_STYLE, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE, card, dangerBtn, field, fmtDay, fmtEur, fmtMoney, fmtNum, fmtPct, ghostBtn, parseAmount, parseRate, primaryBtn, round2 } from './ui';
 
 /** Détail d'un compte : valeur, historique, lignes (IBKR), saisie (manuel). */
 export function AccountPage() {
@@ -23,8 +36,9 @@ export function AccountPage() {
         ‹ Comptes
       </Link>
       <section className={`${card} p-5`}>
-        <p className="text-sm text-neutral-500">
-          {CATEGORY_STYLE[account.category].icon} {WEALTH_CATEGORY_LABELS[account.category]} · {account.institution ?? WEALTH_SOURCE_LABELS[account.source]}
+        <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-neutral-500">
+          <EntityPill entity={account.entity} />
+          {ZONE_STYLE[account.zone].icon} {CATEGORY_STYLE[account.category].icon} {WEALTH_CATEGORY_LABELS[account.category]} · {account.institution ?? WEALTH_SOURCE_LABELS[account.source]}
         </p>
         <h1 className="mt-1 text-xl font-semibold">{account.name}</h1>
         <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{history[0] ? fmtEur(history[0].value_eur, true) : '—'}</p>
@@ -34,37 +48,51 @@ export function AccountPage() {
             {account.currency !== 'EUR' && ` · ${fmtMoney(history[0].value, account.currency)}`}
           </p>
         )}
-        {!manual && <p className="mt-2 text-xs text-neutral-500">Synchronisé par l’agent planifié ({WEALTH_SOURCE_LABELS[account.source]}), lecture seule ici.</p>}
+        {!manual && <p className="mt-2 text-xs text-neutral-500">Relevé automatique ({WEALTH_SOURCE_LABELS[account.source]}), lecture seule ici.</p>}
       </section>
 
-      {manual && <SnapshotForm accountId={account.id} history={history} />}
+      {manual && <SnapshotForm accountId={account.id} currency={account.currency} history={history} />}
       {!manual && <Holdings accountId={account.id} />}
-      <History history={history} editable={manual} />
+      <History history={history} editable={manual} currency={account.currency} />
       <Settings account={account} />
     </div>
   );
 }
 
-function SnapshotForm({ accountId, history }: { accountId: string; history: WealthSnapshot[] }) {
+function SnapshotForm({ accountId, currency, history }: { accountId: string; currency: string; history: WealthSnapshot[] }) {
   const save = useSaveSnapshot();
+  const foreign = currency !== 'EUR';
+  // Dernier taux utilisé pour ce compte (1 EUR = x devise), proposé par défaut.
+  const last = history.find((s) => s.value_eur !== 0 && s.value !== 0);
   const [day, setDay] = useState(today());
   const [amount, setAmount] = useState('');
+  const [rate, setRate] = useState(foreign && last ? String(Math.round((last.value / last.value_eur) * 10000) / 10000).replace('.', ',') : '');
   const value = parseAmount(amount);
-  const valid = value !== null && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= today();
+  const fx = foreign ? parseRate(rate) : 1;
+  const valueEur = value !== null && fx ? round2(value / fx) : null;
+  const valid = valueEur !== null && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= today();
   const existing = history.find((s) => s.as_of === day);
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (valid) save.mutate({ account_id: accountId, as_of: day, value: value! }, { onSuccess: () => setAmount('') });
+    if (valid) save.mutate({ account_id: accountId, as_of: day, value: value!, value_eur: valueEur! }, { onSuccess: () => setAmount('') });
   }
 
   return (
     <form onSubmit={submit} className={`${card} space-y-3 p-5`}>
       <h2 className="text-sm font-semibold">Saisir une valeur</h2>
-      <div className="flex gap-2">
-        <input type="date" className={`${field} w-40`} value={day} max={today()} onChange={(e) => setDay(e.target.value)} aria-label="Date" />
-        <input className={`${field} flex-1 tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant €" aria-label="Montant en euros" />
+      <div className="grid grid-cols-[10rem_1fr] gap-2">
+        <input type="date" className={field} value={day} max={today()} onChange={(e) => setDay(e.target.value)} aria-label="Date" />
+        <input className={`${field} tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`Montant ${currency}`} aria-label={`Montant en ${currency}`} />
       </div>
+      {foreign && (
+        <label className="flex items-center gap-2 text-sm">
+          <span className="shrink-0 text-neutral-500">1 EUR =</span>
+          <input className={`${field} tabular-nums`} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="taux" aria-label={`Taux : nombre de ${currency} pour 1 euro`} />
+          <span className="shrink-0 text-neutral-500">{currency}</span>
+        </label>
+      )}
+      {foreign && valueEur !== null && <p className="text-xs text-neutral-500">soit {fmtEur(valueEur, true)}</p>}
       {existing && <p className="text-xs text-neutral-500">Remplace la valeur du {fmtDay(day)} ({fmtEur(existing.value_eur, true)}).</p>}
       <ErrorBanner error={save.error} />
       <button type="submit" className={`${primaryBtn} w-full`} disabled={!valid || save.isPending}>
@@ -114,7 +142,7 @@ function Holdings({ accountId }: { accountId: string }) {
   );
 }
 
-function History({ history, editable }: { history: WealthSnapshot[]; editable: boolean }) {
+function History({ history, editable, currency }: { history: WealthSnapshot[]; editable: boolean; currency: string }) {
   const del = useDeleteSnapshot();
   if (history.length === 0) return null;
   return (
@@ -132,7 +160,10 @@ function History({ history, editable }: { history: WealthSnapshot[]; editable: b
                   {fmtEur(s.value_eur - prev.value_eur)}
                 </span>
               )}
-              <span className="w-28 text-right tabular-nums">{fmtEur(s.value_eur, true)}</span>
+              <span className="w-32 text-right tabular-nums">
+                {fmtEur(s.value_eur, true)}
+                {currency !== 'EUR' && <span className="block text-xs text-neutral-500">{fmtMoney(s.value, currency)}</span>}
+              </span>
               {editable && (
                 <button type="button" className="text-neutral-400" onClick={() => del.mutate(s.id)} aria-label={`Supprimer la valeur du ${fmtDay(s.as_of)}`}>
                   ✕
@@ -152,11 +183,58 @@ function Settings({ account }: { account: WealthAccount }) {
   const update = useUpdateAccount();
   const remove = useDeleteAccount();
   const [confirm, setConfirm] = useState(false);
+  const [name, setName] = useState(account.name);
+  const [institution, setInstitution] = useState(account.institution ?? '');
   const manual = account.source === 'manual';
+  const renamed = name.trim() !== account.name || (institution.trim() || null) !== account.institution;
+
+  function rename(e: FormEvent) {
+    e.preventDefault();
+    if (name.trim() && renamed) update.mutate({ id: account.id, name: name.trim(), institution: institution.trim() || null });
+  }
+
   return (
     <section className={`${card} flex flex-wrap items-center gap-2 p-4`}>
+      <h2 className="w-full text-sm font-semibold">Réglages du compte</h2>
+      {manual && (
+        <form onSubmit={rename} className="flex w-full flex-wrap gap-2">
+          <input className={`${field} min-w-0 flex-1`} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label="Nom du compte" />
+          <input className={`${field} min-w-0 flex-1`} value={institution} onChange={(e) => setInstitution(e.target.value)} maxLength={80} placeholder="Établissement" aria-label="Établissement" />
+          {renamed && (
+            <button type="submit" className={primaryBtn} disabled={!name.trim() || update.isPending}>
+              Renommer
+            </button>
+          )}
+        </form>
+      )}
       <select
         className={`${field} w-auto flex-1`}
+        value={account.entity}
+        onChange={(e) => update.mutate({ id: account.id, entity: e.target.value as WealthEntity })}
+        disabled={update.isPending}
+        aria-label="Perso ou pro"
+      >
+        {WEALTH_ENTITIES.map((x) => (
+          <option key={x} value={x}>
+            {WEALTH_ENTITY_LABELS[x]}
+          </option>
+        ))}
+      </select>
+      <select
+        className={`${field} w-auto flex-1`}
+        value={account.zone}
+        onChange={(e) => update.mutate({ id: account.id, zone: e.target.value as WealthZone })}
+        disabled={update.isPending}
+        aria-label="Zone"
+      >
+        {WEALTH_ZONES.map((z) => (
+          <option key={z} value={z}>
+            {WEALTH_ZONE_LABELS[z]}
+          </option>
+        ))}
+      </select>
+      <select
+        className={`${field} w-full`}
         value={account.category}
         onChange={(e) => update.mutate({ id: account.id, category: e.target.value as WealthCategory })}
         disabled={update.isPending}

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { latestByAccount, wealthAccounts, wealthGoals, wealthHoldings, wealthSnapshots, zonedToday, type WealthCategory, type WealthSnapshot } from '@perso/shared';
+import { latestByAccount, wealthAccounts, wealthGoals, wealthHoldings, wealthSnapshots, zonedToday, type WealthCategory, type WealthEntity, type WealthSnapshot, type WealthZone } from '@perso/shared';
 import { supabase } from '../../lib/supabase';
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -96,7 +96,7 @@ export function useGoals() {
 export function useSaveGoal() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: async ({ id, ...v }: { id?: string; name: string; target_eur: number; target_date: string; scope: WealthCategory | null; expected_return: number }) => {
+    mutationFn: async ({ id, ...v }: { id?: string; name: string; target_eur: number; target_date: string; scope: WealthCategory | null; entity: WealthEntity | null; expected_return: number }) => {
       const { error } = id ? await supabase.from('wealth_goals').update(v).eq('id', id) : await supabase.from('wealth_goals').insert(v);
       if (error) throw error;
     },
@@ -123,19 +123,32 @@ function useInvalidate() {
   return () => qc.invalidateQueries({ queryKey: keys.all });
 }
 
-/** Comptes manuels en euros (v1) : value_eur = value. */
+/**
+ * Compte manuel, dans sa devise. La valeur de départ est facultative ;
+ * value_eur est la contre-valeur calculée par l'écran (taux saisi).
+ */
 export function useCreateAccount() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: async (v: { name: string; institution: string | null; category: WealthCategory; value: number; as_of: string }) => {
+    mutationFn: async (v: {
+      name: string;
+      institution: string | null;
+      category: WealthCategory;
+      entity: WealthEntity;
+      zone: WealthZone;
+      currency: string;
+      first: { as_of: string; value: number; value_eur: number } | null;
+    }) => {
       const { data, error } = await supabase
         .from('wealth_accounts')
-        .insert({ name: v.name, institution: v.institution, category: v.category, currency: 'EUR', source: 'manual' })
+        .insert({ name: v.name, institution: v.institution, category: v.category, entity: v.entity, zone: v.zone, currency: v.currency, source: 'manual' })
         .select('id')
         .single();
       if (error) throw error;
-      const { error: e2 } = await supabase.from('wealth_snapshots').insert({ account_id: data.id, as_of: v.as_of, value: v.value, value_eur: v.value });
-      if (e2) throw e2;
+      if (v.first) {
+        const { error: e2 } = await supabase.from('wealth_snapshots').insert({ account_id: data.id, ...v.first });
+        if (e2) throw e2;
+      }
       return data.id as string;
     },
     onSettled: invalidate,
@@ -145,7 +158,7 @@ export function useCreateAccount() {
 export function useUpdateAccount() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: async ({ id, ...patch }: { id: string; name?: string; institution?: string | null; category?: WealthCategory; archived?: boolean }) => {
+    mutationFn: async ({ id, ...patch }: { id: string; name?: string; institution?: string | null; category?: WealthCategory; entity?: WealthEntity; zone?: WealthZone; archived?: boolean }) => {
       const { error } = await supabase.from('wealth_accounts').update(patch).eq('id', id);
       if (error) throw error;
     },
@@ -168,8 +181,8 @@ export function useDeleteAccount() {
 export function useSaveSnapshot() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: async (v: { account_id: string; as_of: string; value: number }) => {
-      const { error } = await supabase.from('wealth_snapshots').upsert({ ...v, value_eur: v.value }, { onConflict: 'account_id,as_of' });
+    mutationFn: async (v: { account_id: string; as_of: string; value: number; value_eur: number }) => {
+      const { error } = await supabase.from('wealth_snapshots').upsert(v, { onConflict: 'account_id,as_of' });
       if (error) throw error;
     },
     onSettled: invalidate,

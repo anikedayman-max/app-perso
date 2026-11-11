@@ -10,6 +10,7 @@
   // Pas de route front : le hub lit et écrit les comptes manuels en base (RLS).
 
   // Valeurs NON secrètes. Secret via `wrangler secret put` : SUPABASE_SECRET_KEY
+  // Secrets facultatifs (compte IBKR pro) : IBKR_FLEX_TOKEN, IBKR_FLEX_QUERY_ID
   "vars": {
     "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
     "OWNER_USER_ID": "cb5820ce-bea8-4baf-8667-c5c0265ff81d",

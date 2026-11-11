@@ -1,19 +1,20 @@
 import { Link } from 'react-router';
 import { WEALTH_CATEGORIES, WEALTH_CATEGORY_LABELS, WEALTH_SOURCE_LABELS, latestByAccount } from '@perso/shared';
 import { useAccounts, useSnapshots } from './api';
-import { BASE, CATEGORY_STYLE, ErrorBanner, Skeleton, card, fmtDay, fmtEur, primaryBtn } from './ui';
+import { BASE, CATEGORY_STYLE, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE, card, fmtDay, fmtEur, inScope, primaryBtn, useScope } from './ui';
 
 /** Comptes groupés par catégorie, avec leur dernière valeur. */
 export function AccountsPage() {
   const accounts = useAccounts();
   const snapshots = useSnapshots();
+  const { scope } = useScope();
   if (accounts.isPending || snapshots.isPending) return <Skeleton className="h-96" />;
   if (accounts.error) return <ErrorBanner error={accounts.error} />;
   if (snapshots.error) return <ErrorBanner error={snapshots.error} />;
 
   const latest = latestByAccount(snapshots.data);
-  const active = accounts.data.filter((a) => !a.archived);
-  const archived = accounts.data.filter((a) => a.archived);
+  const active = accounts.data.filter((a) => !a.archived && inScope(a, scope));
+  const archived = accounts.data.filter((a) => a.archived && inScope(a, scope));
 
   return (
     <div className="space-y-4">
@@ -39,9 +40,12 @@ export function AccountsPage() {
                   <li key={a.id}>
                     <Link to={`${BASE}/comptes/${a.id}`} className="flex items-center gap-3 px-5 py-3 active:bg-neutral-50 dark:active:bg-neutral-800/50">
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{a.name}</span>
+                        <span className="flex items-center gap-1.5 text-sm font-medium">
+                          <span className="truncate">{a.name}</span>
+                          {scope === 'all' && <EntityPill entity={a.entity} />}
+                        </span>
                         <span className="block truncate text-xs text-neutral-500">
-                          {a.institution ?? WEALTH_SOURCE_LABELS[a.source]}
+                          {ZONE_STYLE[a.zone].icon} {a.institution ?? WEALTH_SOURCE_LABELS[a.source]}
                           {l && ` · ${fmtDay(l.as_of)}`}
                         </span>
                       </span>

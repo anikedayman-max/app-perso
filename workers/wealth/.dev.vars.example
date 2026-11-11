@@ -3,3 +3,6 @@
 SUPABASE_SECRET_KEY=sb_secret_xxx
 # Pour tester en local avec un jeton de test (remplace la valeur vide de wrangler.jsonc) :
 # AGENT_TOKEN_SHA256=<sha256 de agt_test_local…>
+# Facultatif : relevé du compte IBKR pro par le Flex Web Service (voir AGENT.md).
+# IBKR_FLEX_TOKEN=000000000000000000000000
+# IBKR_FLEX_QUERY_ID=0000000

@@ -60,7 +60,8 @@ la charge utile avec Zod et reste le seul à écrire en base. Périmètre du jet
 lire le profil du module, déposer un résultat. Jamais d'accès Supabase direct
 pour l'agent. Auth : `isAgentRequest` (`workers/_shared/src/agent.ts`).
 Modèles : `workers/grocery/src/agent.ts`, `workers/training/src/agent.ts`,
-`workers/news/src/agent.ts` (quotidien : l'agent lit le web lui-même ; le
+`workers/wealth/src/agent.ts` (relevé du patrimoine ; le même
+worker relève aussi un compte IBKR par le Flex Web Service), `workers/news/src/agent.ts` (quotidien : l'agent lit le web lui-même ; le
 cron du même worker, alternative par l'API, transmet le début des flux RSS à
 Haiku sans les parser).
 

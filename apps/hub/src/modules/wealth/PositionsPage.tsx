@@ -1,12 +1,13 @@
 import { aggregatePositions } from '@perso/shared';
 import { useAccounts, useLatestHoldings, useSnapshots } from './api';
-import { EmptyState, ErrorBanner, Skeleton, card, fmtEur, fmtMoney, fmtNum, fmtPct } from './ui';
+import { EmptyState, ErrorBanner, Skeleton, card, fmtEur, fmtMoney, fmtNum, fmtPct, inScope, useScope } from './ui';
 
 /** Positions additionnées : un même titre détenu sur plusieurs comptes = une ligne. */
 export function PositionsPage() {
   const accounts = useAccounts();
   const snapshots = useSnapshots();
-  const active = (accounts.data ?? []).filter((a) => !a.archived);
+  const { scope } = useScope();
+  const active = (accounts.data ?? []).filter((a) => !a.archived && inScope(a, scope));
   const holdings = useLatestHoldings(
     active.map((a) => a.id),
     snapshots.data,

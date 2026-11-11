@@ -6,7 +6,7 @@ const isoTs = z.iso.datetime({ offset: true });
 // Constantes préfixées WEALTH_ : index.ts réexporte tous les modules avec
 // `export *`, un CATEGORIES nu entrerait en collision.
 
-export const WEALTH_CATEGORIES = ['cash', 'livret', 'pea', 'cto', 'assurance_vie', 'crypto', 'immobilier', 'autre'] as const;
+export const WEALTH_CATEGORIES = ['cash', 'livret', 'pea', 'cto', 'assurance_vie', 'crypto', 'immobilier', 'or', 'materiel', 'autre'] as const;
 export const wealthCategory = z.enum(WEALTH_CATEGORIES);
 export type WealthCategory = z.infer<typeof wealthCategory>;
 export const WEALTH_CATEGORY_LABELS: Record<WealthCategory, string> = {
@@ -17,17 +17,31 @@ export const WEALTH_CATEGORY_LABELS: Record<WealthCategory, string> = {
   assurance_vie: 'Assurance-vie',
   crypto: 'Crypto',
   immobilier: 'Immobilier',
+  or: 'Or',
+  materiel: 'Matériel',
   autre: 'Autres',
 };
 
-export const WEALTH_SOURCES = ['manual', 'ibkr', 'qonto'] as const;
+export const WEALTH_SOURCES = ['manual', 'ibkr', 'qonto', 'ibkr_flex'] as const;
 export const wealthSource = z.enum(WEALTH_SOURCES);
 export type WealthSource = z.infer<typeof wealthSource>;
 export const WEALTH_SOURCE_LABELS: Record<WealthSource, string> = {
   manual: 'Saisie manuelle',
   ibkr: 'Interactive Brokers',
   qonto: 'Qonto',
+  ibkr_flex: 'Interactive Brokers (Flex)',
 };
+
+/** Perso = patrimoine privé ; pro = la société (SASU). */
+export const WEALTH_ENTITIES = ['perso', 'pro'] as const;
+export const wealthEntity = z.enum(WEALTH_ENTITIES);
+export type WealthEntity = z.infer<typeof wealthEntity>;
+export const WEALTH_ENTITY_LABELS: Record<WealthEntity, string> = { perso: 'Perso', pro: 'Pro' };
+
+export const WEALTH_ZONES = ['fr', 'ma', 'intl'] as const;
+export const wealthZone = z.enum(WEALTH_ZONES);
+export type WealthZone = z.infer<typeof wealthZone>;
+export const WEALTH_ZONE_LABELS: Record<WealthZone, string> = { fr: 'France', ma: 'Maroc', intl: 'International' };
 
 export const WEALTH_ASSET_CLASSES = ['action', 'etf', 'obligation', 'fonds', 'option', 'crypto', 'cash', 'autre'] as const;
 export const wealthAssetClass = z.enum(WEALTH_ASSET_CLASSES);
@@ -50,6 +64,8 @@ export const wealthAccounts = defineTable({
   source: wealthSource,
   external_ref: z.string().max(120).nullable(),
   archived: z.boolean(),
+  entity: wealthEntity,
+  zone: wealthZone,
 });
 export type WealthAccount = z.infer<typeof wealthAccounts.row>;
 
@@ -166,6 +182,20 @@ export function wealthAllocation(accounts: Pick<WealthAccount, 'id' | 'category'
     .sort((a, b) => b.value - a.value);
 }
 
+/** Total par clé (perso/pro, zone…), part calculée sur les valeurs positives. */
+export function wealthBreakdown<A extends { id: string }, K extends string>(accounts: A[], latest: Map<string, { value_eur: number }>, keyOf: (a: A) => K) {
+  const by = new Map<K, number>();
+  for (const a of accounts) {
+    const v = latest.get(a.id)?.value_eur;
+    if (v === undefined) continue;
+    by.set(keyOf(a), (by.get(keyOf(a)) ?? 0) + v);
+  }
+  const assets = [...by.values()].filter((v) => v > 0).reduce((s, v) => s + v, 0);
+  return [...by.entries()]
+    .map(([key, v]) => ({ key, value: cents(v), pct: assets > 0 && v > 0 ? v / assets : 0 }))
+    .sort((a, b) => b.value - a.value);
+}
+
 // ---------------------------------------------------------------- objectifs
 
 export const wealthGoals = defineTable({
@@ -174,6 +204,8 @@ export const wealthGoals = defineTable({
   target_eur: z.number().positive().max(1e12),
   target_date: day,
   scope: wealthCategory.nullable(),
+  /** null = perso + pro. */
+  entity: wealthEntity.nullable(),
   expected_return: z.number().min(-0.5).max(0.5),
 });
 export type WealthGoal = z.infer<typeof wealthGoals.row>;

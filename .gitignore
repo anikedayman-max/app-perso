@@ -16,3 +16,6 @@ dist/
 supabase/.temp/
 supabase/.branches/
 apps/hub/src/modules/certs/generated/
+
+# Données personnelles locales : jamais commitées
+PatrimoineV/
