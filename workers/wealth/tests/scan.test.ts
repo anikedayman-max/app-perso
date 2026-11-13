@@ -62,27 +62,39 @@ describe('sanitizeScan', () => {
 });
 
 describe('readCapture', () => {
-  const env = { ANTHROPIC_API_KEY: 'sk-ant-secret', CLAUDE_MODEL: undefined };
-  const reply = (text: string) =>
-    new Response(JSON.stringify({ content: [{ type: 'text', text }], usage: { input_tokens: 10, output_tokens: 5 } }), { status: 200 });
+  const reply = (content: string | null) => ({
+    choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
+    usage: { prompt_tokens: 669, completion_tokens: 446, total_tokens: 1115 },
+  });
+  const fakeAi = (out: unknown) => ({ run: vi.fn().mockResolvedValue(out) });
 
-  it('renvoie les comptes nettoyés et envoie la clé et l’image', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(reply('{"accounts":[{"name":"Courant","kind":"courant","balance":"1 200","currency":"MAD"}],"note":null}'));
-    const r = await readCapture(env, 'QUJD', ['Mon compte'], fetchImpl as unknown as typeof fetch);
+  it('appelle Workers AI avec le modèle configuré, l’image en data URL et les comptes connus', async () => {
+    const AI = fakeAi(reply('```json\n{"accounts":[{"name":"Courant","kind":"courant","balance":"1 200","currency":"MAD"}],"note":null}\n```'));
+    const r = await readCapture({ AI, CAPTURE_MODEL: '@cf/test/model' }, 'QUJD', ['Mon compte']);
     expect(r.accounts).toEqual([{ name: 'Courant', kind: 'courant', balance: 1200, currency: 'MAD' }]);
-    expect(r.inputTokens).toBe(10);
-    const [url, init] = fetchImpl.mock.calls[0]!;
-    expect(url).toBe('https://api.anthropic.com/v1/messages');
-    expect((init as RequestInit).headers).toMatchObject({ 'x-api-key': 'sk-ant-secret' });
-    const body = JSON.parse((init as RequestInit).body as string);
-    expect(body.messages[0].content[0]).toMatchObject({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'QUJD' } });
-    expect(JSON.stringify(body)).toContain('Mon compte');
+    expect(r.model).toBe('@cf/test/model');
+    expect(r.inputTokens).toBe(669);
+    const [model, input] = AI.run.mock.calls[0]!;
+    expect(model).toBe('@cf/test/model');
+    const user = (input as { messages: { role: string; content: unknown }[] }).messages.find((m) => m.role === 'user')!;
+    expect(user.content).toContainEqual({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,QUJD' } });
+    expect(JSON.stringify(user.content)).toContain('Mon compte');
   });
 
-  it('lève une erreur Anthropic sans divulguer la clé', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(new Response('invalid x-api-key', { status: 401 }));
-    const err = await readCapture(env, 'QUJD', [], fetchImpl as unknown as typeof fetch).catch((e: Error) => e);
-    expect(String(err)).toMatch(/Anthropic 401/);
-    expect(String(err)).not.toContain('sk-ant-secret');
+  it('utilise Gemma 4 par défaut', async () => {
+    const AI = fakeAi(reply('{"accounts":[],"note":"rien"}'));
+    const r = await readCapture({ AI }, 'QUJD', []);
+    expect(AI.run.mock.calls[0]![0]).toBe('@cf/google/gemma-4-26b-a4b-it');
+    expect(r).toMatchObject({ accounts: [], note: 'rien' });
+  });
+
+  it('lit aussi une réponse au format { response }', async () => {
+    const AI = fakeAi({ response: '{"accounts":[{"name":"X","kind":"titres","balance":5,"currency":null}],"note":null}' });
+    const r = await readCapture({ AI }, 'QUJD', []);
+    expect(r.accounts).toEqual([{ name: 'X', kind: 'titres', balance: 5, currency: null }]);
+  });
+
+  it('lève une erreur si le modèle ne renvoie aucun texte', async () => {
+    await expect(readCapture({ AI: fakeAi(reply(null)) }, 'QUJD', [])).rejects.toThrow();
   });
 });

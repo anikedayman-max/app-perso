@@ -10,6 +10,7 @@ interface ImportMetaEnv {
   /** URL publique du worker nutrition (https://nutrition.<compte>.workers.dev). Optionnelle. */
   readonly VITE_NUTRITION_WORKER_URL?: string;
   readonly VITE_WEALTH_WORKER_URL?: string;
+  readonly VITE_NEWS_WORKER_URL?: string;
 }
 
 interface ImportMeta {

@@ -206,8 +206,7 @@ export function useDeleteSnapshot() {
 const WORKER_URL = import.meta.env.VITE_WEALTH_WORKER_URL?.replace(/\/$/, '') ?? null;
 
 const SCAN_ERRORS: Record<string, string> = {
-  anthropic_credit: 'Crédit API Anthropic épuisé : recharge sur platform.claude.com > Billing.',
-  anthropic_key: 'Clé Anthropic refusée : vérifie ANTHROPIC_API_KEY dans le worker wealth.',
+  ai_quota: 'Limite gratuite de lecture atteinte pour aujourd’hui : réessaie demain ou saisis les soldes à la main.',
   unauthorized: 'Session expirée : déconnecte-toi puis reconnecte-toi.',
   bad_request: 'Capture illisible ou trop lourde : réessaie avec une autre image.',
   scan_failed: 'La lecture a échoué. Réessaie dans un instant.',

@@ -21,7 +21,7 @@ interface Row {
 }
 
 /**
- * Soldes marocains lus sur une capture d'écran : Claude propose, l'utilisateur
+ * Soldes marocains lus sur une capture d'écran : le modèle (Workers AI) propose, l'utilisateur
  * rapproche chaque ligne d'un compte, corrige, saisit le taux, puis valide.
  * Rien n'est écrit avant « Enregistrer ».
  */
@@ -162,7 +162,7 @@ export function CapturePage() {
         <button type="button" className={`${primaryBtn} w-full`} disabled={!image || scan.isPending} onClick={read}>
           {scan.isPending ? 'Lecture en cours…' : 'Lire la capture'}
         </button>
-        <p className="text-xs text-neutral-400">L’image est lue par Claude puis oubliée : rien n’est enregistré avant ta validation.</p>
+        <p className="text-xs text-neutral-400">L’image est lue par un modèle gratuit (Cloudflare Workers AI) puis oubliée : rien n’est enregistré avant ta validation.</p>
       </section>
 
       {rows && rows.length === 0 && (

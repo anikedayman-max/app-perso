@@ -62,7 +62,8 @@ pour l'agent. Auth : `isAgentRequest` (`workers/_shared/src/agent.ts`).
 Modèles : `workers/grocery/src/agent.ts`, `workers/training/src/agent.ts`,
 `workers/wealth/src/agent.ts` (relevé du patrimoine ; le même
 worker relève aussi un compte IBKR par le Flex Web Service, et lit les soldes
-d'une capture d'écran à la demande du hub par `POST /scan`, Claude vision), `workers/news/src/agent.ts` (quotidien : l'agent lit le web lui-même ; le
+d'une capture d'écran à la demande du hub par `POST /scan`, avec un modèle de
+vision Workers AI gratuit), `workers/news/src/agent.ts` (quotidien : l'agent lit le web lui-même ; le
 cron du même worker, alternative par l'API, transmet le début des flux RSS à
 Haiku sans les parser).
 
@@ -219,6 +220,10 @@ arbitrée en base sur `changed_at` (heure de l'action côté client, trigger
     (paramètres de requête, champs partiels), découper sinon.
   - Pas de retry ni d'alerte natifs sur les crons : `runJob` logue, à
     surveiller via `wrangler tail`.
+- **Workers AI (Free)** : 10 000 neurons par jour, remis à zéro à 00:00 UTC.
+  Utilisé par `wealth` (`POST /scan`, lecture de capture ≈ 20 neurons). Au-delà,
+  erreur 4006 jusqu'au lendemain. Certains modèles exigent le plan payant :
+  vérifier avant d'en changer (`CAPTURE_MODEL`).
 - **API Anthropic** : seul poste réellement payant, et **facturé à part de
   l'abonnement claude.ai** (Pro n'inclut aucun crédit API). Haiku pour les
   résumés récurrents ; `summarize()` tronque l'entrée (60k caractères par

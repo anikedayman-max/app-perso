@@ -34,7 +34,7 @@ const env = {
   OWNER_USER_ID: OWNER,
   TIMEZONE: 'Europe/Paris',
   ALLOWED_ORIGINS: 'https://hub.example,http://localhost:5173',
-  ANTHROPIC_API_KEY: 'sk-ant-x',
+  AI: { run: async () => ({}) },
 } as never;
 
 const image = 'A'.repeat(200);
@@ -80,8 +80,7 @@ describe('POST /scan', () => {
     expect(readCapture.mock.calls[0]![2]).toEqual(['Courant Attijari']);
   });
   it.each([
-    ['Anthropic 401: invalid', 'anthropic_key'],
-    ['Anthropic 400: credit balance is too low', 'anthropic_credit'],
+    ['AiError: 4006: you have used up your daily free allocation of 10,000 neurons', 'ai_quota'],
     ['boum', 'scan_failed'],
   ])('traduit %s en %s', async (message, code) => {
     asOwner();
@@ -92,12 +91,12 @@ describe('POST /scan', () => {
   });
 });
 
-describe('POST /scan sans clé Anthropic', () => {
-  it('répond 502 anthropic_key avec les en-têtes CORS, sans appeler Claude', async () => {
+describe('POST /scan sans liaison Workers AI', () => {
+  it('répond 502 scan_failed avec les en-têtes CORS, sans lire la capture', async () => {
     asOwner();
-    const res = await call({ body: valid(), headers: { authorization: 'Bearer t' }, origin: 'https://hub.example' }, '/scan', { ...(env as object), ANTHROPIC_API_KEY: '' });
+    const res = await call({ body: valid(), headers: { authorization: 'Bearer t' }, origin: 'https://hub.example' }, '/scan', { ...(env as object), AI: undefined });
     expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ error: 'anthropic_key' });
+    expect(await res.json()).toEqual({ error: 'scan_failed' });
     expect(res.headers.get('access-control-allow-origin')).toBe('https://hub.example');
     expect(readCapture).not.toHaveBeenCalled();
   });
