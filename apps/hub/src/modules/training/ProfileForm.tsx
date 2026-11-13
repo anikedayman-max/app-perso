@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EQUIPMENT, EQUIP_LABELS, GOALS, GOAL_LABELS, LEVELS, LEVEL_LABELS, type Equip, type TrainingGoal } from '@perso/shared';
+import { EQUIPMENT, EQUIP_LABELS, GOALS, GOAL_LABELS, LEVELS, LEVEL_LABELS, SPLITS, SPLIT_LABELS, splitFallback, type Equip, type TrainingGoal, type TrainingSplit } from '@perso/shared';
 import type { ProfileInput } from './api';
 import { input } from './ui';
 
@@ -8,6 +8,13 @@ const GOAL_META: Record<TrainingGoal, { icon: string; hint: string }> = {
   muscle: { icon: '💪', hint: 'Volume, 6-15 reps, progression des charges' },
   seche: { icon: '🔥', hint: 'Garder le muscle, repos courts, finisher cardio' },
   forme: { icon: '🫀', hint: 'Renfo complet + circuits cardio' },
+};
+const SPLIT_HINTS: Record<TrainingSplit, string> = {
+  auto: 'Choisi selon ton objectif et tes jours',
+  full_body: 'Tout le corps à chaque séance · 2 à 3 jours',
+  upper_lower: 'Haut et bas en alternance · idéal sur 4 jours',
+  ppl: 'Poussée, tirage, jambes · 3 ou 6 jours',
+  split_muscle: 'Un groupe par séance · 4 à 6 jours',
 };
 const DAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const DURATIONS = [30, 45, 60, 75, 90];
@@ -21,6 +28,7 @@ export const DEFAULT_PROFILE: ProfileInput = {
   equipment: [],
   preferred_days: [],
   notes: '',
+  split: 'auto',
 };
 
 function Seg<T extends string>({ value, options, onChange }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
@@ -48,6 +56,7 @@ export function ProfileForm({ initial, submitLabel, busy, withNotes, onSubmit }:
   const set = <K extends keyof ProfileInput>(k: K, v: ProfileInput[K]) => setP((x) => ({ ...x, [k]: v }));
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const prefMismatch = p.preferred_days.length > 0 && p.preferred_days.length !== p.days_per_week;
+  const fallback = splitFallback(p.split, p.days_per_week);
 
   return (
     <form
@@ -93,6 +102,27 @@ export function ProfileForm({ initial, submitLabel, busy, withNotes, onSubmit }:
           <h3 className="mb-2 text-sm font-semibold">Lieu</h3>
           <Seg value={p.location} onChange={(v) => set('location', v)} options={[{ v: 'salle', label: 'Salle' }, { v: 'maison', label: 'Maison' }]} />
         </div>
+      </section>
+
+      <section>
+        <h3 className="mb-2 text-sm font-semibold">Programme</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {SPLITS.map((sp) => (
+            <button
+              key={sp}
+              type="button"
+              onClick={() => set('split', sp)}
+              className={`rounded-2xl border-2 p-3 text-left transition ${p.split === sp ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40' : 'border-transparent bg-neutral-100 dark:bg-neutral-800'}`}
+            >
+              <span className="block text-sm font-semibold">{SPLIT_LABELS[sp]}</span>
+              <span className="block text-[11px] leading-tight text-neutral-500">{SPLIT_HINTS[sp]}</span>
+            </button>
+          ))}
+        </div>
+        {fallback.message && <p className="mt-1 text-xs text-amber-600">{fallback.message}</p>}
+        {p.split === 'split_muscle' && !fallback.message && (
+          <p className="mt-1 text-xs text-neutral-500">Conseil de coach : travailler chaque muscle 2 fois par semaine donne en général plus de résultats (PPL sur 6 jours, Haut / Bas sur 4).</p>
+        )}
       </section>
 
       <section>

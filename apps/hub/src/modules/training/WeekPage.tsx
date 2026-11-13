@@ -2,25 +2,31 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   EXERCISE_BY_ID,
+  MUSCLES,
+  MUSCLE_LABELS,
   RULES_MODEL,
   addDays,
   alternatives,
   availableEquipment,
   blockSeconds,
+  buildTargetedDay,
   recommend,
   sessionVolume,
+  weeklySetsByMuscle,
+  withFinisher,
+  type Muscle,
   type ProgramBlock,
   type ProgramDay,
   type TrainingGoal as TrainingProfileGoal,
   type TrainingProgram,
   type TrainingSession,
 } from '@perso/shared';
-import { currentWeek, today, useGenerateProgram, useProfile, useProgram, useSessions, useSwapExercise } from './api';
+import { currentWeek, today, useGenerateProgram, useProfile, useProgram, useReplaceDay, useSessions, useSwapExercise } from './api';
 import { ExerciseSheet, SwapSheet } from './ExerciseSheet';
 import { Figure } from './figure/Figure';
 import { beforeTips } from './coach/tips';
 import { startDraft, useDraft } from './player/draft';
-import { EmptyState, ErrorBanner, KIND_STYLE, card, fmtDuration, fmtKg, fmtRest, fmtVolume, ghostBtn, primaryBtn } from './ui';
+import { EmptyState, ErrorBanner, KIND_STYLE, Sheet, card, fmtDuration, fmtKg, fmtRest, fmtVolume, ghostBtn, primaryBtn } from './ui';
 
 const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', o);
 const dow = fmt({ weekday: 'short' });
@@ -124,8 +130,8 @@ export function WeekPage() {
               isToday={day.day === t}
               sessions={sessions.data ?? []}
               hasDraft={!!draft && !draft.finished_at}
-              onStart={() => {
-                startDraft({ day: t, week_start: currentWeek(), plan: day, deload: program.data!.deload });
+              onStart={(plan) => {
+                startDraft({ day: t, week_start: currentWeek(), plan, deload: program.data!.deload });
                 navigate('/sport/seance');
               }}
               onResume={() => navigate('/sport/seance')}
@@ -163,6 +169,7 @@ function Hero({ program, done, planned }: { program: TrainingProgram; done: numb
           <span className={`mt-1 block text-white/85 ${open ? '' : 'line-clamp-2'}`}>{program.coach_note}</span>
         </button>
       )}
+      <MuscleVolume program={program} />
       <div className="mt-4 flex items-center gap-3">
         <div className="flex gap-1">
           {Array.from({ length: planned }, (_, i) => (
@@ -177,24 +184,92 @@ function Hero({ program, done, planned }: { program: TrainingProgram; done: numb
   );
 }
 
+/** Séries de travail par muscle sur la semaine, avec le repère 10-20 des coachs. */
+function MuscleVolume({ program }: { program: TrainingProgram }) {
+  const v = weeklySetsByMuscle(program.days);
+  const rows = MUSCLES.filter((mu) => v[mu] > 0);
+  if (!rows.length) return null;
+  return (
+    <div className="mt-3">
+      <p className="text-[11px] text-white/75">Séries par muscle cette semaine (repère 10-20)</p>
+      <div className="mt-1 flex flex-wrap gap-1">
+        {rows.map((mu) => (
+          <span key={mu} className={`rounded-full px-2 py-0.5 text-[11px] tabular-nums ${v[mu] >= 10 && v[mu] <= 20 ? 'bg-white/30 font-medium' : 'bg-white/15'}`}>
+            {MUSCLE_LABELS[mu]} {v[mu]}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Choix des muscles pour remplacer la séance d'un jour. */
+function TargetSheet({ open, onClose, onPick, busy }: { open: boolean; onClose: () => void; onPick: (m: Muscle[]) => void; busy: boolean }) {
+  const [sel, setSel] = useState<Muscle[]>([]);
+  const toggle = (mu: Muscle) => setSel((s) => (s.includes(mu) ? s.filter((x) => x !== mu) : [...s, mu]));
+  return (
+    <Sheet open={open} onClose={onClose} title="Cibler des muscles">
+      <p className="text-sm text-neutral-500">Choisis un ou plusieurs muscles : la séance de ce jour est remplacée, avec la même progression des charges.</p>
+      <div className="flex flex-wrap gap-2 py-4">
+        {MUSCLES.map((mu) => (
+          <button
+            key={mu}
+            type="button"
+            aria-pressed={sel.includes(mu)}
+            onClick={() => toggle(mu)}
+            className={`rounded-full px-3 py-2 text-sm transition ${sel.includes(mu) ? 'bg-indigo-600 font-medium text-white' : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300'}`}
+          >
+            {MUSCLE_LABELS[mu]}
+          </button>
+        ))}
+      </div>
+      <p className="pb-3 text-xs text-neutral-400">
+        {sel.length <= 1 ? '1 muscle : 4 exercices.' : sel.length === 2 ? '2 muscles : 3 exercices chacun.' : 'Plus de 2 muscles : 2 exercices chacun.'} Ajustée à la durée de ton profil.
+      </p>
+      <button type="button" disabled={!sel.length || busy} onClick={() => onPick(sel)} className={`${primaryBtn} w-full py-4`}>
+        {busy ? 'Préparation…' : 'Remplacer la séance'}
+      </button>
+    </Sheet>
+  );
+}
+
 function DayDetail({
   program, week, day, dayIdx, isToday, sessions, hasDraft, onStart, onResume,
 }: {
-  program: TrainingProgram; week: string; day: ProgramDay; dayIdx: number; isToday: boolean; sessions: TrainingSession[]; hasDraft: boolean; onStart: () => void; onResume: () => void;
+  program: TrainingProgram; week: string; day: ProgramDay; dayIdx: number; isToday: boolean; sessions: TrainingSession[]; hasDraft: boolean; onStart: (plan: ProgramDay) => void; onResume: () => void;
 }) {
   const [info, setInfo] = useState<string | null>(null);
+  const [targeting, setTargeting] = useState(false);
+  const [cardio, setCardio] = useState(false);
+  const replace = useReplaceDay(week);
   const [swap, setSwap] = useState<{ bi: number; ii: number; ex: string } | null>(null);
   const swapMut = useSwapExercise(week);
   const profile = useProfile();
   const equip = profile.data ? availableEquipment(profile.data) : [];
   const doneHere = sessions.filter((s) => s.finished_at && s.day === day.day);
   const ks = KIND_STYLE[day.kind];
+  const target = (muscles: Muscle[]) => {
+    if (!profile.data) return;
+    replace.mutate({ program, dayIdx, day: buildTargetedDay(muscles, profile.data, day.day) }, { onSuccess: () => setTargeting(false) });
+  };
+  const targetUi = (
+    <>
+      <button onClick={() => setTargeting(true)} className={`${ghostBtn} w-full`}>
+        🎯 Cibler des muscles
+      </button>
+      <ErrorBanner error={replace.error} />
+      <TargetSheet open={targeting} onClose={() => setTargeting(false)} onPick={target} busy={replace.isPending} />
+    </>
+  );
 
   if (day.kind === 'rest') {
     return (
-      <EmptyState icon="😴" title={isToday ? 'Repos aujourd’hui' : `Repos, ${long.format(at(day.day))}`}>
-        Le muscle se construit pendant la récupération. {day.focus}.
-      </EmptyState>
+      <section className="space-y-3">
+        <EmptyState icon="😴" title={isToday ? 'Repos aujourd’hui' : `Repos, ${long.format(at(day.day))}`}>
+          Le muscle se construit pendant la récupération. {day.focus}.
+        </EmptyState>
+        {targetUi}
+      </section>
     );
   }
 
@@ -222,10 +297,24 @@ function DayDetail({
         </div>
       ))}
 
-      <button onClick={hasDraft ? onResume : onStart} className={`${primaryBtn} w-full py-4 text-base`}>
+      {day.kind === 'strength' && !hasDraft && (
+        <label className="flex items-center gap-3 rounded-2xl bg-neutral-100 px-4 py-3 text-sm dark:bg-neutral-800/60">
+          <input type="checkbox" checked={cardio} onChange={(e) => setCardio(e.target.checked)} className="h-5 w-5 accent-indigo-600" />
+          <span>
+            <span className="block font-medium">＋ Finisher cardio 10 min</span>
+            <span className="block text-xs text-neutral-500">Optionnel, à la fin de la séance (mountain climbers, burpees…)</span>
+          </span>
+        </label>
+      )}
+
+      <button
+        onClick={hasDraft ? onResume : () => onStart(cardio && day.kind === 'strength' ? withFinisher(day, profile.data?.level ?? 'intermediaire') : day)}
+        className={`${primaryBtn} w-full py-4 text-base`}
+      >
         {hasDraft ? '▶ Reprendre la séance en cours' : doneHere.length ? '↻ Refaire cette séance' : isToday ? '▶ Démarrer la séance' : '▶ Faire cette séance maintenant'}
       </button>
 
+      {!doneHere.length && !hasDraft && targetUi}
       {!doneHere.length && <PrepCard goal={profile.data?.goal ?? 'muscle'} />}
 
       {day.blocks.map((b, bi) => (
@@ -310,6 +399,7 @@ function Block({ block, bi, sessions, deload, onInfo, onSwap }: { block: Program
                       {it.reps ? `${it.sets} × ${it.reps[0]}-${it.reps[1]}${x?.perSide ? ' /côté' : ''}` : `${it.sets > 1 ? `${it.sets} × ` : ''}${it.time_s} s`}
                       {it.rest_s && block.type === 'main' ? ` · repos ${fmtRest(it.rest_s)}` : ''}
                     </span>
+                    {it.note && <span className="block text-[11px] leading-tight text-indigo-600 dark:text-indigo-400">{it.note}</span>}
                     {r && (r.kg || r.kind === 'up') && (
                       <span className={`mt-0.5 inline-block rounded-full px-1.5 text-[11px] font-medium ${r.kind === 'up' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : r.kind === 'down' || r.kind === 'deload' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'}`}>
                         {r.kind === 'up' ? '⬆︎ ' : ''}

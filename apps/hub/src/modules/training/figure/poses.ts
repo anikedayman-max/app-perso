@@ -334,4 +334,33 @@ export const ILLUSTRATIONS: Record<string, Illustration> = {
   },
 };
 
+/**
+ * Exercices sans dessin propre : figure du mouvement le plus proche (même
+ * geste, matériel différent), en attendant une illustration dédiée.
+ */
+const ALIASES: Record<string, string> = {
+  developpe_incline_halteres: 'developpe_halteres',
+  developpe_incline_barre: 'developpe_couche',
+  presse_pectoraux: 'developpe_couche',
+  ecarte_halteres: 'developpe_halteres',
+  ecarte_poulie: 'developpe_halteres',
+  tirage_horizontal: 'rowing_elastique',
+  pullover_poulie: 'tirage_vertical',
+  face_pull: 'rowing_elastique',
+  oiseau_halteres: 'elevations_laterales',
+  elevations_laterales_poulie: 'elevations_laterales',
+  curl_barre: 'curl_halteres',
+  curl_marteau: 'curl_halteres',
+  curl_poulie: 'curl_halteres',
+  extension_poulie: 'extension_triceps',
+  barre_front: 'extension_triceps',
+  presse_cuisses: 'squat_pdc',
+  leg_extension: 'squat_pdc',
+  leg_curl: 'pont_fessier',
+  souleve_terre: 'souleve_roumain',
+  releve_jambes: 'dead_bug',
+  crunch_poulie: 'dead_bug',
+};
+for (const [id, like] of Object.entries(ALIASES)) if (!ILLUSTRATIONS[id] && ILLUSTRATIONS[like]) ILLUSTRATIONS[id] = ILLUSTRATIONS[like]!;
+
 export const hasIllustration = (id: string) => id in ILLUSTRATIONS;

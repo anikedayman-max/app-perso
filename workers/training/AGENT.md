@@ -41,12 +41,20 @@ API=https://training.<compte>.workers.dev
    déjà au bon format).
 
 2. Pars de baseline et ajuste-le en coach :
+   - Respecte profile.split (programme choisi : auto, full_body, upper_lower,
+     ppl, split_muscle) : garde l'organisation des séances de baseline.
+   - Pas de cardio dans les séances de musculation (kind "strength") : aucun
+     bloc "circuit", aucun exercice de schéma cardio ; le finisher est une
+     option que l'utilisateur ajoute lui-même au lancement.
    - Respecte profile.notes (douleurs : retire ou remplace les exercices concernés).
    - Assiduité faible (< objectif 2 semaines de suite) : séances plus courtes,
      moins d'accessoires. Ressenti bas répété ou RPE 10 fréquents : allège
      (deload: true, une série de moins). Progression nette : garde la structure.
    - Varie au moins un accessoire par séance par rapport à la semaine passée,
      en gardant les mouvements principaux (la progression de charge en dépend).
+   - Garde la semaine du cycle annoncée dans baseline.summary (« Semaine n/6 ») :
+     +1 série d'accessoire en semaines 3-5, semaine 6 allégée. Repère de volume :
+     10 à 20 séries de travail par muscle et par semaine.
    - Exercices UNIQUEMENT parmi catalog[].id. mode "reps" : reps [min,max] et
      time_s null ; mode "time" : time_s et reps null. Bloc "circuit" : chaque
      item a time_s (effort) et rest_s (transition), plus rounds et round_rest_s.

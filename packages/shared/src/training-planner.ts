@@ -52,7 +52,7 @@ const PREFS: Record<string, string[]> = {
   biceps: ['curl_barre', 'curl_halteres', 'curl_poulie', 'curl_marteau', 'rowing_elastique'],
   triceps: ['extension_poulie', 'barre_front', 'extension_triceps', 'dips', 'pompes'],
   quads_iso: ['leg_extension', 'fente_bulgare', 'fente_avant', 'goblet_squat'],
-  hams_iso: ['leg_curl', 'souleve_roumain', 'rdl_halteres', 'pont_fessier'],
+  hams_iso: ['leg_curl', 'pont_fessier', 'rdl_halteres', 'souleve_roumain'],
   calves: ['mollets_debout'],
   core: ['gainage', 'dead_bug'],
   abs: ['releve_jambes', 'crunch_poulie', 'dead_bug', 'gainage'],

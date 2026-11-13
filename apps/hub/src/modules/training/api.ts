@@ -9,6 +9,7 @@ import {
   trainingProfile,
   trainingSessions,
   zonedToday,
+  type ProgramDay,
   type ProgramOutput,
   type TrainingProfile,
   type TrainingProgram,
@@ -69,8 +70,8 @@ export function useSessions() {
 
 // --------------------------------------------------------------- profil
 
-export type ProfileInput = Pick<TrainingProfile, 'goal' | 'level' | 'days_per_week' | 'session_min' | 'location' | 'equipment' | 'preferred_days' | 'notes'>;
-const FIELDS = ['goal', 'level', 'days_per_week', 'session_min', 'location', 'equipment', 'preferred_days', 'notes'] as const;
+export type ProfileInput = Pick<TrainingProfile, 'goal' | 'level' | 'days_per_week' | 'session_min' | 'location' | 'equipment' | 'preferred_days' | 'notes' | 'split'>;
+const FIELDS = ['goal', 'level', 'days_per_week', 'session_min', 'location', 'equipment', 'preferred_days', 'notes', 'split'] as const;
 export const pickProfile = (p: TrainingProfile): ProfileInput => Object.fromEntries(FIELDS.map((k) => [k, p[k]])) as ProfileInput;
 
 export function useSaveProfile() {
@@ -102,6 +103,19 @@ export function useGenerateProgram(week: string) {
       if (!p) throw new Error('Renseigne d’abord ton profil.');
       const history = qc.getQueryData<TrainingSession[]>(keys.sessions) ?? [];
       await persistProgram(buildProgram({ profile: p, weekStart: week, history }), RULES_MODEL);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.program(week) }),
+  });
+}
+
+/** Remplace la séance d'un jour (séance ciblée sur des muscles). */
+export function useReplaceDay(week: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { program: TrainingProgram; dayIdx: number; day: ProgramDay }) => {
+      const days = v.program.days.map((d, i) => (i === v.dayIdx ? v.day : d));
+      const { error } = await supabase.from('training_programs').update({ days }).eq('id', v.program.id);
+      if (error) throw error;
     },
     onSettled: () => qc.invalidateQueries({ queryKey: keys.program(week) }),
   });
