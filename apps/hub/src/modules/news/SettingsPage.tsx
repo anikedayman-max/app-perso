@@ -66,7 +66,7 @@ export function SettingsPage() {
   const label = 'mb-1.5 block text-xs font-semibold uppercase tracking-wide text-neutral-500';
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="space-y-4">
       {!profile.data && (
         <p className="rounded-2xl bg-neutral-100 px-4 py-3 text-sm text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
           Profil par défaut. Il est utilisé tel quel tant que tu n’enregistres rien.
@@ -91,7 +91,7 @@ export function SettingsPage() {
             autoCorrect="off"
             spellCheck={false}
           />
-          <p className="mt-1.5 text-xs text-neutral-500">Privilégie les flux RSS/Atom pour la collecte automatique. Les pages d’actualités sont consultées par l’agent planifié s’il est configuré.</p>
+          <p className="mt-1.5 text-xs text-neutral-500">Page d’actualités ou flux RSS. L’agent cherche aussi au-delà de ces sources.</p>
         </div>
 
         <div>
@@ -133,7 +133,7 @@ export function SettingsPage() {
           Défauts
         </button>
       </div>
-      <p className="px-1 text-xs text-neutral-500">Pris en compte à la prochaine collecte. Une édition est préparée chaque jour à partir de 7 h, heure de Paris.</p>
+      <p className="px-1 text-xs text-neutral-500">Pris en compte au prochain digest (chaque matin vers 7 h).</p>
     </div>
   );
 }

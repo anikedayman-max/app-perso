@@ -1,21 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_NEWS_PROFILE,
   newsDigests,
   newsItems,
   newsProfile,
-  newsRefreshState,
   zonedToday,
   type NewsItem,
-  type NewsDigest,
   type NewsProfileInput,
 } from '@perso/shared';
 import { supabase } from '../../lib/supabase';
 
-const TZ = 'Europe/Paris';
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export const today = () => zonedToday(TZ);
-const live = { staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: 'always' as const };
 
 export const keys = {
   all: ['news'] as const,
@@ -25,14 +21,12 @@ export const keys = {
   items: (digestId: string) => ['news', 'items', digestId] as const,
   starred: ['news', 'items', 'starred'] as const,
   profile: ['news', 'profile'] as const,
-  refresh: ['news', 'refresh-state'] as const,
 };
 
 // --------------------------------------------------------------- lectures
 
 export function useLatestDigest() {
   return useQuery({
-    ...live,
     queryKey: keys.latest,
     queryFn: async () => {
       const { data, error } = await supabase.from('news_digests').select('*').order('day', { ascending: false }).limit(1).maybeSingle();
@@ -44,7 +38,6 @@ export function useLatestDigest() {
 
 export function useDigest(day: string) {
   return useQuery({
-    ...live,
     queryKey: keys.digest(day),
     queryFn: async () => {
       const { data, error } = await supabase.from('news_digests').select('*').eq('day', day).maybeSingle();
@@ -57,7 +50,6 @@ export function useDigest(day: string) {
 /** 90 jours de rétention : au plus ~90 lignes de quelques centaines d'octets. */
 export function useDigests() {
   return useQuery({
-    ...live,
     queryKey: keys.digests,
     queryFn: async () => {
       const { data, error } = await supabase.from('news_digests').select('*').order('day', { ascending: false }).limit(120);
@@ -72,7 +64,6 @@ const sortItems = (a: NewsItem, b: NewsItem) =>
 
 export function useItems(digestId: string | undefined) {
   return useQuery({
-    ...live,
     queryKey: keys.items(digestId ?? 'none'),
     enabled: !!digestId,
     queryFn: async () => {
@@ -85,7 +76,6 @@ export function useItems(digestId: string | undefined) {
 
 export function useStarred() {
   return useQuery({
-    ...live,
     queryKey: keys.starred,
     queryFn: async () => {
       const { data, error } = await supabase.from('news_items').select('*').eq('starred', true).order('day', { ascending: false }).limit(200);
@@ -105,58 +95,6 @@ export function useProfile() {
       return data ? newsProfile.row.parse(data) : null;
     },
   });
-}
-
-// Only our authenticated worker collects external sources; the hub reads Supabase.
-export const NEWS_ENDPOINT = `${(import.meta.env.VITE_NEWS_WORKER_URL || 'https://news.aniked-ayman.workers.dev').replace(/\/$/, '')}/refresh`;
-
-export function useRefreshState() {
-  return useQuery({
-    ...live,
-    queryKey: keys.refresh,
-    queryFn: async () => {
-      const { data, error } = await supabase.from('news_refresh_state').select('*').maybeSingle();
-      if (error) throw error;
-      return data ? newsRefreshState.parse(data) : null;
-    },
-  });
-}
-
-export function useRefreshNews() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (): Promise<{ status: 'updated' | 'current' | 'busy'; day: string }> => {
-      const { data } = await supabase.auth.getSession();
-      if (!data.session) throw new Error('Session expirée : reconnecte-toi pour actualiser la veille.');
-      const response = await fetch(NEWS_ENDPOINT, {
-        method: 'POST', headers: { authorization: `Bearer ${data.session.access_token}` }, signal: AbortSignal.timeout(120_000),
-      });
-      if (!response.ok) {
-        throw new Error(response.status === 401 ? 'Session expirée : reconnecte-toi.' : 'Collecte indisponible pour le moment. Le dernier bulletin reste consultable.');
-      }
-      return await response.json();
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.all }),
-  });
-}
-
-/** Catch up a missed morning job once per mounted day; never loop on errors. */
-export function useEnsureTodayNews(digest: NewsDigest | null | undefined, ready: boolean) {
-  const refresh = useRefreshNews();
-  const attempted = useRef('');
-  const [clock, setClock] = useState(Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setClock(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const day = today();
-  const mutate = refresh.mutate;
-  useEffect(() => {
-    const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(clock));
-    if (!ready || digest?.day === day || hour < 7 || !navigator.onLine || attempted.current === day) return;
-    attempted.current = day;
-    mutate();
-  }, [ready, digest?.day, day, clock, mutate]);
 }
 
 export const profileOrDefault = (p: NewsProfileInput | null | undefined): NewsProfileInput =>
