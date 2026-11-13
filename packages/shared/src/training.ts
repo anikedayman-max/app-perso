@@ -17,6 +17,17 @@ export const LEVELS = ['debutant', 'intermediaire', 'avance'] as const;
 export type TrainingLevel = (typeof LEVELS)[number];
 export const LEVEL_LABELS: Record<TrainingLevel, string> = { debutant: 'Débutant', intermediaire: 'Intermédiaire', avance: 'Avancé' };
 
+/** Organisation de la semaine. auto : choisie d'après l'objectif et le nombre de jours. */
+export const SPLITS = ['auto', 'full_body', 'upper_lower', 'ppl', 'split_muscle'] as const;
+export type TrainingSplit = (typeof SPLITS)[number];
+export const SPLIT_LABELS: Record<TrainingSplit, string> = {
+  auto: 'Auto',
+  full_body: 'Full body',
+  upper_lower: 'Haut / Bas',
+  ppl: 'PPL',
+  split_muscle: 'Split par muscle',
+};
+
 export const trainingProfile = defineTable({
   updated_at: isoTs,
   goal: z.enum(GOALS),
@@ -29,6 +40,7 @@ export const trainingProfile = defineTable({
   preferred_days: z.array(z.number().int().min(0).max(6)),
   /** Douleurs à ménager, envies, contraintes : texte libre lu par l'agent. */
   notes: z.string().max(1000),
+  split: z.enum(SPLITS).default('auto'),
 });
 export type TrainingProfile = z.infer<typeof trainingProfile.row>;
 
