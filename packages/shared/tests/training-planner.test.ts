@@ -4,6 +4,8 @@ import {
   addDays,
   buildProgram,
   buildTargetedDay,
+  buildTemplateDay,
+  SESSION_CHOICES,
   canDo,
   cycleWeek,
   muscleOf,
@@ -170,5 +172,42 @@ describe('volume hebdomadaire par muscle', () => {
     expect(v.quadriceps).toBeGreaterThan(0);
     const total = days.flatMap((d) => d.blocks.filter((b) => b.type === 'main').flatMap((b) => b.items)).reduce((s, i) => s + i.sets, 0);
     expect(Object.values(v).reduce((s, n) => s + n, 0)).toBe(total);
+  });
+});
+
+describe('séance type choisie pour un jour', () => {
+  const mainEx = (d: ProgramDay) => d.blocks.find((b) => b.type === 'main')!.items.map((i) => i.ex);
+
+  it('propose Full body, Haut / Bas, PPL et muscles', () => {
+    const labels = SESSION_CHOICES.map((c) => c.label);
+    for (const l of ['Full body A', 'Haut du corps A', 'Bas du corps B', 'Poussée', 'Tirage', 'Jambes', 'Pectoraux', 'Dos', 'Épaules & bras']) expect(labels).toContain(l);
+  });
+  it('construit la séance demandée pour la date donnée, sans cardio', () => {
+    for (const c of SESSION_CHOICES) {
+      const d = buildTemplateDay(c.key, base, '2026-11-18');
+      expect(d.day).toBe('2026-11-18');
+      expect(d.kind).toBe('strength');
+      expect(d.title).toBe(c.label);
+      expect(mainEx(d).length).toBeGreaterThanOrEqual(3);
+      for (const b of d.blocks) {
+        expect(b.type).not.toBe('circuit');
+        for (const it of b.items) expect(EXERCISE_BY_ID[it.ex]!.pattern).not.toBe('cardio');
+      }
+    }
+  });
+  it('tient dans la durée du profil', () => {
+    expect(buildTemplateDay('LEGS', prof({ session_min: 30 }), '2026-11-18').est_min).toBeLessThanOrEqual(32);
+  });
+  it('applique la semaine du cycle (+1 série d’accessoire en semaine 3)', () => {
+    const last = (h: ReturnType<typeof history>) => buildTemplateDay('PUSH', base, '2026-11-18', { weekStart: WEEK, history: h }).blocks.find((b) => b.type === 'main')!.items.at(-1)!.sets;
+    expect(last(history(2))).toBe(last([]) + 1);
+  });
+  it('varie les exercices si la même séance existe déjà dans la semaine', () => {
+    const a = buildTemplateDay('PUSH', base, '2026-11-18');
+    const b = buildTemplateDay('PUSH', base, '2026-11-20', { shift: 1 });
+    expect(mainEx(b)).not.toEqual(mainEx(a));
+  });
+  it('clé inconnue : erreur claire', () => {
+    expect(() => buildTemplateDay('NOPE', base, '2026-11-18')).toThrow();
   });
 });

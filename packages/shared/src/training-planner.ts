@@ -1,4 +1,5 @@
 import { addDays } from './time';
+import { mondayOf } from './grocery';
 import type { ProgramBlock, ProgramDay, ProgramItem, ProgramOutput, TrainingGoal, TrainingLevel, TrainingProfile, TrainingSession, TrainingSplit, SessionEntry } from './training';
 import { EQUIPMENT, EXERCISE_BY_ID, MUSCLES, MUSCLE_LABELS, canDo, muscleOf, type Exercise, type Muscle, type Pattern } from './training-exercises';
 
@@ -421,6 +422,41 @@ export function buildProgram(ctx: ProgramContext): ProgramOutput {
     (deload ? '' : ' Double progression : atteins le haut de la fourchette sur toutes les séries, la charge augmente.');
 
   return { week_start: ctx.weekStart, summary: summary.slice(0, 600), coach_note: null, deload, days };
+}
+
+// --------------------------------------------------------------- séance type au choix
+
+export interface SessionChoice {
+  key: string;
+  label: string;
+  group: 'Full body' | 'Haut / Bas' | 'Push / Pull / Legs' | 'Par muscle';
+  focus: string;
+}
+
+const CHOICE_GROUPS: [SessionChoice['group'], string[]][] = [
+  ['Full body', ['FULL_A', 'FULL_B', 'FULL_C']],
+  ['Haut / Bas', ['UPPER_A', 'UPPER_B', 'LOWER_A', 'LOWER_B']],
+  ['Push / Pull / Legs', ['PUSH', 'PULL', 'LEGS']],
+  ['Par muscle', ['PECS', 'DOS', 'JAMBES', 'EPAULES', 'BRAS', 'EPAULES_BRAS']],
+];
+
+/** Séances types que l'utilisateur peut mettre sur un jour (pas de cardio : il reste en option au lancement). */
+export const SESSION_CHOICES: SessionChoice[] = CHOICE_GROUPS.flatMap(([group, keys]) =>
+  keys.map((key) => ({ key, label: T[key]!.title, group, focus: T[key]!.focus })),
+);
+
+/**
+ * Séance type (Full body, Poussée, Tirage, Haut, Bas…) construite pour un
+ * jour choisi : mêmes règles que le programme (cycle de 6 semaines, durée du
+ * profil). `shift` varie les exercices si la même séance existe déjà.
+ */
+export function buildTemplateDay(key: string, p: PlannerProfile, day: string, opts: { weekStart?: string; history?: ProgramContext['history']; shift?: number } = {}): ProgramDay {
+  const t = T[key];
+  if (!t) throw new Error(`Séance inconnue : ${key}`);
+  const ctx: ProgramContext = { profile: p, weekStart: opts.weekStart ?? mondayOf(day), history: opts.history };
+  const week = cycleWeek(ctx);
+  const body = buildStrengthDay(t, p, availableEquipment(p), week === 6, week, opts.shift ?? 0);
+  return { day, ...body, est_min: Math.round(daySeconds(body) / 60) };
 }
 
 // --------------------------------------------------------------- séance ciblée

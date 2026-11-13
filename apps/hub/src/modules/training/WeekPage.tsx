@@ -9,7 +9,9 @@ import {
   alternatives,
   availableEquipment,
   blockSeconds,
+  SESSION_CHOICES,
   buildTargetedDay,
+  buildTemplateDay,
   recommend,
   sessionVolume,
   weeklySetsByMuscle,
@@ -233,6 +235,38 @@ function TargetSheet({ open, onClose, onPick, busy }: { open: boolean; onClose: 
   );
 }
 
+/** Choix d'une séance type (Full body, Poussée, Tirage, Haut, Bas…) pour un jour. */
+function TemplateSheet({ open, onClose, onPick, busy, current }: { open: boolean; onClose: () => void; onPick: (key: string) => void; busy: boolean; current: string }) {
+  const groups = [...new Set(SESSION_CHOICES.map((c) => c.group))];
+  return (
+    <Sheet open={open} onClose={onClose} title="Choisir la séance">
+      <p className="text-sm text-neutral-500">Remplace la séance de ce jour par un type de séance : les charges et le cycle de progression sont repris.</p>
+      <div className="space-y-4 py-4">
+        {groups.map((g) => (
+          <div key={g}>
+            <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">{g}</p>
+            <div className="grid grid-cols-1 gap-2">
+              {SESSION_CHOICES.filter((c) => c.group === g).map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onPick(c.key)}
+                  className={`rounded-xl px-3 py-2.5 text-left transition disabled:opacity-50 ${c.label === current ? 'bg-indigo-600 text-white' : 'bg-neutral-100 dark:bg-neutral-800'}`}
+                >
+                  <span className="block text-sm font-medium">{c.label}</span>
+                  <span className={`block text-xs ${c.label === current ? 'text-white/80' : 'text-neutral-500'}`}>{c.focus}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      {busy && <p className="pb-2 text-center text-xs text-neutral-400">Préparation…</p>}
+    </Sheet>
+  );
+}
+
 function DayDetail({
   program, week, day, dayIdx, isToday, sessions, hasDraft, onStart, onResume,
 }: {
@@ -240,6 +274,7 @@ function DayDetail({
 }) {
   const [info, setInfo] = useState<string | null>(null);
   const [targeting, setTargeting] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [cardio, setCardio] = useState(false);
   const replace = useReplaceDay(week);
   const [swap, setSwap] = useState<{ bi: number; ii: number; ex: string } | null>(null);
@@ -252,12 +287,25 @@ function DayDetail({
     if (!profile.data) return;
     replace.mutate({ program, dayIdx, day: buildTargetedDay(muscles, profile.data, day.day) }, { onSuccess: () => setTargeting(false) });
   };
+  const choose = (key: string) => {
+    if (!profile.data) return;
+    const title = SESSION_CHOICES.find((c) => c.key === key)?.label;
+    const shift = program.days.filter((d, i) => i !== dayIdx && d.title === title).length;
+    const built = buildTemplateDay(key, profile.data, day.day, { weekStart: week, history: sessions, shift });
+    replace.mutate({ program, dayIdx, day: built }, { onSuccess: () => setChoosing(false) });
+  };
   const targetUi = (
     <>
-      <button onClick={() => setTargeting(true)} className={`${ghostBtn} w-full`}>
-        🎯 Cibler des muscles
-      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <button onClick={() => setChoosing(true)} className={ghostBtn}>
+          📋 Choisir la séance
+        </button>
+        <button onClick={() => setTargeting(true)} className={ghostBtn}>
+          🎯 Cibler des muscles
+        </button>
+      </div>
       <ErrorBanner error={replace.error} />
+      <TemplateSheet open={choosing} onClose={() => setChoosing(false)} onPick={choose} busy={replace.isPending} current={day.title} />
       <TargetSheet open={targeting} onClose={() => setTargeting(false)} onPick={target} busy={replace.isPending} />
     </>
   );
