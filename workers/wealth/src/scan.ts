@@ -1,12 +1,12 @@
-// Lecture d'une capture d'écran de soldes de comptes, par Claude (vision).
-// Appel direct à l'API Messages en fetch (pas de SDK), comme
-// workers/nutrition/src/vision.ts. Rien n'est stocké : la proposition revient
-// au hub, qui la fait valider avant d'écrire en base.
+// Lecture d'une capture d'écran de soldes de comptes par un modèle de vision
+// de Cloudflare Workers AI (liaison env.AI) : compris dans l'allocation
+// gratuite de 10 000 neurons par jour (une capture ≈ 20 neurons), sans clé
+// API ni crédit Anthropic. Rien n'est stocké : la proposition revient au hub,
+// qui la fait valider avant d'écrire en base.
 
 import { WEALTH_SCAN_KINDS, wealthScanAccount, type WealthScanResponse } from '@perso/shared';
-import type { Env } from './env';
 
-const DEFAULT_MODEL = 'claude-haiku-5-5';
+const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const MAX_ACCOUNTS = 20;
 
 export const SYSTEM = `Tu lis une capture d'écran d'une application bancaire ou de courtage (souvent marocaine, en français ou en arabe) pour en extraire les soldes de comptes.
@@ -24,16 +24,23 @@ Règles :
 Réponds UNIQUEMENT avec un objet JSON, sans texte autour :
 {"accounts": [{"name": string, "kind": "courant"|"titres"|"autre", "balance": string|null, "currency": string|null}], "note": string|null}`;
 
-interface MessagesResponse {
-  content: { type: string; text?: string }[];
-  usage: { input_tokens: number; output_tokens: number };
+/** Liaison Workers AI, réduite à ce que la lecture utilise (testable sans Cloudflare). */
+export interface AiRunner {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+}
+
+/** Sortie au format chat (choices[0].message.content) ou ancien format ({ response }). */
+interface AiOutput {
+  choices?: { message?: { content?: string | null } }[];
+  response?: string;
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
 }
 
 /** Extrait l'objet JSON de la réponse (tolère un éventuel ```json autour). */
 export function extractJson(text: string): unknown {
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
-  if (start < 0 || end <= start) throw new Error(`Réponse Claude sans JSON : ${text.slice(0, 200)}`);
+  if (start < 0 || end <= start) throw new Error(`Réponse du modèle sans JSON : ${text.slice(0, 200)}`);
   return JSON.parse(text.slice(start, end + 1));
 }
 
@@ -84,46 +91,28 @@ export function sanitizeScan(raw: unknown): WealthScanResponse {
 }
 
 export async function readCapture(
-  env: Pick<Env, 'ANTHROPIC_API_KEY' | 'CLAUDE_MODEL'>,
+  env: { AI: AiRunner; CAPTURE_MODEL?: string },
   imageBase64: string,
   knownNames: string[],
-  fetchImpl: typeof fetch = fetch,
 ): Promise<WealthScanResponse & { model: string; inputTokens: number; outputTokens: number }> {
-  const model = env.CLAUDE_MODEL || DEFAULT_MODEL;
+  const model = env.CAPTURE_MODEL || DEFAULT_MODEL;
   const known = knownNames.length
     ? `Comptes déjà suivis (reprends exactement ces libellés quand un compte de la capture correspond) : ${knownNames.join(' ; ')}.`
     : 'Aucun compte déjà suivi.';
-  const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': env.ANTHROPIC_API_KEY,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1500,
-      system: SYSTEM,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imageBase64 } },
-            { type: 'text', text: `Lis les soldes de cette capture. ${known}` },
-          ],
-        },
-      ],
-    }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) {
-    // Ne jamais logger les en-têtes : ils contiennent la clé.
-    throw new Error(`Anthropic ${res.status}: ${(await res.text()).slice(0, 500)}`);
-  }
-  const data = (await res.json()) as MessagesResponse;
-  const text = data.content
-    .filter((c) => c.type === 'text')
-    .map((c) => c.text ?? '')
-    .join('');
-  return { ...sanitizeScan(extractJson(text)), model, inputTokens: data.usage.input_tokens, outputTokens: data.usage.output_tokens };
+  const out = (await env.AI.run(model, {
+    messages: [
+      { role: 'system', content: SYSTEM },
+      {
+        role: 'user',
+        content: [
+          { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${imageBase64}` } },
+          { type: 'text', text: `Lis les soldes de cette capture. ${known}` },
+        ],
+      },
+    ],
+    max_completion_tokens: 1500,
+  })) as AiOutput;
+  const text = out.choices?.[0]?.message?.content ?? out.response;
+  if (typeof text !== 'string' || !text.trim()) throw new Error('Réponse Workers AI sans texte');
+  return { ...sanitizeScan(extractJson(text)), model, inputTokens: out.usage?.prompt_tokens ?? 0, outputTokens: out.usage?.completion_tokens ?? 0 };
 }

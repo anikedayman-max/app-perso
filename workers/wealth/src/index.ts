@@ -22,7 +22,7 @@ function corsHeaders(env: Env, origin: string | null): Record<string, string> {
 
 /**
  * POST /scan { image, entity, currency } -- lit les soldes d'une capture
- * d'écran (Claude vision) et renvoie une proposition, sans rien écrire en
+ * d'écran (Workers AI, gratuit) et renvoie une proposition, sans rien écrire en
  * base : le hub la fait valider puis enregistre lui-même (comptes manuels,
  * RLS). La capture n'est ni stockée ni loguée.
  */
@@ -37,9 +37,9 @@ async function scan(request: Request, env: Env, cors: Record<string, string>) {
   const parsed = wealthScanRequest.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return json({ error: 'bad_request' }, 400, cors);
   const { image, entity } = parsed.data;
-  if (!env.ANTHROPIC_API_KEY) return json({ error: 'anthropic_key' }, 502, cors);
+  if (!env.AI) return json({ error: 'scan_failed' }, 502, cors);
   try {
-    // Libellés des comptes marocains déjà suivis : Claude les reprend à l'identique.
+    // Libellés des comptes marocains déjà suivis : le modèle les reprend à l'identique.
     const { data: known, error } = await db
       .from('wealth_accounts')
       .select('name')
@@ -48,14 +48,14 @@ async function scan(request: Request, env: Env, cors: Record<string, string>) {
       .eq('source', 'manual')
       .eq('archived', false);
     if (error) throw error;
-    const read = await readCapture(env, image, (known ?? []).map((a: { name: string }) => a.name));
+    const read = await readCapture({ AI: env.AI, CAPTURE_MODEL: env.CAPTURE_MODEL }, image, (known ?? []).map((a: { name: string }) => a.name));
     console.log(JSON.stringify({ job: 'wealth:scan', event: 'done', accounts: read.accounts.length, in: read.inputTokens, out: read.outputTokens }));
     return json({ accounts: read.accounts, note: read.note }, 200, cors);
   } catch (err) {
     const msg = String(err);
     console.error(JSON.stringify({ job: 'wealth:scan', event: 'error', error: msg.slice(0, 300) }));
-    // Code lisible côté hub, jamais le détail brut.
-    const code = /credit balance/i.test(msg) ? 'anthropic_credit' : /Anthropic 401/.test(msg) ? 'anthropic_key' : 'scan_failed';
+    // Code lisible côté hub, jamais le détail brut. 4006 = allocation gratuite du jour épuisée.
+    const code = /4006|daily free allocation/i.test(msg) ? 'ai_quota' : 'scan_failed';
     return json({ error: code }, 502, cors);
   }
 }
@@ -84,7 +84,7 @@ export default {
    * POST /agent/flex     -- relève seulement le compte IBKR pro (Flex Web Service)
    * Serveur à serveur uniquement (pas de CORS) : jeton agt_… (CLAUDE.md §2).
    *
-   * POST /scan           -- depuis le hub : lit les soldes d'une capture (JWT de
+   * POST /scan           -- depuis le hub : lit les soldes d'une capture, Workers AI (JWT de
    *                         session, OWNER_USER_ID, CORS limité à ALLOWED_ORIGINS).
    */
   async fetch(request, env) {

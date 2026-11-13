@@ -10,13 +10,17 @@
   // Budget crons inchangé : 3/5 (CLAUDE.md §8). Le hub lit et écrit les
   // comptes manuels directement en base (RLS).
 
-  // Valeurs NON secrètes. Secrets via `wrangler secret put` :
-  // SUPABASE_SECRET_KEY, ANTHROPIC_API_KEY (POST /scan uniquement)
+  // POST /scan lit les captures avec Workers AI (allocation gratuite de 10 000
+  // neurons par jour ; une capture ≈ 20). Aucune clé API.
+  "ai": { "binding": "AI" },
+
+  // Valeurs NON secrètes. Secret via `wrangler secret put` : SUPABASE_SECRET_KEY
   // Secrets facultatifs (compte IBKR pro) : IBKR_FLEX_TOKEN, IBKR_FLEX_QUERY_ID
   "vars": {
     "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
     "OWNER_USER_ID": "cb5820ce-bea8-4baf-8667-c5c0265ff81d",
     "TIMEZONE": "Europe/Paris",
+    "CAPTURE_MODEL": "@cf/google/gemma-4-26b-a4b-it",
     "ALLOWED_ORIGINS": "https://app-perso-bii.pages.dev,http://localhost:5173,http://localhost:4173",
     // SHA-256 du jeton agt_… de l'agent patrimoine. Vide = endpoints fermés.
     // Jeton dédié à ce worker ; le jeton lui-même n'est jamais versionné.
