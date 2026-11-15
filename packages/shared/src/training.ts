@@ -18,9 +18,9 @@ export type TrainingLevel = (typeof LEVELS)[number];
 export const LEVEL_LABELS: Record<TrainingLevel, string> = { debutant: 'Débutant', intermediaire: 'Intermédiaire', avance: 'Avancé' };
 
 /** Organisation de la semaine. auto = choisie selon l'objectif et le nombre de séances. */
-export const SPLITS = ['auto', 'full', 'upper_lower', 'ppl'] as const;
+export const SPLITS = ['auto', 'full', 'upper_lower', 'ppl', 'split_muscle'] as const;
 export type TrainingSplit = (typeof SPLITS)[number];
-export const SPLIT_LABELS: Record<TrainingSplit, string> = { auto: 'Auto', full: 'Full body', upper_lower: 'Haut / Bas', ppl: 'Push / Pull / Legs' };
+export const SPLIT_LABELS: Record<TrainingSplit, string> = { auto: 'Auto', full: 'Full body', upper_lower: 'Haut / Bas', ppl: 'Push / Pull / Legs', split_muscle: 'Split par muscle' };
 
 /** Type de séance choisi pour un jour (recomposition à la demande). */
 export const FOCUSES = ['push', 'pull', 'legs', 'upper', 'lower', 'full', 'custom', 'circuit', 'mobility', 'rest'] as const;

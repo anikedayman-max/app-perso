@@ -14,6 +14,7 @@ const SPLIT_HINT: Record<TrainingSplit, string> = {
   full: 'Tout le corps à chaque séance. Idéal de 2 à 3 séances.',
   upper_lower: 'Alterne haut et bas du corps. Idéal à 4 séances.',
   ppl: 'Push (pecs, épaules, triceps), Pull (dos, biceps), Legs. Idéal à 3 ou 6 séances.',
+  split_muscle: 'Un muscle par séance : pecs, dos, jambes, épaules, bras. Demande 4 à 6 séances.',
 };
 const DAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const DURATIONS = [30, 45, 60, 75, 90];
@@ -112,6 +113,12 @@ export function ProfileForm({ initial, submitLabel, busy, withNotes, onSubmit }:
           ))}
         </div>
         <p className="mt-1.5 text-xs text-neutral-500">{SPLIT_HINT[p.split]}</p>
+        {p.split === 'split_muscle' && p.days_per_week < 4 && (
+          <p className="mt-1 text-xs text-amber-600">{p.days_per_week === 3 ? 'Avec 3 séances, la semaine passe en Push / Pull / Legs.' : 'Avec 2 séances, la semaine passe en full body.'}</p>
+        )}
+        {p.split === 'split_muscle' && p.days_per_week >= 4 && (
+          <p className="mt-1 text-xs text-neutral-500">Coach : chaque muscle travaillé 2 fois par semaine progresse en général mieux qu’une seule. Pour cela, préfère Push / Pull / Legs ou Haut / Bas.</p>
+        )}
         {p.split === 'ppl' && p.days_per_week < 3 && <p className="mt-1 text-xs text-amber-600">Avec 2 séances, un PPL laisse des muscles de côté : la semaine passe en haut / bas.</p>}
         {p.split === 'ppl' && (p.days_per_week === 4 || p.days_per_week === 5) && (
           <p className="mt-1 text-xs text-neutral-500">À {p.days_per_week} séances : Push, Pull, Legs puis {p.days_per_week === 4 ? 'un haut du corps' : 'haut et bas du corps'}.</p>
