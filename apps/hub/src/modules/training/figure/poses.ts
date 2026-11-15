@@ -334,4 +334,22 @@ export const ILLUSTRATIONS: Record<string, Illustration> = {
   },
 };
 
+// Exercices de salle sans dessin dédié : on reprend le geste le plus proche
+// (même trajectoire). Machines sans équivalent (leg extension, leg curl,
+// mollets, relevé de jambes) : pictogramme par défaut, en attendant leurs poses.
+const NEAREST: Record<string, string> = {
+  developpe_incline_halteres: 'developpe_halteres',
+  ecarte_poulie: 'developpe_halteres',
+  ecarte_halteres: 'developpe_halteres',
+  triceps_poulie: 'extension_triceps',
+  face_pull: 'rowing_elastique',
+  oiseau_halteres: 'elevations_laterales',
+  rowing_poulie: 'rowing_elastique',
+  curl_barre: 'curl_halteres',
+  curl_marteau: 'curl_halteres',
+  curl_poulie: 'curl_halteres',
+  presse_cuisses: 'squat_pdc',
+};
+for (const [id, near] of Object.entries(NEAREST)) if (!ILLUSTRATIONS[id] && ILLUSTRATIONS[near]) ILLUSTRATIONS[id] = ILLUSTRATIONS[near];
+
 export const hasIllustration = (id: string) => id in ILLUSTRATIONS;

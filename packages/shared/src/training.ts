@@ -17,6 +17,43 @@ export const LEVELS = ['debutant', 'intermediaire', 'avance'] as const;
 export type TrainingLevel = (typeof LEVELS)[number];
 export const LEVEL_LABELS: Record<TrainingLevel, string> = { debutant: 'Débutant', intermediaire: 'Intermédiaire', avance: 'Avancé' };
 
+/** Organisation de la semaine. auto = choisie selon l'objectif et le nombre de séances. */
+export const SPLITS = ['auto', 'full', 'upper_lower', 'ppl'] as const;
+export type TrainingSplit = (typeof SPLITS)[number];
+export const SPLIT_LABELS: Record<TrainingSplit, string> = { auto: 'Auto', full: 'Full body', upper_lower: 'Haut / Bas', ppl: 'Push / Pull / Legs' };
+
+/** Type de séance choisi pour un jour (recomposition à la demande). */
+export const FOCUSES = ['push', 'pull', 'legs', 'upper', 'lower', 'full', 'custom', 'circuit', 'mobility', 'rest'] as const;
+export type SessionFocus = (typeof FOCUSES)[number];
+export const FOCUS_LABELS: Record<SessionFocus, string> = {
+  push: 'Push',
+  pull: 'Pull',
+  legs: 'Legs',
+  upper: 'Haut du corps',
+  lower: 'Bas du corps',
+  full: 'Full body',
+  custom: 'Muscles ciblés',
+  circuit: 'Circuit cardio',
+  mobility: 'Mobilité',
+  rest: 'Repos',
+};
+
+/** Groupes musculaires proposés pour une séance ciblée. */
+export const MUSCLES = ['pecs', 'dos', 'epaules', 'biceps', 'triceps', 'quadriceps', 'ischios', 'fessiers', 'mollets', 'abdos'] as const;
+export type MuscleGroup = (typeof MUSCLES)[number];
+export const MUSCLE_LABELS: Record<MuscleGroup, string> = {
+  pecs: 'Pectoraux',
+  dos: 'Dos',
+  epaules: 'Épaules',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  quadriceps: 'Quadriceps',
+  ischios: 'Ischios',
+  fessiers: 'Fessiers',
+  mollets: 'Mollets',
+  abdos: 'Abdos',
+};
+
 export const trainingProfile = defineTable({
   updated_at: isoTs,
   goal: z.enum(GOALS),
@@ -27,6 +64,7 @@ export const trainingProfile = defineTable({
   equipment: z.array(z.enum(EQUIPMENT)),
   /** Jours préférés (0 = lundi). Vide = répartition automatique. */
   preferred_days: z.array(z.number().int().min(0).max(6)),
+  split: z.enum(SPLITS).default('auto'),
   /** Douleurs à ménager, envies, contraintes : texte libre lu par l'agent. */
   notes: z.string().max(1000),
 });

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EQUIPMENT, EQUIP_LABELS, GOALS, GOAL_LABELS, LEVELS, LEVEL_LABELS, type Equip, type TrainingGoal } from '@perso/shared';
+import { EQUIPMENT, EQUIP_LABELS, GOALS, GOAL_LABELS, LEVELS, LEVEL_LABELS, SPLITS, SPLIT_LABELS, type Equip, type TrainingGoal, type TrainingSplit } from '@perso/shared';
 import type { ProfileInput } from './api';
 import { input } from './ui';
 
@@ -8,6 +8,12 @@ const GOAL_META: Record<TrainingGoal, { icon: string; hint: string }> = {
   muscle: { icon: '💪', hint: 'Volume, 6-15 reps, progression des charges' },
   seche: { icon: '🔥', hint: 'Garder le muscle, repos courts, finisher cardio' },
   forme: { icon: '🫀', hint: 'Renfo complet + circuits cardio' },
+};
+const SPLIT_HINT: Record<TrainingSplit, string> = {
+  auto: 'Choisi selon ton objectif et ton nombre de séances.',
+  full: 'Tout le corps à chaque séance. Idéal de 2 à 3 séances.',
+  upper_lower: 'Alterne haut et bas du corps. Idéal à 4 séances.',
+  ppl: 'Push (pecs, épaules, triceps), Pull (dos, biceps), Legs. Idéal à 3 ou 6 séances.',
 };
 const DAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const DURATIONS = [30, 45, 60, 75, 90];
@@ -20,6 +26,7 @@ export const DEFAULT_PROFILE: ProfileInput = {
   location: 'salle',
   equipment: [],
   preferred_days: [],
+  split: 'auto',
   notes: '',
 };
 
@@ -93,6 +100,22 @@ export function ProfileForm({ initial, submitLabel, busy, withNotes, onSubmit }:
           <h3 className="mb-2 text-sm font-semibold">Lieu</h3>
           <Seg value={p.location} onChange={(v) => set('location', v)} options={[{ v: 'salle', label: 'Salle' }, { v: 'maison', label: 'Maison' }]} />
         </div>
+      </section>
+
+      <section>
+        <h3 className="mb-2 text-sm font-semibold">Organisation de la semaine</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {SPLITS.map((sp) => (
+            <button key={sp} type="button" className={chip(p.split === sp)} onClick={() => set('split', sp)}>
+              {SPLIT_LABELS[sp]}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs text-neutral-500">{SPLIT_HINT[p.split]}</p>
+        {p.split === 'ppl' && p.days_per_week < 3 && <p className="mt-1 text-xs text-amber-600">Avec 2 séances, un PPL laisse des muscles de côté : la semaine passe en haut / bas.</p>}
+        {p.split === 'ppl' && (p.days_per_week === 4 || p.days_per_week === 5) && (
+          <p className="mt-1 text-xs text-neutral-500">À {p.days_per_week} séances : Push, Pull, Legs puis {p.days_per_week === 4 ? 'un haut du corps' : 'haut et bas du corps'}.</p>
+        )}
       </section>
 
       <section>

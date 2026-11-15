@@ -28,6 +28,11 @@ export type Pattern =
   | 'pull_h'
   | 'pull_v'
   | 'shoulders'
+  | 'rear_delts'
+  | 'chest'
+  | 'quads'
+  | 'hams'
+  | 'calves'
   | 'biceps'
   | 'triceps'
   | 'core'
@@ -193,6 +198,68 @@ export const EXERCISES: Exercise[] = [
     cues: ['Genoux à hauteur de hanches', 'Bras qui accompagnent', 'Sur l’avant des pieds'],
     avoid: 'Buste penché en arrière' }),
 
+  // ------------------------------------------------------------ salle : machines et isolations (PPL)
+  e({ id: 'developpe_incline_halteres', name: 'Développé incliné haltères', pattern: 'push_h', mode: 'reps', needs: ['halteres', 'banc'], load: 'dumbbell', inc: 2, level: 1,
+    muscles: 'Haut des pectoraux, épaules, triceps',
+    cues: ['Banc à 30°, omoplates serrées', 'Descends les haltères au niveau du haut des pecs', 'Pousse en rapprochant légèrement les haltères'],
+    avoid: 'Banc trop incliné : ce sont alors les épaules qui travaillent' }),
+  e({ id: 'ecarte_poulie', name: 'Écarté à la poulie', pattern: 'chest', mode: 'reps', needs: ['poulie'], load: 'machine', inc: 2.5, level: 1,
+    muscles: 'Pectoraux',
+    cues: ['Un pas en avant, buste légèrement penché', 'Coudes à peine fléchis et fixes', 'Rapproche les mains devant la poitrine, serre 1 s'],
+    avoid: 'Plier les coudes pour transformer l’écarté en développé' }),
+  e({ id: 'ecarte_halteres', name: 'Écarté haltères', pattern: 'chest', mode: 'reps', needs: ['halteres', 'banc'], load: 'dumbbell', inc: 1, level: 1,
+    muscles: 'Pectoraux',
+    cues: ['Allongé, haltères au-dessus de la poitrine', 'Ouvre en arc de cercle jusqu’à l’étirement', 'Remonte comme pour enlacer un arbre'],
+    avoid: 'Descendre trop bas avec des charges lourdes (épaules)' }),
+  e({ id: 'triceps_poulie', name: 'Extension triceps poulie', pattern: 'triceps', mode: 'reps', needs: ['poulie'], load: 'machine', inc: 2.5, level: 1,
+    muscles: 'Triceps',
+    cues: ['Coudes collés au corps', 'Tends complètement les bras vers le bas', 'Remonte lentement jusqu’à 90°'],
+    avoid: 'Coudes qui avancent : le dos prend le relais' }),
+  e({ id: 'face_pull', name: 'Face pull', pattern: 'rear_delts', mode: 'reps', needs: ['poulie'], load: 'machine', inc: 2.5, level: 1,
+    muscles: 'Arrière d’épaule, trapèzes, coiffe',
+    cues: ['Corde à hauteur du visage', 'Tire vers le front en écartant les mains', 'Coudes hauts, serre les omoplates'],
+    avoid: 'Charge trop lourde qui fait basculer le buste' }),
+  e({ id: 'oiseau_halteres', name: 'Oiseau haltères', pattern: 'rear_delts', mode: 'reps', needs: ['halteres'], load: 'dumbbell', inc: 1, level: 1,
+    muscles: 'Arrière d’épaule',
+    cues: ['Buste penché à 45°, dos plat', 'Ouvre les bras sur les côtés, coudes légèrement fléchis', 'Pouces vers le bas, monte jusqu’à l’horizontale'],
+    avoid: 'Utiliser l’élan du buste' }),
+  e({ id: 'rowing_poulie', name: 'Rowing assis poulie', pattern: 'pull_h', mode: 'reps', needs: ['poulie'], load: 'machine', inc: 5, level: 1,
+    muscles: 'Dos, biceps',
+    cues: ['Assis, dos droit, pieds calés', 'Tire la poignée vers le nombril', 'Serre les omoplates, retour contrôlé'],
+    avoid: 'Se balancer d’avant en arrière' }),
+  e({ id: 'curl_barre', name: 'Curl barre', pattern: 'biceps', mode: 'reps', needs: ['barre'], load: 'barbell', inc: 2.5, level: 1,
+    muscles: 'Biceps',
+    cues: ['Prise en supination, largeur d’épaules', 'Coudes fixes le long du corps', 'Descente en 2 s jusqu’aux bras tendus'],
+    avoid: 'Balancer le buste pour monter la barre' }),
+  e({ id: 'curl_marteau', name: 'Curl marteau', pattern: 'biceps', mode: 'reps', needs: ['halteres'], load: 'dumbbell', inc: 1, level: 1,
+    muscles: 'Biceps, brachial, avant-bras',
+    cues: ['Paumes face à face', 'Monte sans bouger les coudes', 'Alterne ou monte les deux, au contrôle'],
+    avoid: 'Coudes qui partent vers l’avant' }),
+  e({ id: 'curl_poulie', name: 'Curl poulie', pattern: 'biceps', mode: 'reps', needs: ['poulie'], load: 'machine', inc: 2.5, level: 1,
+    muscles: 'Biceps',
+    cues: ['Poulie basse, barre droite ou corde', 'Coudes fixes, monte jusqu’au menton', 'Tension constante en bas'],
+    avoid: 'Se pencher en arrière en fin de série' }),
+  e({ id: 'presse_cuisses', name: 'Presse à cuisses', pattern: 'squat', mode: 'reps', needs: ['poulie'], load: 'machine', inc: 10, level: 1,
+    muscles: 'Quadriceps, fessiers',
+    cues: ['Pieds largeur de hanches au milieu du plateau', 'Descends jusqu’à 90° aux genoux', 'Pousse sans verrouiller les genoux en haut'],
+    avoid: 'Bassin qui décolle du dossier en bas' }),
+  e({ id: 'leg_extension', name: 'Leg extension', pattern: 'quads', mode: 'reps', needs: ['poulie'], load: 'machine', inc: 5, level: 1,
+    muscles: 'Quadriceps',
+    cues: ['Genoux alignés avec l’axe de la machine', 'Tends les jambes, serre 1 s en haut', 'Redescends en 2 s'],
+    avoid: 'Donner des à-coups avec le bassin' }),
+  e({ id: 'leg_curl', name: 'Leg curl', pattern: 'hams', mode: 'reps', needs: ['poulie'], load: 'machine', inc: 5, level: 1,
+    muscles: 'Ischios',
+    cues: ['Boudin juste au-dessus des talons', 'Ramène les talons vers les fesses', 'Retour lent, sans laisser tomber la charge'],
+    avoid: 'Hanches qui décollent du banc' }),
+  e({ id: 'mollets_debout', name: 'Mollets debout', pattern: 'calves', mode: 'reps', needs: [], load: 'dumbbell', inc: 2, level: 1,
+    muscles: 'Mollets',
+    cues: ['Avant des pieds sur une marche', 'Monte le plus haut possible, tiens 1 s', 'Descends sous la marche pour étirer'],
+    avoid: 'Rebondir en bas sans contrôle' }),
+  e({ id: 'releve_jambes', name: 'Relevé de jambes suspendu', pattern: 'core', mode: 'reps', needs: ['barre_traction'], load: 'bodyweight', inc: 0, level: 2,
+    muscles: 'Abdominaux, fléchisseurs de hanche',
+    cues: ['Suspendu, épaules engagées', 'Monte les genoux puis enroule le bassin', 'Redescends sans balancer'],
+    avoid: 'Se balancer pour lancer les jambes' }),
+
   // ------------------------------------------------------------ mobilité / étirements
   e({ id: 'cercles_bras', name: 'Cercles de bras', pattern: 'mobility', mode: 'time', needs: [], load: 'bodyweight', inc: 0, level: 1,
     muscles: 'Épaules',
@@ -233,6 +300,11 @@ export const PATTERN_LABELS: Record<Pattern, string> = {
   pull_h: 'Tirage horizontal',
   pull_v: 'Tirage vertical',
   shoulders: 'Épaules',
+  rear_delts: 'Arrière d’épaule',
+  chest: 'Pectoraux (isolation)',
+  quads: 'Quadriceps (isolation)',
+  hams: 'Ischios (isolation)',
+  calves: 'Mollets',
   biceps: 'Biceps',
   triceps: 'Triceps',
   core: 'Gainage',

@@ -7,6 +7,7 @@ import {
   alternatives,
   availableEquipment,
   blockSeconds,
+  focusOfDay,
   recommend,
   sessionVolume,
   type ProgramBlock,
@@ -15,7 +16,8 @@ import {
   type TrainingProgram,
   type TrainingSession,
 } from '@perso/shared';
-import { currentWeek, today, useGenerateProgram, useProfile, useProgram, useSessions, useSwapExercise } from './api';
+import { currentWeek, today, useGenerateProgram, useProfile, useProgram, useRebuildDay, useSessions, useSwapExercise } from './api';
+import { FocusSheet } from './FocusSheet';
 import { ExerciseSheet, SwapSheet } from './ExerciseSheet';
 import { Figure } from './figure/Figure';
 import { beforeTips } from './coach/tips';
@@ -185,16 +187,42 @@ function DayDetail({
   const [info, setInfo] = useState<string | null>(null);
   const [swap, setSwap] = useState<{ bi: number; ii: number; ex: string } | null>(null);
   const swapMut = useSwapExercise(week);
+  const rebuild = useRebuildDay(week);
+  const [focusOpen, setFocusOpen] = useState(false);
   const profile = useProfile();
   const equip = profile.data ? availableEquipment(profile.data) : [];
   const doneHere = sessions.filter((s) => s.finished_at && s.day === day.day);
   const ks = KIND_STYLE[day.kind];
 
+  const focusSheet = (
+    <FocusSheet
+      open={focusOpen}
+      current={focusOfDay(day)}
+      onClose={() => setFocusOpen(false)}
+      onPick={(choice) => {
+        rebuild.mutate({ program, dayIdx, choice });
+        setFocusOpen(false);
+      }}
+    />
+  );
+
   if (day.kind === 'rest') {
     return (
-      <EmptyState icon="😴" title={isToday ? 'Repos aujourd’hui' : `Repos, ${long.format(at(day.day))}`}>
-        Le muscle se construit pendant la récupération. {day.focus}.
-      </EmptyState>
+      <>
+        <ErrorBanner error={rebuild.error} />
+        <EmptyState
+          icon="😴"
+          title={isToday ? 'Repos aujourd’hui' : `Repos, ${long.format(at(day.day))}`}
+          action={
+            <button onClick={() => setFocusOpen(true)} className={`${ghostBtn} w-full`}>
+              ＋ Prévoir une séance ce jour-là
+            </button>
+          }
+        >
+          Le muscle se construit pendant la récupération. {day.focus}.
+        </EmptyState>
+        {focusSheet}
+      </>
     );
   }
 
@@ -210,7 +238,15 @@ function DayDetail({
             ~{day.est_min} min · {day.focus}
           </p>
         </div>
+        <button
+          onClick={() => setFocusOpen(true)}
+          className="shrink-0 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-600 active:scale-95 dark:bg-neutral-800 dark:text-neutral-300"
+        >
+          ⇄ Changer
+        </button>
       </div>
+
+      <ErrorBanner error={rebuild.error} />
 
       {doneHere.map((s) => (
         <div key={s.id} className="flex items-center gap-3 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
@@ -233,6 +269,7 @@ function DayDetail({
       ))}
 
       <ExerciseSheet id={info} onClose={() => setInfo(null)} sessions={sessions} />
+      {focusSheet}
       <SwapSheet
         options={swap ? alternatives(swap.ex, equip).map((x) => x.id) : null}
         onClose={() => setSwap(null)}
