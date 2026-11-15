@@ -556,6 +556,7 @@ function WorkSet({ step, rec, doneSets, onDone, onInfo, onSwap, onSkip, onUndo }
       <p className="mt-1 text-center text-sm text-neutral-500">
         Série {step.set} / {step.sets}
       </p>
+      {step.set === 1 && step.item.note && <p className="mt-1 rounded-2xl bg-indigo-50 px-3 py-2 text-center text-xs text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200">{step.item.note}</p>}
       <div className="mt-3 grid grid-cols-2 gap-2 text-center">
         <div className="rounded-2xl bg-white py-3 ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10">
           <p className="text-3xl font-bold tabular-nums">{target}</p>

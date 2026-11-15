@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   EXERCISE_BY_ID,
+  MUSCLES,
+  MUSCLE_LABELS,
   RULES_MODEL,
   addDays,
   alternatives,
@@ -10,6 +12,8 @@ import {
   focusOfDay,
   recommend,
   sessionVolume,
+  weeklySetsByMuscle,
+  withFinisher,
   type ProgramBlock,
   type ProgramDay,
   type TrainingGoal as TrainingProfileGoal,
@@ -126,8 +130,8 @@ export function WeekPage() {
               isToday={day.day === t}
               sessions={sessions.data ?? []}
               hasDraft={!!draft && !draft.finished_at}
-              onStart={() => {
-                startDraft({ day: t, week_start: currentWeek(), plan: day, deload: program.data!.deload });
+              onStart={(plan) => {
+                startDraft({ day: t, week_start: currentWeek(), plan, deload: program.data!.deload });
                 navigate('/sport/seance');
               }}
               onResume={() => navigate('/sport/seance')}
@@ -165,6 +169,7 @@ function Hero({ program, done, planned }: { program: TrainingProgram; done: numb
           <span className={`mt-1 block text-white/85 ${open ? '' : 'line-clamp-2'}`}>{program.coach_note}</span>
         </button>
       )}
+      <MuscleVolume program={program} />
       <div className="mt-4 flex items-center gap-3">
         <div className="flex gap-1">
           {Array.from({ length: planned }, (_, i) => (
@@ -179,16 +184,36 @@ function Hero({ program, done, planned }: { program: TrainingProgram; done: numb
   );
 }
 
+/** Séries de travail par muscle sur la semaine, avec le repère 10-20 des coachs. */
+function MuscleVolume({ program }: { program: TrainingProgram }) {
+  const v = weeklySetsByMuscle(program.days);
+  const rows = MUSCLES.filter((mu) => v[mu] > 0);
+  if (!rows.length) return null;
+  return (
+    <div className="mt-3">
+      <p className="text-[11px] text-white/75">Séries par muscle cette semaine (repère 10-20)</p>
+      <div className="mt-1 flex flex-wrap gap-1">
+        {rows.map((mu) => (
+          <span key={mu} className={`rounded-full px-2 py-0.5 text-[11px] tabular-nums ${v[mu] >= 10 && v[mu] <= 20 ? 'bg-white/30 font-medium' : 'bg-white/15'}`}>
+            {MUSCLE_LABELS[mu]} {v[mu]}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function DayDetail({
   program, week, day, dayIdx, isToday, sessions, hasDraft, onStart, onResume,
 }: {
-  program: TrainingProgram; week: string; day: ProgramDay; dayIdx: number; isToday: boolean; sessions: TrainingSession[]; hasDraft: boolean; onStart: () => void; onResume: () => void;
+  program: TrainingProgram; week: string; day: ProgramDay; dayIdx: number; isToday: boolean; sessions: TrainingSession[]; hasDraft: boolean; onStart: (plan: ProgramDay) => void; onResume: () => void;
 }) {
   const [info, setInfo] = useState<string | null>(null);
   const [swap, setSwap] = useState<{ bi: number; ii: number; ex: string } | null>(null);
   const swapMut = useSwapExercise(week);
   const rebuild = useRebuildDay(week);
   const [focusOpen, setFocusOpen] = useState(false);
+  const [cardio, setCardio] = useState(false);
   const profile = useProfile();
   const equip = profile.data ? availableEquipment(profile.data) : [];
   const doneHere = sessions.filter((s) => s.finished_at && s.day === day.day);
@@ -258,7 +283,20 @@ function DayDetail({
         </div>
       ))}
 
-      <button onClick={hasDraft ? onResume : onStart} className={`${primaryBtn} w-full py-4 text-base`}>
+      {day.kind === 'strength' && !hasDraft && (
+        <label className="flex items-center gap-3 rounded-2xl bg-neutral-100 px-4 py-3 text-sm dark:bg-neutral-800/60">
+          <input type="checkbox" checked={cardio} onChange={(e) => setCardio(e.target.checked)} className="h-5 w-5 accent-indigo-600" />
+          <span>
+            <span className="block font-medium">＋ Finisher cardio 10 min</span>
+            <span className="block text-xs text-neutral-500">Optionnel, à la fin de la séance (mountain climbers, burpees…)</span>
+          </span>
+        </label>
+      )}
+
+      <button
+        onClick={hasDraft ? onResume : () => onStart(cardio && day.kind === 'strength' ? withFinisher(day, profile.data?.level ?? 'intermediaire') : day)}
+        className={`${primaryBtn} w-full py-4 text-base`}
+      >
         {hasDraft ? '▶ Reprendre la séance en cours' : doneHere.length ? '↻ Refaire cette séance' : isToday ? '▶ Démarrer la séance' : '▶ Faire cette séance maintenant'}
       </button>
 
@@ -347,6 +385,7 @@ function Block({ block, bi, sessions, deload, onInfo, onSwap }: { block: Program
                       {it.reps ? `${it.sets} × ${it.reps[0]}-${it.reps[1]}${x?.perSide ? ' /côté' : ''}` : `${it.sets > 1 ? `${it.sets} × ` : ''}${it.time_s} s`}
                       {it.rest_s && block.type === 'main' ? ` · repos ${fmtRest(it.rest_s)}` : ''}
                     </span>
+                    {it.note && <span className="block text-[11px] leading-tight text-indigo-600 dark:text-indigo-400">{it.note}</span>}
                     {r && (r.kg || r.kind === 'up') && (
                       <span className={`mt-0.5 inline-block rounded-full px-1.5 text-[11px] font-medium ${r.kind === 'up' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : r.kind === 'down' || r.kind === 'deload' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'}`}>
                         {r.kind === 'up' ? '⬆︎ ' : ''}

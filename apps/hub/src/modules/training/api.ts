@@ -3,6 +3,7 @@ import {
   RULES_MODEL,
   addDays,
   buildProgram,
+  cycleWeek,
   mondayOf,
   rebuildDay,
   swapInDay,
@@ -137,7 +138,9 @@ export function useRebuildDay(week: string) {
   const apply = (program: TrainingProgram, dayIdx: number, choice: DayChoice) => {
     const profile = qc.getQueryData<TrainingProfile | null>(keys.profile);
     if (!profile) throw new Error('Renseigne d’abord ton profil.');
-    return program.days.map((d, i) => (i === dayIdx ? rebuildDay(program, dayIdx, choice, profile) : d));
+    const history = qc.getQueryData<TrainingSession[]>(keys.sessions) ?? [];
+    const cycle = cycleWeek({ profile, weekStart: week, history });
+    return program.days.map((d, i) => (i === dayIdx ? rebuildDay(program, dayIdx, choice, profile, cycle) : d));
   };
   return useMutation({
     mutationFn: async (v: { program: TrainingProgram; dayIdx: number; choice: DayChoice }) => {

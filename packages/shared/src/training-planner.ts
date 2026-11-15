@@ -1,5 +1,5 @@
 import { addDays } from './time';
-import { MUSCLE_LABELS, type MuscleGroup, type ProgramBlock, type ProgramDay, type ProgramItem, type ProgramOutput, type SessionFocus, type TrainingGoal, type TrainingLevel, type TrainingProfile, type TrainingSession, type TrainingSplit, type SessionEntry } from './training';
+import { MUSCLES, MUSCLE_LABELS, type MuscleGroup, type ProgramBlock, type ProgramDay, type ProgramItem, type ProgramOutput, type SessionFocus, type TrainingGoal, type TrainingLevel, type TrainingProfile, type TrainingSession, type TrainingSplit, type SessionEntry } from './training';
 import { EQUIPMENT, EXERCISE_BY_ID, canDo, type Exercise, type Pattern } from './training-exercises';
 
 /**
@@ -78,6 +78,13 @@ const T: Record<string, Template> = {
   PULL_B: { title: 'Pull B', focus: 'Épaisseur du dos, biceps', slots: [m('pull_h'), a('pull_v', 1), a('pull_h', 2), a('rear_delts', 1), a('biceps', 2), a('core', 2)] },
   LEGS_A: { title: 'Legs A', focus: 'Quadriceps, ischios, mollets', lower: true, slots: [m('squat'), a('hinge', 1), a('quads'), a('hams'), a('calves'), a('core')] },
   LEGS_B: { title: 'Legs B', focus: 'Chaîne postérieure, fessiers', lower: true, slots: [m('hinge'), a('squat', 1), a('lunge'), a('hams'), a('glutes'), a('calves')] },
+  // Split par muscle : un groupe par séance, plus de volume pour lui.
+  PECS: { title: 'Pectoraux', focus: 'Développés et écartés', slots: [m('push_h'), a('push_inc'), a('push_h', 1), a('chest'), a('chest', 1)] },
+  DOS: { title: 'Dos', focus: 'Largeur et épaisseur', slots: [m('pull_v'), m('pull_h'), a('pull_h', 1), a('pull_v', 1), a('rear_delts')] },
+  JAMBES: { title: 'Jambes', focus: 'Quadriceps, ischios, mollets', lower: true, slots: [m('squat'), a('hinge'), a('quads'), a('hams'), a('lunge'), a('calves')] },
+  EPAULES: { title: 'Épaules', focus: 'Deltoïdes avant, latéraux, arrière', slots: [m('push_v'), a('shoulders'), a('rear_delts'), a('shoulders', 1), a('core')] },
+  BRAS: { title: 'Bras', focus: 'Biceps et triceps', slots: [a('biceps'), a('triceps'), a('biceps', 1), a('triceps', 1), a('biceps', 2), a('triceps', 2)] },
+  EPAULES_BRAS: { title: 'Épaules & bras', focus: 'Deltoïdes, biceps, triceps', slots: [m('push_v'), a('shoulders'), a('rear_delts'), a('biceps'), a('triceps'), a('biceps', 1)] },
 };
 
 /** Variantes A/B (C) par type de séance, dans l'ordre de rotation. */
@@ -103,6 +110,14 @@ function schedule(goal: TrainingGoal, n: number, split: TrainingSplit = 'auto'):
     if (n === 4) return [...base, 'UPPER_B'];
     if (n === 5) return [...base, 'UPPER_B', 'LOWER_B'];
     return [...base, 'PUSH_B', 'PULL_B', 'LEGS_B'];
+  }
+  if (split === 'split_muscle') {
+    // Un muscle par séance demande 4 jours ; en dessous on se replie, chaque muscle y passe déjà 2 fois.
+    if (n < 3) return cycle(FOCUS_TEMPLATES.full, n);
+    if (n === 3) return schedule(goal, n, 'ppl');
+    if (n === 4) return ['PECS', 'DOS', 'JAMBES', 'EPAULES_BRAS'];
+    if (n === 5) return ['PECS', 'DOS', 'JAMBES', 'EPAULES', 'BRAS'];
+    return ['PECS', 'DOS', 'JAMBES', 'EPAULES', 'BRAS', 'LOWER_B'];
   }
   const cardio = goal === 'forme' || goal === 'seche';
   switch (n) {
@@ -147,9 +162,13 @@ const SCHEMES: Record<TrainingGoal, Record<Role, Scheme>> = {
 const HOLD_S: Record<TrainingLevel, number> = { debutant: 30, intermediaire: 45, avance: 60 };
 const INTERVAL: Record<TrainingLevel, [number, number]> = { debutant: [30, 30], intermediaire: [40, 20], avance: [45, 15] };
 
-function itemFor(x: Exercise, role: Role, goal: TrainingGoal, level: TrainingLevel, deload: boolean): ProgramItem {
+/** Séries en plus sur les accessoires selon la semaine du cycle (3 à 5 : +1). */
+const extraSets = (week: number) => (week >= 3 && week <= 5 ? 1 : 0);
+
+function itemFor(x: Exercise, role: Role, goal: TrainingGoal, level: TrainingLevel, deload: boolean, extra = 0): ProgramItem {
   const sc = SCHEMES[goal][role];
   let sets = sc.sets + (level === 'avance' && role === 'acc' ? 1 : 0) - (level === 'debutant' && role === 'main' ? 1 : 0);
+  if (role === 'acc') sets = Math.min(5, sets + extra);
   if (deload) sets -= 1;
   sets = Math.max(2, sets);
   if (x.mode === 'time') return { ex: x.id, sets: 3, reps: null, time_s: HOLD_S[level], rest_s: 45 };
@@ -160,7 +179,32 @@ function itemFor(x: Exercise, role: Role, goal: TrainingGoal, level: TrainingLev
 
 const timed = (ex: string, time_s: number, rest_s = 10): ProgramItem => ({ ex, sets: 1, reps: null, time_s, rest_s });
 
-function warmup(lower: boolean, equip: string[]): ProgramBlock {
+/** Échauffement sans cardio : mobilité générale ; les séries d'approche suivent sur le premier exercice. */
+function warmup(lower: boolean): ProgramBlock {
+  return {
+    type: 'warmup',
+    title: 'Échauffement',
+    items: [
+      timed('cercles_bras', 30),
+      timed('chat_vache', 40),
+      ...(lower ? [timed('squat_profond', 40), timed('fente_basse', 30, 5)] : [timed('chien_tete_bas', 40)]),
+    ],
+  };
+}
+
+const APPROACH_NOTE = 'Séries d’approche : ~50 % × 8 puis ~70 % × 4 avant tes séries de travail.';
+
+/** Note de séries d'approche sur le premier exercice chargé du bloc principal. */
+function withApproach(items: ProgramItem[]): ProgramItem[] {
+  const i = items.findIndex((it) => {
+    const x = EXERCISE_BY_ID[it.ex];
+    return x?.mode === 'reps' && x.load !== 'bodyweight' && x.load !== 'band';
+  });
+  return i < 0 ? items : items.map((it, k) => (k === i ? { ...it, note: APPROACH_NOTE } : it));
+}
+
+/** Échauffement cardio des jours de circuit. */
+function cardioWarmup(lower: boolean, equip: string[]): ProgramBlock {
   return {
     type: 'warmup',
     title: 'Échauffement',
@@ -195,6 +239,15 @@ function finisher(level: TrainingLevel): ProgramBlock {
   };
 }
 
+/** Ajoute le finisher cardio (~10 min) avant le retour au calme : option choisie au lancement. */
+export function withFinisher(day: ProgramDay, level: TrainingLevel): ProgramDay {
+  if (day.blocks.some((b) => b.type === 'circuit')) return day;
+  const blocks = [...day.blocks];
+  const at = blocks.at(-1)?.type === 'cooldown' ? blocks.length - 1 : blocks.length;
+  blocks.splice(at, 0, finisher(level));
+  return { ...day, blocks, est_min: Math.round(daySeconds({ blocks }) / 60) };
+}
+
 function circuitDay(level: TrainingLevel, equip: string[]): Omit<ProgramDay, 'day' | 'est_min'> {
   const [work, rest] = INTERVAL[level];
   const ids = [
@@ -209,7 +262,7 @@ function circuitDay(level: TrainingLevel, equip: string[]): Omit<ProgramDay, 'da
     title: 'Circuit cardio',
     focus: `${ids.length} exercices · ${work}/${rest} s`,
     blocks: [
-      warmup(true, equip),
+      cardioWarmup(true, equip),
       { type: 'circuit', title: 'Circuit', rounds: level === 'avance' ? 5 : 4, round_rest_s: 60, items: ids.map((id) => timed(id, work, rest)) },
       { type: 'main', title: 'Gainage', items: [itemFor(EXERCISE_BY_ID.gainage!, 'acc', 'forme', level, false)] },
       COOLDOWN,
@@ -258,16 +311,48 @@ export interface ProgramContext {
   history?: Pick<TrainingSession, 'week_start' | 'finished_at'>[];
 }
 
-/** 6e semaine d'affilée avec quasiment toutes les séances faites -> deload. */
-export function needsDeload(ctx: ProgramContext): boolean {
+/**
+ * Semaine du cycle (1 à 6) : semaines régulières consécutives (au moins
+ * days_per_week - 1 séances finies) juste avant celle-ci, modulo 6. Une
+ * semaine manquée remet le cycle à 1 ; la semaine 6 est allégée.
+ */
+export function cycleWeek(ctx: ProgramContext): number {
   const target = Math.max(1, ctx.profile.days_per_week - 1);
   const count = new Map<string, number>();
   for (const s of ctx.history ?? []) if (s.finished_at) count.set(s.week_start, (count.get(s.week_start) ?? 0) + 1);
-  for (let w = 1; w <= 5; w++) if ((count.get(addDays(ctx.weekStart, -7 * w)) ?? 0) < target) return false;
-  return true;
+  let c = 0;
+  while (c < 520 && (count.get(addDays(ctx.weekStart, -7 * (c + 1))) ?? 0) >= target) c++;
+  return (c % 6) + 1;
 }
 
-function buildStrengthDay(t: Template, p: PlannerProfile, equip: string[], deload: boolean): Omit<ProgramDay, 'day' | 'est_min'> {
+export const needsDeload = (ctx: ProgramContext): boolean => cycleWeek(ctx) === 6;
+
+const CYCLE_TXT: Record<number, string> = {
+  1: 'garde 2-3 répétitions en réserve (RIR 2-3) et soigne la technique',
+  2: 'garde 2-3 répétitions en réserve (RIR 2-3)',
+  3: 'une série de plus sur les accessoires, RIR 1-2',
+  4: 'une série de plus sur les accessoires, RIR 1-2',
+  5: 'semaine la plus dure : RIR 0-1 sur la dernière série',
+  6: 'semaine allégée : une série de moins, charges -10 %, ton corps consolide',
+};
+
+/**
+ * Tient dans la durée demandée : retire d'abord les derniers exercices (3
+ * minimum), puis enlève une série aux derniers (2 séries minimum).
+ */
+function fitBudget(blocks: ProgramBlock[], minutes: number) {
+  const main = blocks.find((b) => b.type === 'main')!;
+  const over = () => daySeconds({ blocks }) > minutes * 60;
+  while (over() && main.items.length > 3) main.items.pop();
+  for (let i = main.items.length - 1; over() && i >= 0; i = i === 0 ? main.items.length - 1 : i - 1) {
+    if (main.items.every((it) => it.sets <= 2)) break;
+    const it = main.items[i]!;
+    if (it.sets > 2) main.items[i] = { ...it, sets: it.sets - 1 };
+  }
+}
+
+function buildStrengthDay(t: Template, p: PlannerProfile, equip: string[], week: number): Omit<ProgramDay, 'day' | 'est_min'> {
+  const deload = week === 6;
   const used = new Set<string>();
   const items: ProgramItem[] = [];
   for (const slot of t.slots) {
@@ -278,29 +363,21 @@ function buildStrengthDay(t: Template, p: PlannerProfile, equip: string[], deloa
     const x = [...options.slice(start), ...options.slice(0, start)].find((o) => !used.has(o.id));
     if (!x) continue;
     used.add(x.id);
-    items.push(itemFor(x, slot.role, p.goal, p.level, deload));
+    items.push(itemFor(x, slot.role, p.goal, p.level, deload, extraSets(week)));
   }
-  const blocks: ProgramBlock[] = [warmup(!!t.lower, equip), { type: 'main', title: 'Séance', items }];
-  if (p.goal === 'seche' || p.goal === 'forme') blocks.push(finisher(p.level));
-  blocks.push(COOLDOWN);
-
-  // Tient dans la durée demandée : retire d'abord le finisher, puis les derniers accessoires.
-  const budget = p.session_min * 60;
-  const main = blocks[1]!;
-  while (daySeconds({ blocks }) > budget) {
-    const fin = blocks.findIndex((b) => b.type === 'circuit');
-    if (fin >= 0) blocks.splice(fin, 1);
-    else if (main.items.length > 3) main.items.pop();
-    else break;
-  }
-  const focus = items.map((it) => EXERCISE_BY_ID[it.ex]!.name).slice(0, 3).join(', ');
+  // Pas de cardio dans une séance de musculation : le finisher est une option au lancement.
+  const blocks: ProgramBlock[] = [warmup(!!t.lower), { type: 'main', title: 'Séance', items }, COOLDOWN];
+  fitBudget(blocks, p.session_min);
+  blocks[1] = { ...blocks[1]!, items: withApproach(blocks[1]!.items) };
+  const focus = blocks[1]!.items.map((it) => EXERCISE_BY_ID[it.ex]!.name).slice(0, 3).join(', ');
   return { kind: 'strength', title: t.title, focus: focus || t.focus, blocks };
 }
 
 export function buildProgram(ctx: ProgramContext): ProgramOutput {
   const p = ctx.profile;
   const equip = availableEquipment(p);
-  const deload = needsDeload(ctx);
+  const week = cycleWeek(ctx);
+  const deload = week === 6;
   const plan = schedule(p.goal, p.days_per_week, p.split);
   const dayIdx = sessionDays(plan.length, p.preferred_days);
 
@@ -312,7 +389,7 @@ export function buildProgram(ctx: ProgramContext): ProgramOutput {
     let body: Omit<ProgramDay, 'day' | 'est_min'>;
     if (k >= 0) {
       const key = plan[k]!;
-      body = key === 'CIRCUIT' ? circuitDay(p.level, equip) : buildStrengthDay(T[key]!, p, equip, deload);
+      body = key === 'CIRCUIT' ? circuitDay(p.level, equip) : buildStrengthDay(T[key]!, p, equip, week);
     } else if (!mobilityPlaced && d >= 2 && p.days_per_week <= 4) {
       body = MOBILITY_DAY;
       mobilityPlaced = true;
@@ -327,16 +404,15 @@ export function buildProgram(ctx: ProgramContext): ProgramOutput {
   const goalTxt: Record<TrainingGoal, string> = {
     force: 'charges lourdes, séries courtes et longs repos',
     muscle: 'volume modéré à élevé dans la fourchette 6-15 répétitions',
-    seche: 'séries soutenues, repos courts et finisher cardio pour la dépense',
+    seche: 'séries soutenues et repos courts pour garder le muscle (finisher cardio en option)',
     forme: 'renforcement complet et circuits cardio',
   };
   const summary =
-    `${sessions.length} séances d’environ ${avgMin} min ${p.location === 'salle' ? 'en salle' : 'à la maison'} : ${goalTxt[p.goal]}. ` +
-    (deload
-      ? 'Semaine allégée (une série de moins, charges -10 %) après 5 semaines régulières : ton corps consolide.'
-      : 'Double progression : atteins le haut de la fourchette sur toutes les séries, la charge augmente.');
+    `Semaine ${week}/6 du cycle : ${CYCLE_TXT[week]}. ` +
+    `${sessions.length} séances d’environ ${avgMin} min ${p.location === 'salle' ? 'en salle' : 'à la maison'} : ${goalTxt[p.goal]}.` +
+    (deload ? '' : ' Double progression : atteins le haut de la fourchette sur toutes les séries, la charge augmente.');
 
-  return { week_start: ctx.weekStart, summary, coach_note: null, deload, days };
+  return { week_start: ctx.weekStart, summary: summary.slice(0, 600), coach_note: null, deload, days };
 }
 
 // --------------------------------------------------------------- séance à la carte
@@ -412,7 +488,7 @@ export interface DayChoice {
  * haut, bas, muscles ciblés...). La variante A/B alterne avec les séances du
  * même type plus tôt dans la semaine, pour ne pas refaire les mêmes exercices.
  */
-export function rebuildDay(program: Pick<ProgramOutput, 'days' | 'deload'>, dayIdx: number, choice: DayChoice, profile: PlannerProfile): ProgramDay {
+export function rebuildDay(program: Pick<ProgramOutput, 'days' | 'deload'>, dayIdx: number, choice: DayChoice, profile: PlannerProfile, week = program.deload ? 6 : 1): ProgramDay {
   const day = program.days[dayIdx]!;
   const equip = availableEquipment(profile);
   let body: Omit<ProgramDay, 'day' | 'est_min'>;
@@ -428,16 +504,47 @@ export function rebuildDay(program: Pick<ProgramOutput, 'days' | 'deload'>, dayI
       break;
     case 'custom': {
       if (!choice.muscles?.length) throw new Error('Choisis au moins un groupe musculaire.');
-      body = buildStrengthDay(customTemplate(choice.muscles), profile, equip, program.deload);
+      body = buildStrengthDay(customTemplate(choice.muscles), profile, equip, week);
       break;
     }
     default: {
       const keys = FOCUS_TEMPLATES[choice.focus];
       const before = program.days.slice(0, dayIdx).filter((d) => focusOfDay(d) === choice.focus).length;
-      body = buildStrengthDay(T[keys[before % keys.length]!]!, profile, equip, program.deload);
+      body = buildStrengthDay(T[keys[before % keys.length]!]!, profile, equip, week);
     }
   }
   return { day: day.day, ...body, est_min: Math.round(daySeconds(body) / 60) };
+}
+
+/** Groupe musculaire principal d'un exercice (déduit du schéma moteur) ; null pour le cardio et la mobilité. */
+export function muscleGroupOf(x: Exercise): MuscleGroup | null {
+  switch (x.pattern) {
+    case 'squat': case 'lunge': case 'quads': return 'quadriceps';
+    case 'hinge': case 'hams': return 'ischios';
+    case 'glutes': return 'fessiers';
+    case 'push_h': case 'chest': return 'pecs';
+    case 'push_v': case 'shoulders': case 'rear_delts': return 'epaules';
+    case 'pull_h': case 'pull_v': return 'dos';
+    case 'biceps': return 'biceps';
+    case 'triceps': return 'triceps';
+    case 'calves': return 'mollets';
+    case 'core': return 'abdos';
+    default: return null;
+  }
+}
+
+/** Séries de travail (blocs principaux) par muscle sur la semaine : repère 10-20 pour l'hypertrophie. */
+export function weeklySetsByMuscle(days: Pick<ProgramDay, 'blocks'>[]): Record<MuscleGroup, number> {
+  const out = Object.fromEntries(MUSCLES.map((mu) => [mu, 0])) as Record<MuscleGroup, number>;
+  for (const d of days)
+    for (const b of d.blocks)
+      if (b.type === 'main')
+        for (const it of b.items) {
+          const x = EXERCISE_BY_ID[it.ex];
+          const mu = x ? muscleGroupOf(x) : null;
+          if (mu) out[mu] += it.sets;
+        }
+  return out;
 }
 
 /** Remplace un exercice du programme (même schéma moteur) en gardant le volume. */
