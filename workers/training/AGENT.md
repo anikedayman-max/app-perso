@@ -42,6 +42,8 @@ API=https://training.<compte>.workers.dev
 
 2. Pars de baseline et ajuste-le en coach :
    - Respecte profile.notes (douleurs : retire ou remplace les exercices concernés).
+   - Respecte profile.split (auto, full, upper_lower, ppl) : garde l'organisation
+     de baseline (ex. Push A / Pull A / Legs A / Push B…), ne la convertis pas.
    - Assiduité faible (< objectif 2 semaines de suite) : séances plus courtes,
      moins d'accessoires. Ressenti bas répété ou RPE 10 fréquents : allège
      (deload: true, une série de moins). Progression nette : garde la structure.

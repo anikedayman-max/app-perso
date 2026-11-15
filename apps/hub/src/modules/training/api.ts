@@ -4,11 +4,13 @@ import {
   addDays,
   buildProgram,
   mondayOf,
+  rebuildDay,
   swapInDay,
   trainingPrograms,
   trainingProfile,
   trainingSessions,
   zonedToday,
+  type DayChoice,
   type ProgramOutput,
   type TrainingProfile,
   type TrainingProgram,
@@ -69,8 +71,8 @@ export function useSessions() {
 
 // --------------------------------------------------------------- profil
 
-export type ProfileInput = Pick<TrainingProfile, 'goal' | 'level' | 'days_per_week' | 'session_min' | 'location' | 'equipment' | 'preferred_days' | 'notes'>;
-const FIELDS = ['goal', 'level', 'days_per_week', 'session_min', 'location', 'equipment', 'preferred_days', 'notes'] as const;
+export type ProfileInput = Pick<TrainingProfile, 'goal' | 'level' | 'days_per_week' | 'session_min' | 'location' | 'equipment' | 'preferred_days' | 'split' | 'notes'>;
+const FIELDS = ['goal', 'level', 'days_per_week', 'session_min', 'location', 'equipment', 'preferred_days', 'split', 'notes'] as const;
 export const pickProfile = (p: TrainingProfile): ProfileInput => Object.fromEntries(FIELDS.map((k) => [k, p[k]])) as ProfileInput;
 
 export function useSaveProfile() {
@@ -120,6 +122,33 @@ export function useSwapExercise(week: string) {
       await qc.cancelQueries({ queryKey: keys.program(week) });
       const prev = qc.getQueryData<TrainingProgram | null>(keys.program(week));
       if (prev) qc.setQueryData(keys.program(week), { ...prev, days: prev.days.map((d, i) => (i === v.dayIdx ? swapInDay(d, v.bi, v.ii, v.ex) : d)) });
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(keys.program(week), ctx.prev);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.program(week) }),
+  });
+}
+
+/** Change le type d'un jour (Push, Pull, Legs, muscles ciblés, repos...). */
+export function useRebuildDay(week: string) {
+  const qc = useQueryClient();
+  const apply = (program: TrainingProgram, dayIdx: number, choice: DayChoice) => {
+    const profile = qc.getQueryData<TrainingProfile | null>(keys.profile);
+    if (!profile) throw new Error('Renseigne d’abord ton profil.');
+    return program.days.map((d, i) => (i === dayIdx ? rebuildDay(program, dayIdx, choice, profile) : d));
+  };
+  return useMutation({
+    mutationFn: async (v: { program: TrainingProgram; dayIdx: number; choice: DayChoice }) => {
+      const days = apply(v.program, v.dayIdx, v.choice);
+      const { error } = await supabase.from('training_programs').update({ days }).eq('id', v.program.id);
+      if (error) throw error;
+    },
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: keys.program(week) });
+      const prev = qc.getQueryData<TrainingProgram | null>(keys.program(week));
+      if (prev) qc.setQueryData(keys.program(week), { ...prev, days: apply(prev, v.dayIdx, v.choice) });
       return { prev };
     },
     onError: (_e, _v, ctx) => {

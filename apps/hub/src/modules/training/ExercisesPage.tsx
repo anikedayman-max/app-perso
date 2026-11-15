@@ -6,9 +6,9 @@ import { Figure } from './figure/Figure';
 import { card } from './ui';
 
 const GROUPS: { id: string; label: string; patterns: Pattern[] }[] = [
-  { id: 'jambes', label: 'Jambes', patterns: ['squat', 'hinge', 'lunge', 'glutes'] },
-  { id: 'pousse', label: 'Poussée', patterns: ['push_h', 'push_v', 'shoulders', 'triceps'] },
-  { id: 'tire', label: 'Tirage', patterns: ['pull_h', 'pull_v', 'biceps'] },
+  { id: 'jambes', label: 'Jambes', patterns: ['squat', 'hinge', 'lunge', 'glutes', 'quads', 'hams', 'calves'] },
+  { id: 'pousse', label: 'Poussée', patterns: ['push_h', 'chest', 'push_v', 'shoulders', 'triceps'] },
+  { id: 'tire', label: 'Tirage', patterns: ['pull_h', 'pull_v', 'rear_delts', 'biceps'] },
   { id: 'gainage', label: 'Gainage', patterns: ['core'] },
   { id: 'cardio', label: 'Cardio', patterns: ['cardio'] },
   { id: 'mobilite', label: 'Mobilité', patterns: ['mobility', 'stretch'] },

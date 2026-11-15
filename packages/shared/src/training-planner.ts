@@ -1,5 +1,5 @@
 import { addDays } from './time';
-import type { ProgramBlock, ProgramDay, ProgramItem, ProgramOutput, TrainingGoal, TrainingLevel, TrainingProfile, TrainingSession, SessionEntry } from './training';
+import { MUSCLE_LABELS, type MuscleGroup, type ProgramBlock, type ProgramDay, type ProgramItem, type ProgramOutput, type SessionFocus, type TrainingGoal, type TrainingLevel, type TrainingProfile, type TrainingSession, type TrainingSplit, type SessionEntry } from './training';
 import { EQUIPMENT, EXERCISE_BY_ID, canDo, type Exercise, type Pattern } from './training-exercises';
 
 /**
@@ -17,7 +17,7 @@ import { EQUIPMENT, EXERCISE_BY_ID, canDo, type Exercise, type Pattern } from '.
 
 export const RULES_MODEL = 'regles';
 
-export type PlannerProfile = Pick<TrainingProfile, 'goal' | 'level' | 'days_per_week' | 'session_min' | 'location' | 'equipment' | 'preferred_days'>;
+export type PlannerProfile = Pick<TrainingProfile, 'goal' | 'level' | 'days_per_week' | 'session_min' | 'location' | 'equipment' | 'preferred_days'> & { split?: TrainingSplit };
 
 export function availableEquipment(p: Pick<TrainingProfile, 'location' | 'equipment'>): string[] {
   // En salle : tout sauf l'élastique (une poulie fait mieux le même travail).
@@ -27,25 +27,31 @@ export function availableEquipment(p: Pick<TrainingProfile, 'location' | 'equipm
 // --------------------------------------------------------------- choix des exercices
 
 const PREFS: Record<string, string[]> = {
-  squat: ['squat_barre', 'goblet_squat', 'squat_pdc'],
+  squat: ['squat_barre', 'presse_cuisses', 'goblet_squat', 'squat_pdc'],
   hinge: ['souleve_roumain', 'rdl_halteres', 'kettlebell_swing', 'pont_fessier'],
   lunge: ['fente_bulgare', 'fente_avant'],
   glutes: ['hip_thrust', 'pont_fessier'],
+  quads: ['leg_extension', 'fente_bulgare', 'goblet_squat', 'squat_pdc'],
+  hams: ['leg_curl', 'rdl_halteres', 'souleve_roumain', 'pont_fessier'],
+  calves: ['mollets_debout'],
   push_h: ['developpe_couche', 'developpe_halteres', 'dips', 'pompes'],
+  push_inc: ['developpe_incline_halteres', 'developpe_halteres', 'pompes'],
+  chest: ['ecarte_poulie', 'ecarte_halteres', 'pompes'],
   push_v: ['developpe_militaire', 'developpe_epaules_halteres', 'pompes'],
   pull_v: ['tractions', 'tirage_vertical', 'rowing_haltere', 'rowing_elastique'],
-  pull_h: ['rowing_barre', 'rowing_haltere', 'rowing_elastique', 'tirage_vertical'],
+  pull_h: ['rowing_barre', 'rowing_poulie', 'rowing_haltere', 'rowing_elastique', 'tirage_vertical'],
   shoulders: ['elevations_laterales', 'developpe_epaules_halteres', 'pompes'],
-  biceps: ['curl_halteres', 'rowing_elastique'],
-  triceps: ['extension_triceps', 'dips', 'pompes'],
-  core: ['gainage', 'dead_bug'],
+  rear_delts: ['face_pull', 'oiseau_halteres', 'rowing_elastique'],
+  biceps: ['curl_halteres', 'curl_marteau', 'curl_barre', 'curl_poulie', 'rowing_elastique'],
+  triceps: ['triceps_poulie', 'extension_triceps', 'dips', 'pompes'],
+  core: ['gainage', 'dead_bug', 'releve_jambes'],
 };
 
 type Role = 'main' | 'acc';
 interface Slot {
   p: keyof typeof PREFS;
   role: Role;
-  /** 1 = deuxième option disponible (variété entre séances A et B). */
+  /** Rang de l'option préférée (variété entre séances A et B). */
   v?: number;
 }
 interface Template {
@@ -55,20 +61,49 @@ interface Template {
   lower?: boolean;
 }
 
+const m = (p: string, v?: number): Slot => ({ p, role: 'main', v });
+const a = (p: string, v?: number): Slot => ({ p, role: 'acc', v });
+
 const T: Record<string, Template> = {
-  FULL_A: { title: 'Full body A', focus: 'Squat, développé, rowing', slots: [{ p: 'squat', role: 'main' }, { p: 'push_h', role: 'main' }, { p: 'pull_h', role: 'acc' }, { p: 'hinge', role: 'acc', v: 1 }, { p: 'core', role: 'acc' }] },
-  FULL_B: { title: 'Full body B', focus: 'Soulevé, épaules, tirage', slots: [{ p: 'hinge', role: 'main' }, { p: 'push_v', role: 'main' }, { p: 'pull_v', role: 'acc' }, { p: 'lunge', role: 'acc' }, { p: 'core', role: 'acc', v: 1 }] },
-  FULL_C: { title: 'Full body C', focus: 'Variantes et fessiers', slots: [{ p: 'squat', role: 'main', v: 1 }, { p: 'push_h', role: 'acc', v: 1 }, { p: 'pull_v', role: 'acc', v: 1 }, { p: 'glutes', role: 'acc' }, { p: 'biceps', role: 'acc' }] },
-  UPPER_A: { title: 'Haut du corps A', focus: 'Pectoraux, dos, bras', slots: [{ p: 'push_h', role: 'main' }, { p: 'pull_h', role: 'main' }, { p: 'push_v', role: 'acc' }, { p: 'pull_v', role: 'acc' }, { p: 'biceps', role: 'acc' }, { p: 'triceps', role: 'acc' }] },
-  UPPER_B: { title: 'Haut du corps B', focus: 'Épaules, dos, pectoraux', slots: [{ p: 'push_v', role: 'main' }, { p: 'pull_v', role: 'main' }, { p: 'push_h', role: 'acc', v: 1 }, { p: 'pull_h', role: 'acc', v: 1 }, { p: 'shoulders', role: 'acc' }, { p: 'core', role: 'acc' }] },
-  LOWER_A: { title: 'Bas du corps A', focus: 'Quadriceps, fessiers', lower: true, slots: [{ p: 'squat', role: 'main' }, { p: 'hinge', role: 'acc' }, { p: 'lunge', role: 'acc' }, { p: 'glutes', role: 'acc' }, { p: 'core', role: 'acc' }] },
-  LOWER_B: { title: 'Bas du corps B', focus: 'Ischios, fessiers', lower: true, slots: [{ p: 'hinge', role: 'main' }, { p: 'squat', role: 'acc', v: 1 }, { p: 'lunge', role: 'acc', v: 1 }, { p: 'glutes', role: 'acc', v: 1 }, { p: 'core', role: 'acc', v: 1 }] },
-  PUSH: { title: 'Poussée', focus: 'Pectoraux, épaules, triceps', slots: [{ p: 'push_h', role: 'main' }, { p: 'push_v', role: 'acc' }, { p: 'push_h', role: 'acc', v: 1 }, { p: 'shoulders', role: 'acc' }, { p: 'triceps', role: 'acc' }] },
-  PULL: { title: 'Tirage', focus: 'Dos, biceps', slots: [{ p: 'pull_v', role: 'main' }, { p: 'pull_h', role: 'acc' }, { p: 'pull_h', role: 'acc', v: 1 }, { p: 'biceps', role: 'acc' }, { p: 'core', role: 'acc' }] },
-  LEGS: { title: 'Jambes', focus: 'Quadriceps, ischios, fessiers', lower: true, slots: [{ p: 'squat', role: 'main' }, { p: 'hinge', role: 'acc' }, { p: 'lunge', role: 'acc' }, { p: 'glutes', role: 'acc' }, { p: 'core', role: 'acc' }] },
+  FULL_A: { title: 'Full body A', focus: 'Squat, développé, rowing', slots: [m('squat'), m('push_h'), a('pull_h'), a('hinge', 1), a('core')] },
+  FULL_B: { title: 'Full body B', focus: 'Soulevé, épaules, tirage', slots: [m('hinge'), m('push_v'), a('pull_v'), a('lunge'), a('core', 1)] },
+  FULL_C: { title: 'Full body C', focus: 'Variantes et fessiers', slots: [m('squat', 1), a('push_h', 1), a('pull_v', 1), a('glutes'), a('biceps')] },
+  UPPER_A: { title: 'Haut du corps A', focus: 'Pectoraux, dos, bras', slots: [m('push_h'), m('pull_h'), a('push_v'), a('pull_v'), a('biceps'), a('triceps')] },
+  UPPER_B: { title: 'Haut du corps B', focus: 'Épaules, dos, pectoraux', slots: [m('push_v'), m('pull_v'), a('push_inc'), a('pull_h', 1), a('shoulders'), a('rear_delts')] },
+  LOWER_A: { title: 'Bas du corps A', focus: 'Quadriceps, fessiers', lower: true, slots: [m('squat'), a('hinge'), a('lunge'), a('glutes'), a('core')] },
+  LOWER_B: { title: 'Bas du corps B', focus: 'Ischios, fessiers', lower: true, slots: [m('hinge'), a('squat', 1), a('hams'), a('glutes', 1), a('calves')] },
+  PUSH_A: { title: 'Push A', focus: 'Pectoraux, épaules, triceps', slots: [m('push_h'), a('push_inc'), a('push_v'), a('shoulders'), a('chest'), a('triceps')] },
+  PUSH_B: { title: 'Push B', focus: 'Épaules, haut des pecs, triceps', slots: [m('push_v'), m('push_inc'), a('push_h', 1), a('shoulders'), a('chest', 1), a('triceps', 1)] },
+  PULL_A: { title: 'Pull A', focus: 'Largeur du dos, biceps', slots: [m('pull_v'), m('pull_h'), a('pull_h', 1), a('rear_delts'), a('biceps'), a('biceps', 1)] },
+  PULL_B: { title: 'Pull B', focus: 'Épaisseur du dos, biceps', slots: [m('pull_h'), a('pull_v', 1), a('pull_h', 2), a('rear_delts', 1), a('biceps', 2), a('core', 2)] },
+  LEGS_A: { title: 'Legs A', focus: 'Quadriceps, ischios, mollets', lower: true, slots: [m('squat'), a('hinge', 1), a('quads'), a('hams'), a('calves'), a('core')] },
+  LEGS_B: { title: 'Legs B', focus: 'Chaîne postérieure, fessiers', lower: true, slots: [m('hinge'), a('squat', 1), a('lunge'), a('hams'), a('glutes'), a('calves')] },
 };
 
-function schedule(goal: TrainingGoal, n: number): string[] {
+/** Variantes A/B (C) par type de séance, dans l'ordre de rotation. */
+const FOCUS_TEMPLATES: Record<'push' | 'pull' | 'legs' | 'upper' | 'lower' | 'full', string[]> = {
+  push: ['PUSH_A', 'PUSH_B'],
+  pull: ['PULL_A', 'PULL_B'],
+  legs: ['LEGS_A', 'LEGS_B'],
+  upper: ['UPPER_A', 'UPPER_B'],
+  lower: ['LOWER_A', 'LOWER_B'],
+  full: ['FULL_A', 'FULL_B', 'FULL_C'],
+};
+
+const cycle = (keys: string[], n: number) => Array.from({ length: n }, (_, i) => keys[i % keys.length]!);
+
+function schedule(goal: TrainingGoal, n: number, split: TrainingSplit = 'auto'): string[] {
+  if (split === 'full') return cycle(FOCUS_TEMPLATES.full, n);
+  if (split === 'upper_lower') return cycle(['UPPER_A', 'LOWER_A', 'UPPER_B', 'LOWER_B'], n);
+  if (split === 'ppl') {
+    // Moins de 3 séances : un PPL laisse un groupe sans travail, on passe en haut / bas.
+    if (n < 3) return ['UPPER_A', 'LOWER_A'];
+    const base = ['PUSH_A', 'PULL_A', 'LEGS_A'];
+    if (n === 3) return base;
+    if (n === 4) return [...base, 'UPPER_B'];
+    if (n === 5) return [...base, 'UPPER_B', 'LOWER_B'];
+    return [...base, 'PUSH_B', 'PULL_B', 'LEGS_B'];
+  }
   const cardio = goal === 'forme' || goal === 'seche';
   switch (n) {
     case 2:
@@ -78,9 +113,9 @@ function schedule(goal: TrainingGoal, n: number): string[] {
     case 4:
       return goal === 'forme' ? ['FULL_A', 'CIRCUIT', 'FULL_B', 'CIRCUIT'] : ['UPPER_A', 'LOWER_A', 'UPPER_B', 'LOWER_B'];
     case 5:
-      return cardio ? ['UPPER_A', 'LOWER_A', 'CIRCUIT', 'UPPER_B', 'LOWER_B'] : ['PUSH', 'PULL', 'LEGS', 'UPPER_A', 'LOWER_B'];
+      return cardio ? ['UPPER_A', 'LOWER_A', 'CIRCUIT', 'UPPER_B', 'LOWER_B'] : ['PUSH_A', 'PULL_A', 'LEGS_A', 'UPPER_A', 'LOWER_B'];
     default:
-      return goal === 'forme' ? ['FULL_A', 'CIRCUIT', 'FULL_B', 'CIRCUIT', 'FULL_C', 'CIRCUIT'] : ['PUSH', 'PULL', 'LEGS', 'PUSH', 'PULL', 'LEGS'];
+      return goal === 'forme' ? ['FULL_A', 'CIRCUIT', 'FULL_B', 'CIRCUIT', 'FULL_C', 'CIRCUIT'] : ['PUSH_A', 'PULL_A', 'LEGS_A', 'PUSH_B', 'PULL_B', 'LEGS_B'];
   }
 }
 
@@ -266,7 +301,7 @@ export function buildProgram(ctx: ProgramContext): ProgramOutput {
   const p = ctx.profile;
   const equip = availableEquipment(p);
   const deload = needsDeload(ctx);
-  const plan = schedule(p.goal, p.days_per_week);
+  const plan = schedule(p.goal, p.days_per_week, p.split);
   const dayIdx = sessionDays(plan.length, p.preferred_days);
 
   const days: ProgramDay[] = [];
@@ -302,6 +337,107 @@ export function buildProgram(ctx: ProgramContext): ProgramOutput {
       : 'Double progression : atteins le haut de la fourchette sur toutes les séries, la charge augmente.');
 
   return { week_start: ctx.weekStart, summary, coach_note: null, deload, days };
+}
+
+// --------------------------------------------------------------- séance à la carte
+
+/** Mouvements par groupe musculaire, du plus structurant au plus ciblé. */
+const MUSCLE_SLOTS: Record<MuscleGroup, { big: boolean; slots: Slot[] }> = {
+  pecs: { big: true, slots: [m('push_h'), a('push_inc'), a('chest'), a('push_h', 1)] },
+  dos: { big: true, slots: [m('pull_v'), m('pull_h'), a('pull_h', 1), a('pull_v', 1)] },
+  epaules: { big: false, slots: [m('push_v'), a('shoulders'), a('rear_delts')] },
+  biceps: { big: false, slots: [a('biceps'), a('biceps', 1), a('biceps', 2)] },
+  triceps: { big: false, slots: [a('triceps'), a('triceps', 1), a('triceps', 2)] },
+  quadriceps: { big: true, slots: [m('squat'), a('quads'), a('lunge'), a('squat', 1)] },
+  ischios: { big: true, slots: [m('hinge'), a('hams'), a('hinge', 1)] },
+  fessiers: { big: true, slots: [m('glutes'), a('lunge', 1), a('hinge', 1)] },
+  mollets: { big: false, slots: [a('calves')] },
+  abdos: { big: false, slots: [a('core'), a('core', 2), a('core', 1)] },
+};
+const LOWER_MUSCLES = new Set<MuscleGroup>(['quadriceps', 'ischios', 'fessiers', 'mollets']);
+const MAX_ITEMS = 7;
+
+/**
+ * Séance composée à partir des muscles choisis. Plus on en choisit, moins
+ * chacun reçoit d'exercices : 1 muscle -> 3-4, 2 -> 2-3, 3 et plus -> 1-2.
+ * Au plus deux mouvements principaux (charges lourdes) ; abdos en dernier.
+ */
+function customTemplate(muscles: MuscleGroup[]): Template {
+  const list = [...new Set(muscles)].sort((x, y) => (x === 'abdos' ? 1 : 0) - (y === 'abdos' ? 1 : 0));
+  const k = list.length;
+  const picked: Slot[] = [];
+  for (const mg of list) {
+    const { big, slots } = MUSCLE_SLOTS[mg];
+    const quota = k === 1 ? slots.length : k === 2 ? (big ? 3 : 2) : big ? 2 : 1;
+    picked.push(...slots.slice(0, quota));
+  }
+  let mains = 0;
+  const ordered = [...picked.filter((x) => x.role === 'main'), ...picked.filter((x) => x.role === 'acc')].map((x) => {
+    if (x.role !== 'main') return x;
+    mains += 1;
+    return mains <= 2 ? x : { ...x, role: 'acc' as const };
+  });
+  const names = list.map((mg) => MUSCLE_LABELS[mg]);
+  return {
+    title: (k <= 3 ? names.join(' · ') : `${names.slice(0, 2).join(' · ')} +${k - 2}`).slice(0, 60),
+    focus: names.join(', '),
+    lower: list.some((mg) => LOWER_MUSCLES.has(mg)),
+    slots: ordered.slice(0, MAX_ITEMS),
+  };
+}
+
+/** Type de séance déduit du titre d'un jour (programmes générés par les règles). */
+export function focusOfDay(d: Pick<ProgramDay, 'kind' | 'title'>): SessionFocus | null {
+  if (d.kind === 'rest') return 'rest';
+  if (d.kind === 'circuit') return 'circuit';
+  if (d.kind === 'mobility') return 'mobility';
+  const t = d.title.toLowerCase();
+  if (t.startsWith('push') || t.startsWith('poussée')) return 'push';
+  if (t.startsWith('pull') || t.startsWith('tirage')) return 'pull';
+  if (t.startsWith('legs') || t.startsWith('jambes')) return 'legs';
+  if (t.startsWith('haut du corps')) return 'upper';
+  if (t.startsWith('bas du corps')) return 'lower';
+  if (t.startsWith('full body')) return 'full';
+  return null;
+}
+
+export interface DayChoice {
+  focus: SessionFocus;
+  /** Obligatoire pour focus "custom". */
+  muscles?: MuscleGroup[];
+}
+
+/**
+ * Recompose un jour du programme selon le type choisi (Push, Pull, Legs,
+ * haut, bas, muscles ciblés...). La variante A/B alterne avec les séances du
+ * même type plus tôt dans la semaine, pour ne pas refaire les mêmes exercices.
+ */
+export function rebuildDay(program: Pick<ProgramOutput, 'days' | 'deload'>, dayIdx: number, choice: DayChoice, profile: PlannerProfile): ProgramDay {
+  const day = program.days[dayIdx]!;
+  const equip = availableEquipment(profile);
+  let body: Omit<ProgramDay, 'day' | 'est_min'>;
+  switch (choice.focus) {
+    case 'rest':
+      body = { kind: 'rest', title: 'Repos', focus: 'Marche, sommeil, hydratation', blocks: [] };
+      break;
+    case 'mobility':
+      body = MOBILITY_DAY;
+      break;
+    case 'circuit':
+      body = circuitDay(profile.level, equip);
+      break;
+    case 'custom': {
+      if (!choice.muscles?.length) throw new Error('Choisis au moins un groupe musculaire.');
+      body = buildStrengthDay(customTemplate(choice.muscles), profile, equip, program.deload);
+      break;
+    }
+    default: {
+      const keys = FOCUS_TEMPLATES[choice.focus];
+      const before = program.days.slice(0, dayIdx).filter((d) => focusOfDay(d) === choice.focus).length;
+      body = buildStrengthDay(T[keys[before % keys.length]!]!, profile, equip, program.deload);
+    }
+  }
+  return { day: day.day, ...body, est_min: Math.round(daySeconds(body) / 60) };
 }
 
 /** Remplace un exercice du programme (même schéma moteur) en gardant le volume. */

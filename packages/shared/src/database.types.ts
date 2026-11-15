@@ -831,6 +831,7 @@ export type Database = {
           location: string
           notes: string
           preferred_days: number[]
+          split: string
           session_min: number
           updated_at: string
           user_id: string
@@ -845,6 +846,7 @@ export type Database = {
           location?: string
           notes?: string
           preferred_days?: number[]
+          split?: string
           session_min?: number
           updated_at?: string
           user_id?: string
@@ -859,6 +861,7 @@ export type Database = {
           location?: string
           notes?: string
           preferred_days?: number[]
+          split?: string
           session_min?: number
           updated_at?: string
           user_id?: string

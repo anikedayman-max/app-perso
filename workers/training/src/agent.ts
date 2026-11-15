@@ -61,6 +61,7 @@ export async function agentContext(env: Env, db: SupabaseClient) {
       location: profile.location,
       equipment: equip,
       preferred_days: profile.preferred_days,
+      split: profile.split,
       notes: profile.notes,
     },
     adherence: weeks.map((w) => {
