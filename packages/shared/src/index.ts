@@ -14,3 +14,8 @@ export * from './nutrition';
 export * from './certs';
 export * from './news';
 export * from './wealth';
+export * from './piano-theory';
+export * from './piano-content';
+export * from './piano';
+export * from './piano-listen';
+export * from './piano-planner';
