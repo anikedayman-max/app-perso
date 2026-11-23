@@ -56,7 +56,8 @@ function NavItem({ to, icon, label, end }: { to: string; icon: string; label: st
         }
       >
         <span className="text-lg leading-none">{icon}</span>
-        <span className="mt-1">{label}</span>
+        {/* 9 modules sur un iPhone : libellé court, jamais sur deux lignes */}
+        <span className="mt-1 w-full truncate px-0.5 text-center text-[10px] leading-tight">{label}</span>
       </NavLink>
     </li>
   );

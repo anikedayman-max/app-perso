@@ -820,6 +820,120 @@ export type Database = {
         }
         Relationships: []
       }
+      piano_log: {
+        Row: {
+          created_at: string
+          day: string
+          duration_s: number
+          id: string
+          kind: string
+          ref: string
+          score: number | null
+          tempo_pct: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          duration_s?: number
+          id?: string
+          kind: string
+          ref: string
+          score?: number | null
+          tempo_pct?: number | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          duration_s?: number
+          id?: string
+          kind?: string
+          ref?: string
+          score?: number | null
+          tempo_pct?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      piano_plans: {
+        Row: {
+          coach_note: string | null
+          created_at: string
+          days: Json
+          id: string
+          model: string
+          summary: string
+          theme: string
+          user_id: string
+          week_start: string
+        }
+        Insert: {
+          coach_note?: string | null
+          created_at?: string
+          days?: Json
+          id?: string
+          model: string
+          summary: string
+          theme: string
+          user_id?: string
+          week_start: string
+        }
+        Update: {
+          coach_note?: string | null
+          created_at?: string
+          days?: Json
+          id?: string
+          model?: string
+          summary?: string
+          theme?: string
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
+      piano_profile: {
+        Row: {
+          created_at: string
+          days_per_week: number
+          id: string
+          level: number
+          minutes_per_session: number
+          note_names: string
+          notes: string
+          octave_free: boolean
+          styles: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          days_per_week?: number
+          id?: string
+          level?: number
+          minutes_per_session?: number
+          note_names?: string
+          notes?: string
+          octave_free?: boolean
+          styles?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          days_per_week?: number
+          id?: string
+          level?: number
+          minutes_per_session?: number
+          note_names?: string
+          notes?: string
+          octave_free?: boolean
+          styles?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       training_profile: {
         Row: {
           created_at: string

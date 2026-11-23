@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "piano",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  // Pas de cron : seul l'agent hebdomadaire (tâche planifiée Claude) appelle
+  // ce worker. Budget crons inchangé (CLAUDE.md §8).
+  // Pas de route front : le hub écrit directement en base (RLS).
+
+  // Valeurs NON secrètes. Secret via `wrangler secret put` : SUPABASE_SECRET_KEY
+  "vars": {
+    "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
+    "OWNER_USER_ID": "cb5820ce-bea8-4baf-8667-c5c0265ff81d",
+    "TIMEZONE": "Europe/Paris",
+    // SHA-256 du jeton agt_… de l'agent hebdomadaire. Vide = endpoints fermés.
+    // Le jeton lui-même n'est jamais versionné.
+    "AGENT_TOKEN_SHA256": ""
+  }
+}
