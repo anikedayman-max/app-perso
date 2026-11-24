@@ -177,6 +177,17 @@ export const MODES: PianoMode[] = [
     feel: 'Le terrain d’Einaudi et de Pamart : simple, ouvert, émouvant.',
     shape: 'Sur La : toutes les touches blanches en partant du La. La main gauche fait tout le travail en arpèges.',
   },
+  {
+    id: 'majeur',
+    name: 'Majeur',
+    aka: 'Ionien',
+    style: 'neoclassique',
+    intervals: [0, 2, 4, 5, 7, 9, 11],
+    root: 65,
+    strong: [0, 2, 4],
+    feel: 'Lumineux et nostalgique à la fois quand il passe par l’accord mineur (I, V, vi, IV).',
+    shape: 'Sur Fa : Fa, Sol, La, Si♭, Do, Ré, Mi. Une seule touche noire : le Si♭.',
+  },
 ];
 
 export const MODE_BY_ID: Record<string, PianoMode> = Object.fromEntries(MODES.map((m) => [m.id, m]));

@@ -9,7 +9,18 @@ import {
   Segmenter,
   TECHNIQUES,
   WORKSHOPS,
-  buildPianoPlan,
+  PATH,
+  PIECES,
+  JAM_BY_ID,
+  PHRASE_BY_ID,
+  PIECE_BY_ID,
+  TECHNIQUE_BY_ID,
+  WORKSHOP_BY_ID,
+  computeProgress,
+  nextSession,
+  phraseMastery,
+  youtubeSearch,
+  type PianoStat,
   detectPitch,
   generateMotif,
   masteryOf,
@@ -20,12 +31,9 @@ import {
   noteToMidi,
   parsePhrase,
   phraseBeats,
-  pianoPlanOutput,
   rhythmBeats,
   scoreAttempt,
   scoringTargets,
-  themeCycle,
-  themeOf,
   type HeardNote,
   type PitchFrame,
 } from '../src';
@@ -117,13 +125,14 @@ describe('contenu', () => {
 
   it.each(PHRASES.map((p) => [p.id, p] as const))('phrase %s : notes exigées dans le mode', (_id, p) => {
     const m = MODE_BY_ID[p.mode]!;
-    const pcs = new Set(m.intervals.map((i) => (m.root + i) % 12));
+    const root = p.root ?? m.root;
+    const pcs = new Set(m.intervals.map((i) => (root + i) % 12));
     // Bayati approché : le Mi naturel simule le quart de ton.
-    if (p.mode === 'bayati') pcs.add(4);
-    // Nahawand : Si♭ toléré en descente.
-    if (p.mode === 'nahawand') pcs.add(10);
+    if (p.mode === 'bayati') pcs.add((root + 4) % 12);
+    // Nahawand : 7e mineure tolérée en descente.
+    if (p.mode === 'nahawand') pcs.add((root + 10) % 12);
     // Mode de Mi : Sol naturel sur l'accord de Sol de la cadence andalouse.
-    if (p.mode === 'flamenco') pcs.add(7);
+    if (p.mode === 'flamenco') pcs.add((root + 3) % 12);
     for (const n of scoringTargets(parsePhrase(p.rh))) expect(pcs.has(n.midi % 12), `${p.id} : ${n.midi}`).toBe(true);
   });
 
@@ -276,54 +285,141 @@ describe('maîtrise', () => {
   });
 });
 
-describe('planificateur', () => {
-  const profile = { level: 2, styles: ['oriental', 'flamenco'] as ('oriental' | 'flamenco')[], minutes_per_session: 20, days_per_week: 5 };
-
-  it('semaine valide : 7 jours, 5 séances, références connues', () => {
-    const p = buildPianoPlan({ profile, weekStart: WEEK, log: [] });
-    const parsed = pianoPlanOutput.safeParse(p);
-    expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(true);
-    expect(p.days.filter((d) => !d.rest)).toHaveLength(5);
-    expect(p.days.map((d) => d.day)[6]).toBe('2026-11-29');
-  });
-
-  it('le thème tourne d’une semaine à l’autre et suit les styles', () => {
-    const themes = Array.from({ length: 6 }, (_, i) => themeOf(profile.styles, `2026-11-${String(2 + 7 * i).padStart(2, '0')}`.replace('2026-11-30', '2026-11-30')));
-    expect(new Set(themes).size).toBeGreaterThan(3);
-    expect(themeCycle(['flamenco'])).toEqual(['flamenco']);
-    expect(themeCycle(['oriental', 'flamenco'])).toContain('flamenco');
-    expect(themeCycle(['neoclassique'])).toEqual(['mineur']);
-  });
-
-  it('première semaine : le Hijaz, quel que soit le calendrier', () => {
-    expect(buildPianoPlan({ profile, weekStart: WEEK, log: [] }).theme).toBe('hijaz');
-    expect(buildPianoPlan({ profile, weekStart: '2026-11-30', log: [], startWeek: WEEK }).theme).toBe('nahawand');
-  });
-
-  it('un jour atelier morceau, et la durée de séance est tenue', () => {
-    const p = buildPianoPlan({ profile, weekStart: WEEK, log: [] });
-    const active = p.days.filter((d) => !d.rest);
-    expect(active.some((d) => d.items.some((i) => i.ref.startsWith('atelier-')))).toBe(true);
-    for (const d of active) {
-      const total = d.items.reduce((s, i) => s + i.minutes, 0);
-      expect(total).toBeGreaterThanOrEqual(15);
-      expect(total).toBeLessThanOrEqual(26);
+describe('répertoire', () => {
+  it('fiches complètes et liens valides', () => {
+    expect(PIECES.length).toBeGreaterThanOrEqual(20);
+    for (const p of PIECES) {
+      expect(p.listen.length).toBeGreaterThanOrEqual(1);
+      expect(p.steps.length).toBeGreaterThanOrEqual(1);
+      if (p.mode) expect(MODE_BY_ID[p.mode]).toBeDefined();
+      if (p.jam) expect(JAM_BY_ID[p.jam]).toBeDefined();
+      if (p.workshop) expect(WORKSHOP_BY_ID[p.workshop]).toBeDefined();
+      for (const t of p.techniques ?? []) expect(TECHNIQUE_BY_ID[t], `${p.id} -> ${t}`).toBeDefined();
     }
+    expect(youtubeSearch('Nuvole Bianche Einaudi piano', true)).toBe('https://www.youtube.com/results?search_query=Nuvole%20Bianche%20Einaudi%20piano%20tutorial');
+  });
+});
+
+const stat = (kind: PianoStat['kind'], ref: string, over: Partial<PianoStat> = {}): PianoStat => ({ kind, ref, sessions: 1, best: null, good: 0, seconds: 0, last_day: '2026-11-20', ...over });
+
+/** Agrégats qui valident tous les objectifs d'un niveau. */
+function completeLevel(n: number): PianoStat[] {
+  return PATH[n - 1]!.objectives.map((o) =>
+    o.kind === 'echo' ? stat('echo', o.ref, { sessions: 2, best: 92, good: 2 }) : o.kind === 'jam' ? stat('jam', o.ref, { seconds: o.minutes * 60 }) : stat(o.kind, o.ref),
+  );
+}
+
+describe('parcours par niveaux', () => {
+  const styles = ['oriental', 'flamenco', 'neoclassique'] as const;
+
+  it('14 niveaux, références valides, numérotés dans l’ordre', () => {
+    expect(PATH).toHaveLength(14);
+    PATH.forEach((l, i) => {
+      expect(l.n).toBe(i + 1);
+      for (const o of l.objectives) {
+        const ok =
+          o.kind === 'echo' ? PHRASE_BY_ID[o.ref] : o.kind === 'jam' ? JAM_BY_ID[o.ref] : o.kind === 'morceau' ? PIECE_BY_ID[o.ref] : TECHNIQUE_BY_ID[o.ref] ?? WORKSHOP_BY_ID[o.ref];
+        expect(ok, `${l.n} : ${o.kind}:${o.ref}`).toBeDefined();
+      }
+    });
   });
 
-  it('les phrases en cours passent avant les nouvelles', () => {
-    const p0 = buildPianoPlan({ profile: { ...profile, styles: ['oriental'] }, weekStart: WEEK, log: [] });
-    const theme = p0.theme;
-    const inTheme = PHRASES.filter((x) => x.mode === theme && x.level <= 3);
-    const started = inTheme[inTheme.length - 1]!;
-    const p = buildPianoPlan({ profile: { ...profile, styles: ['oriental'] }, weekStart: WEEK, log: [{ day: '2026-11-20', kind: 'echo', ref: started.id, score: 60, tempo_pct: 80 }] });
-    const firstEcho = p.days.flatMap((d) => d.items).find((i) => i.kind === 'echo')!;
-    expect(firstEcho.ref).toBe(started.id);
+  it('toutes les phrases, techniques et ateliers sont dans le parcours', () => {
+    const refs = new Set(PATH.flatMap((l) => l.objectives.map((o) => `${o.kind}:${o.ref}`)));
+    for (const p of PHRASES) expect(refs.has(`echo:${p.id}`), p.id).toBe(true);
+    for (const t of TECHNIQUES) expect(refs.has(`atelier:${t.id}`), t.id).toBe(true);
+    for (const w of WORKSHOPS) expect(refs.has(`atelier:${w.id}`), w.id).toBe(true);
   });
 
-  it('séance courte d’une seule journée', () => {
-    const p = buildPianoPlan({ profile: { ...profile, days_per_week: 1, minutes_per_session: 10 }, weekStart: WEEK, log: [] });
-    expect(pianoPlanOutput.safeParse(p).success).toBe(true);
-    expect(p.days.filter((d) => !d.rest)).toHaveLength(1);
+  it('début : niveau 1, rien de fait', () => {
+    const p = computeProgress([], [...styles]);
+    expect(p.current).toBe(0);
+    expect(p.levelNumber).toBe(1);
+    expect(p.levels[0]!.fraction).toBe(0);
+  });
+
+  it('on monte de niveau en réussissant, quel que soit le jour', () => {
+    const p = computeProgress(completeLevel(1), [...styles]);
+    expect(p.levels[0]!.done).toBe(true);
+    expect(p.levelNumber).toBe(2);
+  });
+
+  it('une phrase réussie une seule fois ne suffit pas ; deux fois, oui', () => {
+    const base = completeLevel(1).filter((s) => s.ref !== 'hijaz-ecart');
+    expect(computeProgress([...base, stat('echo', 'hijaz-ecart', { good: 1, best: 90 })], [...styles]).levelNumber).toBe(1);
+    expect(computeProgress([...base, stat('echo', 'hijaz-ecart', { good: 2, best: 90 })], [...styles]).levelNumber).toBe(2);
+  });
+
+  it('validation à la main quand le micro décroche', () => {
+    const base = completeLevel(1).filter((s) => s.ref !== 'hijaz-appel');
+    const p = computeProgress([...base, stat('echo', 'hijaz-appel', { good: 0, best: 40 }), stat('valide', 'hijaz-appel')], [...styles]);
+    expect(p.levelNumber).toBe(2);
+    expect(phraseMastery([stat('valide', 'hijaz-appel')])['hijaz-appel']).toBe('acquis');
+  });
+
+  it('Jam : minutes cumulées, progression partielle', () => {
+    const base = completeLevel(1).filter((s) => s.kind !== 'jam');
+    const p = computeProgress([...base, stat('jam', 'jam-hijaz-maqsum', { seconds: 150 })], [...styles]);
+    const jam = p.levels[0]!.items.find((i) => i.objective.kind === 'jam')!;
+    expect(jam.progress).toBeCloseTo(0.5);
+    expect(p.levelNumber).toBe(1);
+  });
+
+  it('les objectifs hors de tes styles ne bloquent pas', () => {
+    // Oriental seul : le niveau 2 ne demande plus la partie néo-classique.
+    const oriental = [...completeLevel(1), ...completeLevel(2).filter((s) => !['tech-arpeges-neo', 'neo-montee', 'jam-neo-am'].includes(s.ref))];
+    expect(computeProgress(oriental, ['oriental']).levelNumber).toBe(3);
+    expect(computeProgress(oriental, [...styles]).levelNumber).toBe(2);
+  });
+
+  it('un objectif réussi en avance compte déjà', () => {
+    const early = [...completeLevel(1), stat('echo', 'hijaz-cascade', { good: 2, best: 95 })];
+    const p = computeProgress(early, [...styles]);
+    expect(p.levels[12]!.items.find((i) => i.objective.ref === 'hijaz-cascade')!.done).toBe(true);
+  });
+
+  it('parcours complet', () => {
+    const all = PATH.flatMap((l) => completeLevel(l.n));
+    const p = computeProgress(all, [...styles]);
+    expect(p.current).toBe(PATH.length);
+    expect(p.levelNumber).toBe(15);
+  });
+});
+
+describe('séance du moment', () => {
+  const styles = ['oriental', 'flamenco', 'neoclassique'] as const;
+  const today = '2026-11-24';
+
+  it('technique d’abord, Jam en dernier, taille selon la durée', () => {
+    const p = computeProgress(completeLevel(1), [...styles]);
+    const s = nextSession(p, completeLevel(1), 20, today);
+    expect(s.length).toBeLessThanOrEqual(5);
+    expect(s[0]!.objective.kind).toBe('atelier');
+    const lvl = s.filter((i) => i.reason === 'niveau');
+    expect(lvl[lvl.length - 1]!.objective.kind).toBe('jam');
+    expect(nextSession(p, completeLevel(1), 10, today).filter((i) => i.reason === 'niveau')).toHaveLength(3);
+  });
+
+  it('révision d’une phrase acquise oubliée depuis quelques jours', () => {
+    const stats = completeLevel(1).map((x) => ({ ...x, last_day: '2026-11-10' }));
+    const s = nextSession(computeProgress(stats, [...styles]), stats, 20, today);
+    const rev = s.find((i) => i.reason === 'revision');
+    expect(rev?.objective.kind).toBe('echo');
+    // Jouée hier : pas de révision.
+    const fresh = completeLevel(1).map((x) => ({ ...x, last_day: '2026-11-23' }));
+    expect(nextSession(computeProgress(fresh, [...styles]), fresh, 20, today).some((i) => i.reason === 'revision')).toBe(false);
+  });
+
+  it('les objectifs déjà commencés passent avant les nouveaux', () => {
+    const stats = [...completeLevel(1), stat('echo', 'hijaz-dialogue', { good: 1, best: 88 }), stat('atelier', 'tech-ecrasee'), stat('atelier', 'tech-arpeges-neo')];
+    const s = nextSession(computeProgress(stats, [...styles]), stats, 20, today);
+    expect(s[0]!.objective.ref).toBe('hijaz-dialogue');
+  });
+
+  it('parcours terminé : révisions et Jam libre', () => {
+    const all = PATH.flatMap((l) => completeLevel(l.n)).map((x) => ({ ...x, last_day: '2026-11-01' }));
+    const s = nextSession(computeProgress(all, [...styles]), all, 20, today);
+    expect(s.some((i) => i.reason === 'revision')).toBe(true);
+    expect(s.some((i) => i.reason === 'libre')).toBe(true);
   });
 });

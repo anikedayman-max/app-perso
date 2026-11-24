@@ -1,32 +1,35 @@
 import { z } from 'zod';
 import { defineTable } from './base';
-import { PIANO_REFS } from './piano-content';
-import { STYLES, modeIds } from './piano-theory';
+import { STYLES } from './piano-theory';
 
 const isoTs = z.iso.datetime({ offset: true });
 
-export const PIANO_KINDS = ['echo', 'jam', 'atelier'] as const;
+/**
+ * Types d'entrée du journal :
+ *  echo    tentative Écho (score, tempo)
+ *  jam     session Jam (durée)
+ *  atelier technique ou atelier morceau travaillé
+ *  morceau morceau célèbre travaillé (onglet Morceaux)
+ *  valide  phrase Écho validée à la main (quand le micro décroche)
+ */
+export const PIANO_KINDS = ['echo', 'jam', 'atelier', 'morceau', 'valide'] as const;
 export type PianoKind = (typeof PIANO_KINDS)[number];
-export const PIANO_KIND_LABELS: Record<PianoKind, string> = { echo: 'Écho', jam: 'Jam', atelier: 'Atelier' };
+export const PIANO_KIND_LABELS: Record<PianoKind, string> = { echo: 'Écho', jam: 'Jam', atelier: 'Atelier', morceau: 'Morceau', valide: 'Validé' };
 
 export const NOTE_NAME_OPTIONS = ['solfege', 'lettres', 'aucun'] as const;
 
 export const pianoProfile = defineTable({
   updated_at: isoTs,
-  /** 1 Fondation, 2 Couleur, 3 Virtuose. */
-  level: z.number().int().min(1).max(3),
   styles: z.array(z.enum(STYLES)).min(1),
+  /** Durée habituelle d'une séance : nombre d'exercices proposés. */
   minutes_per_session: z.number().int().min(10).max(90),
-  days_per_week: z.number().int().min(1).max(7),
   note_names: z.enum(NOTE_NAME_OPTIONS),
   /** Écho : une note juste à l'octave près compte comme juste. */
   octave_free: z.boolean(),
-  /** Morceaux joués, envies, difficultés : texte libre lu par l'agent. */
-  notes: z.string().max(1000),
 });
 export type PianoProfile = z.infer<typeof pianoProfile.row>;
 
-/** Journal : une ligne par exercice travaillé (tentative Écho, session Jam, atelier fait). */
+/** Journal : une ligne par exercice travaillé. */
 export const pianoLog = defineTable({
   day: z.iso.date(),
   kind: z.enum(PIANO_KINDS),
@@ -39,44 +42,19 @@ export const pianoLog = defineTable({
 });
 export type PianoLog = z.infer<typeof pianoLog.row>;
 
-const refOk = (v: { kind: PianoKind; ref: string }) => (PIANO_REFS[v.kind] as string[]).includes(v.ref);
-
-export const pianoPlanItem = z
-  .object({
-    kind: z.enum(PIANO_KINDS),
-    ref: z.string(),
-    minutes: z.number().int().min(1).max(60),
-    /** Consigne du coach pour cet exercice (facultatif). */
-    note: z.string().max(200).optional(),
-  })
-  .refine(refOk, { message: 'référence inconnue pour ce type (voir le catalogue)' });
-export type PianoPlanItem = z.infer<typeof pianoPlanItem>;
-
-export const pianoPlanDay = z.object({
-  day: z.iso.date(),
-  rest: z.boolean(),
-  title: z.string().max(60),
-  items: z.array(pianoPlanItem).max(8),
+/**
+ * Vue piano_stats : le journal agrégé par (kind, ref), quelques dizaines de
+ * lignes quelle que soit l'ancienneté. La progression par niveaux se calcule
+ * dessus : elle ne dépend que de ce qui a été réussi, jamais du calendrier.
+ */
+export const pianoStat = z.object({
+  kind: z.enum(PIANO_KINDS),
+  ref: z.string(),
+  sessions: z.number().int(),
+  best: z.number().int().nullable(),
+  /** Tentatives Écho réussies : score ≥ 85 à au moins 90 % du tempo. */
+  good: z.number().int(),
+  seconds: z.number().int(),
+  last_day: z.iso.date(),
 });
-export type PianoPlanDay = z.infer<typeof pianoPlanDay>;
-
-export const pianoPlans = defineTable({
-  week_start: z.iso.date(),
-  /** Mode travaillé en profondeur cette semaine. */
-  theme: z.enum(modeIds as [string, ...string[]]),
-  summary: z.string(),
-  coach_note: z.string().nullable(),
-  days: z.array(pianoPlanDay),
-  model: z.string(),
-});
-export type PianoPlan = z.infer<typeof pianoPlans.row>;
-
-/** Ce que dépose l'agent hebdomadaire (validé par le worker piano). */
-export const pianoPlanOutput = z.object({
-  week_start: z.iso.date(),
-  theme: z.enum(modeIds as [string, ...string[]]),
-  summary: z.string().min(1).max(600),
-  coach_note: z.string().max(1200).nullable().default(null),
-  days: z.array(pianoPlanDay).length(7),
-});
-export type PianoPlanOutput = z.infer<typeof pianoPlanOutput>;
+export type PianoStat = z.infer<typeof pianoStat>;

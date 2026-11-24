@@ -1,17 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { LEVEL_PIANO_LABELS, STYLES, noteLabel, type PianoLevel, type PianoStyle } from '@perso/shared';
-import { DEFAULT_PROFILE, currentWeek, pickProfile, useGeneratePlan, useSaveProfile, useProfile, type ProfileInput } from './api';
+import { STYLES, noteLabel, type PianoStyle } from '@perso/shared';
+import { DEFAULT_PROFILE, pickProfile, useSaveProfile, useProfile, type ProfileInput } from './api';
 import { unlockAudio } from './audio/engine';
 import { midiSupported, openEar, type Ear } from './audio/ear';
 import { setDeviceSettings, useDeviceSettings, type InputSource } from './settings';
 import { BASE, BackLink, ErrorBanner, Meter, Segmented, Toggle, card, chip, primaryBtn, softBtn, styleLabel } from './ui';
-
-const LEVEL_HINT: Record<PianoLevel, string> = {
-  1: 'Tu joues d’oreille des morceaux simples.',
-  2: 'Tu joues des morceaux complets (Mariage d’amour, Einaudi) et tu veux de la couleur.',
-  3: 'À l’aise partout : ornements rapides, rythmes impairs, octaves.',
-};
 
 export function ProfileForm({ initial, submitLabel, busy, onSubmit }: { initial: ProfileInput; submitLabel: string; busy: boolean; onSubmit: (p: ProfileInput) => void }) {
   const [p, setP] = useState(initial);
@@ -30,19 +24,6 @@ export function ProfileForm({ initial, submitLabel, busy, onSubmit }: { initial:
         onSubmit(p);
       }}
     >
-      <fieldset className="space-y-2">
-        <legend className="mb-2 text-sm font-semibold">Ton niveau</legend>
-        {([1, 2, 3] as PianoLevel[]).map((l) => (
-          <button key={l} type="button" onClick={() => set({ level: l })} className={`w-full rounded-2xl p-3 text-left ring-1 transition ${p.level === l ? 'bg-amber-50 ring-amber-500 dark:bg-amber-950/40' : 'ring-neutral-200 dark:ring-neutral-800'}`}>
-            <span className="block text-sm font-semibold">
-              {'●'.repeat(l)}
-              {'○'.repeat(3 - l)} {LEVEL_PIANO_LABELS[l]}
-            </span>
-            <span className="block text-xs text-neutral-500">{LEVEL_HINT[l]}</span>
-          </button>
-        ))}
-      </fieldset>
-
       <fieldset>
         <legend className="mb-2 text-sm font-semibold">Styles à travailler</legend>
         <div className="flex flex-wrap gap-2">
@@ -55,13 +36,9 @@ export function ProfileForm({ initial, submitLabel, busy, onSubmit }: { initial:
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Durée d’une séance</legend>
+        <legend className="mb-2 text-sm font-semibold">Durée habituelle d’une séance</legend>
         <Segmented value={p.minutes_per_session} onChange={(v) => set({ minutes_per_session: v })} options={[10, 15, 20, 30, 45].map((v) => ({ v, label: `${v}′` }))} />
-      </fieldset>
-
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Séances par semaine</legend>
-        <Segmented value={p.days_per_week} onChange={(v) => set({ days_per_week: v })} options={[1, 2, 3, 4, 5, 6, 7].map((v) => ({ v, label: String(v) }))} />
+        <span className="mt-1 block text-xs text-neutral-500">Elle règle seulement le nombre d’exercices proposés. Tu progresses à ton rythme, quel que soit le jour.</span>
       </fieldset>
 
       <fieldset>
@@ -78,18 +55,6 @@ export function ProfileForm({ initial, submitLabel, busy, onSubmit }: { initial:
       </fieldset>
 
       <Toggle on={p.octave_free} onChange={(v) => set({ octave_free: v })} label="Octave libre en Écho" hint="Une note juste mais une octave plus haut ou plus bas compte comme juste." />
-
-      <label className="block">
-        <span className="mb-2 block text-sm font-semibold">Ce que tu joues, ce que tu veux travailler</span>
-        <textarea
-          className="min-h-24 w-full rounded-2xl border-0 bg-neutral-100 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-amber-500 dark:bg-neutral-800"
-          maxLength={1000}
-          value={p.notes}
-          placeholder="Ex. : je joue Mariage d’amour et Lamma Bada, je veux des intros improvisées et plus de main gauche."
-          onChange={(e) => set({ notes: e.target.value })}
-        />
-        <span className="mt-1 block text-xs text-neutral-500">Le coach hebdomadaire lit ce texte pour adapter ton programme.</span>
-      </label>
 
       <button type="submit" className={`${primaryBtn} w-full`} disabled={busy}>
         {busy ? '…' : submitLabel}
@@ -201,22 +166,20 @@ export function DeviceSettings() {
 export function ProfilePage() {
   const profile = useProfile().data;
   const save = useSaveProfile();
-  const regen = useGeneratePlan(currentWeek());
   const navigate = useNavigate();
   return (
     <div className="space-y-4">
-      <BackLink to={BASE} label="Coach" />
+      <BackLink to={BASE} label="Parcours" />
       <section className={`${card} p-5`}>
         <h2 className="mb-4 text-lg font-semibold">Ton profil</h2>
-        <ErrorBanner error={save.error ?? regen.error} />
+        <ErrorBanner error={save.error} />
         <ProfileForm
           key={profile?.updated_at ?? 'new'}
           initial={profile ? pickProfile(profile) : DEFAULT_PROFILE}
-          submitLabel="Enregistrer et refaire le plan"
-          busy={save.isPending || regen.isPending}
+          submitLabel="Enregistrer"
+          busy={save.isPending}
           onSubmit={async (p) => {
             await save.mutateAsync(p);
-            await regen.mutateAsync(p);
             navigate(BASE);
           }}
         />

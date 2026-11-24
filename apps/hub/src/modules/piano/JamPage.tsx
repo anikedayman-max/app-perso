@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { JAM_BY_ID, JAM_PRESETS, MODE_BY_ID, RHYTHM_BY_ID, STYLES, isBlackKey, modeNotes, modeSpelling, rhythmBeats, type PNote } from '@perso/shared';
-import { useAddLog, useProfile } from './api';
+import { JAM_BY_ID, JAM_PRESETS, LEVEL_OF, MODE_BY_ID, PATH, RHYTHM_BY_ID, STYLES, isBlackKey, modeNotes, modeSpelling, rhythmBeats, type PNote } from '@perso/shared';
+import { useAddLog, useProfile, useStats } from './api';
 import { getBuses, keepAwake, unlockAudio } from './audio/engine';
 import { startRecording } from './audio/ear';
 import { JamEngine, type JamPhase } from './audio/jam';
@@ -51,6 +51,9 @@ export function JamPlayer() {
   const profile = useProfile().data;
   const addLog = useAddLog();
   const names = profile?.note_names ?? 'solfege';
+  const playedSecs = useStats().data?.find((x) => x.kind === 'jam' && x.ref === id)?.seconds ?? 0;
+  const objLevel = LEVEL_OF[`jam:${id}`];
+  const objMinutes = objLevel ? PATH[objLevel - 1]!.objectives.find((o) => o.kind === 'jam' && o.ref === id) : undefined;
 
   const rhythm = preset ? RHYTHM_BY_ID[preset.rhythm]! : null;
   const mode = preset ? MODE_BY_ID[preset.mode]! : null;
@@ -273,6 +276,11 @@ export function JamPlayer() {
         </section>
       )}
 
+      {objMinutes?.kind === 'jam' && (
+        <p className="px-1 text-xs text-neutral-500">
+          Objectif du niveau {objLevel} : {objMinutes.minutes} min · {Math.min(objMinutes.minutes, Math.floor(playedSecs / 60))} min jouées{playedSecs >= objMinutes.minutes * 60 ? ' ✓' : ''} (comptées à partir de 30 s de jeu)
+        </p>
+      )}
       <p className="px-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{preset.tip}</p>
     </div>
   );

@@ -18,4 +18,5 @@ export * from './piano-theory';
 export * from './piano-content';
 export * from './piano';
 export * from './piano-listen';
-export * from './piano-planner';
+export * from './piano-repertoire';
+export * from './piano-path';

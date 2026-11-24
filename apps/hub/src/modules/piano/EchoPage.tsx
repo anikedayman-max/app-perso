@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
+  LEVEL_OF,
   MODES,
   MODE_BY_ID,
   PHRASES,
@@ -18,21 +19,21 @@ import {
   type PNote,
   type PianoStyle,
 } from '@perso/shared';
-import { useAddLog, useLog, useMastery, useProfile } from './api';
+import { useAddLog, useMastery, useProfile, useStats } from './api';
 import { keepAwake, unlockAudio } from './audio/engine';
 import { openEar, type Ear } from './audio/ear';
 import { audioClock, tapNote, usePlayer } from './hooks';
 import { Keyboard, Roll, keyRange, type KeyMark } from './Keyboard';
 import { getDeviceSettings, useDeviceSettings } from './settings';
-import { BASE, BackLink, ErrorBanner, Meter, MasteryTag, ScoreRing, Segmented, Tag, Toggle, card, chip, levelLabel, primaryBtn, softBtn, styleLabel, tagLabel } from './ui';
+import { BASE, BackLink, ErrorBanner, Meter, MasteryTag, ScoreRing, Segmented, Tag, Toggle, card, chip, primaryBtn, softBtn, styleLabel, tagLabel } from './ui';
 
 // --------------------------------------------------------------- liste
 
 export function EchoList() {
   const mastery = useMastery().data;
-  const log = useLog().data ?? [];
+  const stats = useStats().data ?? [];
   const [style, setStyle] = useState<PianoStyle | 'tous'>('tous');
-  const best = (id: string) => log.filter((l) => l.kind === 'echo' && l.ref === id).reduce<number | null>((m, l) => Math.max(m ?? 0, l.score ?? 0), null);
+  const best = (id: string) => stats.find((s) => s.kind === 'echo' && s.ref === id)?.best ?? null;
 
   return (
     <div className="space-y-4">
@@ -52,7 +53,7 @@ export function EchoList() {
         ))}
       </div>
       {MODES.filter((m) => style === 'tous' || m.style === style).map((m) => {
-        const list = PHRASES.filter((p) => p.mode === m.id);
+        const list = PHRASES.filter((p) => p.mode === m.id).sort((a, b) => (LEVEL_OF[`echo:${a.id}`] ?? 99) - (LEVEL_OF[`echo:${b.id}`] ?? 99));
         if (!list.length) return null;
         return (
           <section key={m.id} className={`${card} overflow-hidden`}>
@@ -69,7 +70,7 @@ export function EchoList() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{p.title}</p>
                         <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
-                          <span className="text-amber-600">{'●'.repeat(p.level)}</span>
+                          {LEVEL_OF[`echo:${p.id}`] && <Tag tone="indigo">Niv. {LEVEL_OF[`echo:${p.id}`]}</Tag>}
                           {p.tags.map((t) => (
                             <Tag key={t}>{tagLabel(t)}</Tag>
                           ))}
@@ -107,7 +108,10 @@ export function EchoPlayer() {
   const names = profile?.note_names ?? 'solfege';
   const octaveFree = profile?.octave_free ?? true;
   const mode = phrase ? MODE_BY_ID[phrase.mode]! : MODES[0]!;
-  const spelling = useMemo(() => modeSpelling(mode, mode.root), [mode]);
+  const root = phrase?.root ?? mode.root;
+  const spelling = useMemo(() => modeSpelling(mode, root), [mode, root]);
+  const stat = useStats().data?.find((x) => x.kind === 'echo' && x.ref === id);
+  const mastery = useMastery().data?.[id];
   const rh = useMemo(() => (phrase ? parsePhrase(phrase.rh, 'r') : []), [phrase]);
   const lh = useMemo(() => (phrase?.lh ? parsePhrase(phrase.lh, 'l') : []), [phrase]);
   const targets = useMemo(() => scoringTargets(rh), [rh]);
@@ -271,7 +275,9 @@ export function EchoPlayer() {
     }
   }
 
-  const nextPhrase = PHRASES[(PHRASES.findIndex((p) => p.id === id) + 1) % PHRASES.length]!;
+  // Suivante : la prochaine phrase dans l'ordre du parcours.
+  const ordered = [...PHRASES].sort((a, b) => (LEVEL_OF[`echo:${a.id}`] ?? 99) - (LEVEL_OF[`echo:${b.id}`] ?? 99));
+  const nextPhrase = ordered[(ordered.findIndex((p) => p.id === id) + 1) % ordered.length]!;
 
   return (
     <div className="space-y-4">
@@ -280,7 +286,9 @@ export function EchoPlayer() {
         <h2 className="text-xl font-bold">{phrase.title}</h2>
         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
           <Tag tone="amber">{mode.name}</Tag>
-          <span>{levelLabel(phrase.level)}</span>
+          {LEVEL_OF[`echo:${id}`] && <Tag tone="indigo">Niveau {LEVEL_OF[`echo:${id}`]}</Tag>}
+          {mastery && <MasteryTag m={mastery} />}
+          {stat && mastery !== 'acquis' && <span>{stat.good}/2 réussites</span>}
           <span>· {Math.round(bpm)} bpm</span>
         </p>
       </div>
@@ -332,7 +340,7 @@ export function EchoPlayer() {
               {result.extra > 0 && <p className="text-neutral-500">{result.extra} note(s) en plus</p>}
             </div>
           </div>
-          <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{feedback(result, tempo)}</p>
+          <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{mastery === 'acquis' ? 'Phrase acquise : elle compte pour ton niveau. Elle reviendra de temps en temps en révision.' : feedback(result, tempo)}</p>
           <div className="flex flex-wrap gap-1.5">
             {result.steps.map((s, i) => (
               <span
@@ -359,6 +367,15 @@ export function EchoPlayer() {
               Suivante ›
             </button>
           </div>
+          {mastery !== 'acquis' && (stat?.sessions ?? 0) >= 3 && (
+            <button
+              className="w-full text-center text-xs text-neutral-500 underline"
+              onClick={() => addLog.mutate({ kind: 'valide', ref: id, duration_s: 0 })}
+              disabled={addLog.isPending}
+            >
+              Tu la joues bien mais le micro décroche (notes rapides, trilles) ? Valider à la main
+            </button>
+          )}
         </section>
       )}
 
