@@ -1,18 +1,9 @@
 -- Module "Piano" v2 : progression par niveaux au lieu d'un plan par jour.
 --
 -- La progression se calcule sur les agrégats du journal (vue piano_stats) :
--- elle ne dépend que de ce qui a été réussi, pas du calendrier. Le plan
--- hebdomadaire disparaît (piano_plans ne contenait que des plans régénérables,
--- et le worker de l'agent n'a jamais été déployé).
-
-drop table if exists public.piano_plans;
-
--- Champs du profil devenus inutiles (niveau auto-déclaré, jours par semaine,
--- notes destinées à l'agent hebdomadaire).
-alter table public.piano_profile
-  drop column if exists level,
-  drop column if exists days_per_week,
-  drop column if exists notes;
+-- elle ne dépend que de ce qui a été réussi, pas du calendrier.
+-- Le nettoyage (plan hebdomadaire, colonnes inutiles) est dans la migration
+-- suivante, piano_cleanup : le hub v2 ignore ces colonnes, l'ordre est sûr.
 
 -- Nouveaux types d'entrée : morceau célèbre travaillé, phrase validée à la main.
 alter table public.piano_log drop constraint if exists piano_log_kind_check;
