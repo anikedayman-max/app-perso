@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router';
-import { JAM_BY_ID, MODE_BY_ID, TECHNIQUES, TECHNIQUE_BY_ID, WORKSHOPS, WORKSHOP_BY_ID, modeSpelling, type NoteNames } from '@perso/shared';
-import { today, useAddLog, useLog, useProfile } from './api';
+import { JAM_BY_ID, LEVEL_OF, MODE_BY_ID, TECHNIQUES, TECHNIQUE_BY_ID, WORKSHOPS, WORKSHOP_BY_ID, modeSpelling, type NoteNames } from '@perso/shared';
+import { today, useAddLog, useProfile, useRecentLog, useStats } from './api';
 import { DemoBlock } from './Demo';
 import { BASE, BackLink, ErrorBanner, Tag, card, levelLabel, primaryBtn, softBtn, styleLabel, tagLabel } from './ui';
 
 export function AtelierList() {
-  const log = useLog().data ?? [];
-  const done = (id: string) => log.some((l) => l.kind === 'atelier' && l.ref === id);
+  const stats = useStats().data ?? [];
+  const done = (id: string) => stats.some((s) => s.kind === 'atelier' && s.ref === id);
   return (
     <div className="space-y-5">
       <section className="space-y-2">
@@ -50,7 +50,7 @@ export function AtelierList() {
 /** "C'est travaillé" : journalise le temps passé sur la page (30 s à 30 min). */
 function DoneButton({ refId }: { refId: string }) {
   const addLog = useAddLog();
-  const log = useLog().data ?? [];
+  const log = useRecentLog().data ?? [];
   const opened = useRef(Date.now());
   useEffect(() => {
     opened.current = Date.now();
@@ -81,7 +81,7 @@ export function AtelierDetail() {
         <BackLink to={`${BASE}/atelier`} label="Atelier" />
         <div>
           <h2 className="text-xl font-bold">{tech.title}</h2>
-          <p className="mt-1 text-xs text-neutral-500">{levelLabel(tech.level)}</p>
+          <p className="mt-1 text-xs text-neutral-500">{LEVEL_OF[`atelier:${tech.id}`] ? `Niveau ${LEVEL_OF[`atelier:${tech.id}`]} du parcours` : levelLabel(tech.level)}</p>
         </div>
         <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{tech.summary}</p>
         <DemoBlock demo={tech.demo} names={names} spelling={mode ? modeSpelling(mode, mode.root) : undefined} />

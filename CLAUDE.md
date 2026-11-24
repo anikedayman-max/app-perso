@@ -60,7 +60,6 @@ la charge utile avec Zod et reste le seul à écrire en base. Périmètre du jet
 lire le profil du module, déposer un résultat. Jamais d'accès Supabase direct
 pour l'agent. Auth : `isAgentRequest` (`workers/_shared/src/agent.ts`).
 Modèles : `workers/grocery/src/agent.ts`, `workers/training/src/agent.ts`,
-`workers/piano/src/agent.ts` (plan de piano hebdomadaire),
 `workers/wealth/src/agent.ts` (relevé du patrimoine ; le même
 worker relève aussi un compte IBKR par le Flex Web Service, et lit les soldes
 d'une capture d'écran à la demande du hub par `POST /scan`, avec un modèle de
