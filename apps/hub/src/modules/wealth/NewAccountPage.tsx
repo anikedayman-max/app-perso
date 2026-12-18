@@ -14,6 +14,7 @@ import {
   type WealthEntity,
   type WealthZone,
 } from '@perso/shared';
+import { useRate } from './rate';
 import { today, useCreateAccount } from './api';
 import { BASE, CATEGORY_STYLE, ENTITY_STYLE, ErrorBanner, MANUAL_CURRENCIES, ZONE_STYLE, card, field, fmtEur, ghostBtn, parseAmount, parseRate, primaryBtn, round2, useScope } from './ui';
 
@@ -35,7 +36,7 @@ export function NewAccountPage() {
   const [category, setCategory] = useState<WealthCategory>('cash');
   const [currency, setCurrency] = useState<string>(from.country === 'ma' ? 'MAD' : 'EUR');
   const [amount, setAmount] = useState('');
-  const [rate, setRate] = useState('');
+  const { text: rate, setManual: setRate, hint } = useRate(currency === 'MAD');
 
   const value = amount.trim() === '' ? null : parseAmount(amount);
   const amountOk = amount.trim() === '' || value !== null;
@@ -46,6 +47,7 @@ export function NewAccountPage() {
 
   function pickZone(z: WealthZone) {
     setZone(z);
+    setRate(null);
     // Un compte marocain est en dirhams par défaut, les autres en euros.
     setCurrency(z === 'ma' ? 'MAD' : 'EUR');
   }
@@ -129,7 +131,7 @@ export function NewAccountPage() {
         </label>
         <label className="block space-y-1 text-sm">
           <span className="text-neutral-500">Devise</span>
-          <select className={`${field} text-lg`} value={currency} onChange={(e) => setCurrency(e.target.value)}>
+          <select className={`${field} text-lg`} value={currency} onChange={(e) => { setCurrency(e.target.value); setRate(null); }}>
             {MANUAL_CURRENCIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -143,6 +145,7 @@ export function NewAccountPage() {
         <label className="block space-y-1 text-sm">
           <span className="text-neutral-500">Taux : 1 EUR = combien de {currency} ?</span>
           <input className={`${field} tabular-nums`} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="ex. 10,85" />
+          {hint}
           {valueEur !== null && <span className="text-xs text-neutral-500">soit {fmtEur(valueEur, true)}</span>}
         </label>
       )}

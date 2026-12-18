@@ -18,17 +18,17 @@ export const field =
   'w-full rounded-2xl border-0 bg-neutral-100 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-neutral-800';
 
 /** Couleur fixe par catégorie, partout dans le module (barre + pastille). */
-export const CATEGORY_STYLE: Record<WealthCategory, { icon: string; bar: string }> = {
-  cash: { icon: '💶', bar: 'bg-sky-500' },
-  livret: { icon: '🏦', bar: 'bg-teal-500' },
-  pea: { icon: '📈', bar: 'bg-indigo-500' },
-  cto: { icon: '📊', bar: 'bg-violet-500' },
-  assurance_vie: { icon: '🛡️', bar: 'bg-amber-500' },
-  crypto: { icon: '🪙', bar: 'bg-orange-500' },
-  immobilier: { icon: '🏠', bar: 'bg-rose-500' },
-  or: { icon: '🥇', bar: 'bg-yellow-500' },
-  materiel: { icon: '🚗', bar: 'bg-stone-500' },
-  autre: { icon: '📦', bar: 'bg-neutral-400' },
+export const CATEGORY_STYLE: Record<WealthCategory, { icon: string; bar: string; tone: string }> = {
+  cash: { icon: '💶', bar: 'bg-sky-500', tone: 'text-sky-500' },
+  livret: { icon: '🏦', bar: 'bg-teal-500', tone: 'text-teal-500' },
+  pea: { icon: '📈', bar: 'bg-indigo-500', tone: 'text-indigo-500' },
+  cto: { icon: '📊', bar: 'bg-violet-500', tone: 'text-violet-500' },
+  assurance_vie: { icon: '🛡️', bar: 'bg-amber-500', tone: 'text-amber-500' },
+  crypto: { icon: '🪙', bar: 'bg-orange-500', tone: 'text-orange-500' },
+  immobilier: { icon: '🏠', bar: 'bg-rose-500', tone: 'text-rose-500' },
+  or: { icon: '🥇', bar: 'bg-yellow-500', tone: 'text-yellow-500' },
+  materiel: { icon: '🚗', bar: 'bg-stone-500', tone: 'text-stone-500' },
+  autre: { icon: '📦', bar: 'bg-neutral-400', tone: 'text-neutral-400' },
 };
 
 export const ENTITY_STYLE: Record<WealthEntity, { icon: string; bar: string; pill: string }> = {
@@ -95,7 +95,7 @@ export function AccountActions() {
       <Link to={`${BASE}/comptes/nouveau`} className={`${primaryBtn} grow`}>+ Ajouter un compte ou un bien</Link>
       {scope.country === 'ma' && (
         <Link to={`${BASE}/comptes/capture?view=ma-${scope.entity ?? 'perso'}`} className={`${ghostBtn} grow`}>
-          Importer une capture (MAD)
+          Importer des captures (MAD)
         </Link>
       )}
     </div>
