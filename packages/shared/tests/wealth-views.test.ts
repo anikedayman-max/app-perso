@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   accountKind,
+  matchesScope,
   inScope,
   parseScope,
   scopeEntity,
@@ -124,5 +125,23 @@ describe('wealthScanResponse', () => {
   });
   it('rejette plus de 20 comptes', () => {
     expect(wealthScanResponse.safeParse({ accounts: Array.from({ length: 21 }, () => ok), note: null }).success).toBe(false);
+  });
+});
+
+describe('Filtres de synthèse', () => {
+  const titres = acc('perso', 'intl', 'cto');
+  const maison = acc('perso', 'ma', 'immobilier');
+  const or = acc('pro', 'fr', 'or');
+  const actifs = [titres, maison, or];
+
+  it('inclut les biens et rattache les titres internationaux à la France', () => {
+    expect(actifs.filter(a => matchesScope(a, { entity: null, country: 'fr' }))).toEqual([titres, or]);
+    expect(actifs.filter(a => matchesScope(a, { entity: null, country: 'ma' }))).toEqual([maison]);
+  });
+
+  it('combine titulaire et pays indépendamment', () => {
+    expect(actifs.filter(a => matchesScope(a, { entity: 'perso', country: null }))).toEqual([titres, maison]);
+    expect(actifs.filter(a => matchesScope(a, { entity: 'pro', country: 'ma' }))).toEqual([]);
+    expect(actifs.filter(a => matchesScope(a, { entity: 'perso', country: 'fr' }))).toEqual([titres]);
   });
 });

@@ -229,6 +229,11 @@ export function wealthCountry(zone: WealthZone): 'fr' | 'ma' {
   return zone === 'ma' ? 'ma' : 'fr';
 }
 
+export function matchesScope(account: Pick<WealthAccount, 'entity' | 'zone'>, { entity, country }: { entity: WealthEntity | null; country: 'fr' | 'ma' | null }) {
+  if (entity && account.entity !== entity) return false;
+  return !country || wealthCountry(account.zone) === country;
+}
+
 /** Vue bancaire d'un compte, ou null pour un bien non bancaire. */
 export function viewOf(a: Pick<WealthAccount, 'entity' | 'zone' | 'category'>): WealthView | null {
   if (isOtherAsset(a)) return null;
