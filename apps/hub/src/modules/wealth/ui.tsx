@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { WEALTH_ENTITIES, WEALTH_ENTITY_LABELS, WEALTH_ZONE_LABELS, viewParts, wealthCountry, wealthView, type WealthAccount, type WealthCategory, type WealthEntity, type WealthView, type WealthZone } from '@perso/shared';
+import { WEALTH_ENTITIES, WEALTH_ENTITY_LABELS, WEALTH_ZONE_LABELS, viewParts, wealthView, type WealthCategory, type WealthEntity, type WealthView, type WealthZone } from '@perso/shared';
 
 // Composants propres au module (CLAUDE.md §10.5 : on ne dépend pas des autres
 // modules). Accent indigo, pour distinguer Patrimoine des autres modules.
@@ -49,10 +49,7 @@ export const MANUAL_CURRENCIES = ['EUR', 'MAD', 'USD', 'GBP', 'CHF'] as const;
 export const COUNTRIES = ['fr', 'ma'] as const;
 export type Country = (typeof COUNTRIES)[number];
 export type Scope = { entity: WealthEntity | null; country: Country | null };
-export function matchesScope(account: WealthAccount, { entity, country }: Scope) {
-  if (entity && account.entity !== entity) return false;
-  return !country || wealthCountry(account.zone) === country;
-}
+export { matchesScope } from '@perso/shared';
 
 export function scopeLabel({ entity, country }: Scope) {
   return [entity ? WEALTH_ENTITY_LABELS[entity] : 'Perso + Pro', country ? WEALTH_ZONE_LABELS[country] : 'Toutes zones'].join(' · ');
