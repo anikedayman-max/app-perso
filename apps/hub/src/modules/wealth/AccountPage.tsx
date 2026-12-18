@@ -16,7 +16,7 @@ import {
   type WealthZone,
 } from '@perso/shared';
 import { useRate } from './rate';
-import { today, useAccounts, useDeleteAccount, useDeleteSnapshot, useHoldings, useSaveSnapshot, useSnapshots, useUpdateAccount } from './api';
+import { today, useAccounts, useDeleteAccount, useDeleteSnapshot, useForgetLink, useImportLinks, useHoldings, useSaveSnapshot, useSnapshots, useUpdateAccount } from './api';
 import { BASE, CATEGORY_STYLE, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE, card, dangerBtn, field, fmtDay, fmtEur, fmtMoney, fmtNum, fmtPct, ghostBtn, parseAmount, parseRate, primaryBtn, round2, useScope } from './ui';
 
 /** Détail d'un compte : valeur, historique, lignes (IBKR), saisie (manuel). */
@@ -57,6 +57,7 @@ export function AccountPage() {
       {manual && <SnapshotForm accountId={account.id} currency={account.currency} history={history} />}
       {!manual && <Holdings accountId={account.id} />}
       <History history={history} editable={manual} currency={account.currency} />
+      {manual && <ImportLinks id={account.id} />}
       <Settings account={account} />
     </div>
   );
@@ -65,11 +66,9 @@ export function AccountPage() {
 function SnapshotForm({ accountId, currency, history }: { accountId: string; currency: string; history: WealthSnapshot[] }) {
   const save = useSaveSnapshot();
   const foreign = currency !== 'EUR';
-  // Dernier taux utilisé pour ce compte (1 EUR = x devise), proposé par défaut.
-  const last = history.find((s) => s.value_eur !== 0 && s.value !== 0);
   const [day, setDay] = useState(today());
   const [amount, setAmount] = useState('');
-  const { text: rate, setManual: setRate, hint } = useRate(currency === 'MAD' && day === today(), foreign && currency !== 'MAD' && last ? String(Math.round((last.value / last.value_eur) * 10000) / 10000).replace('.', ',') : '');
+  const { text: rate, setManual: setRate, hint } = useRate(currency, day === today());
   const value = parseAmount(amount);
   const fx = foreign ? parseRate(rate) : 1;
   const valueEur = value !== null && fx ? round2(value / fx) : null;
@@ -282,6 +281,29 @@ function Settings({ account }: { account: WealthAccount }) {
         </button>
       )}
       <ErrorBanner error={update.error ?? remove.error} />
+    </section>
+  );
+}
+
+function ImportLinks({ id }: { id: string }) {
+  const links = useImportLinks();
+  const forget = useForgetLink();
+  const list = links.data?.filter((link) => link.account_id === id);
+  if (!list?.length) return <ErrorBanner error={links.error} />;
+  return (
+    <section className={`${card} space-y-3 p-4 text-sm`}>
+      <h2 className="font-semibold">Correspondances enregistrées</h2>
+      {list.map((link) => (
+        <div key={link.id} className="flex items-center justify-between gap-2">
+          <span className="min-w-0 break-words">{link.label}
+            <span className="block text-xs text-neutral-500">
+              {link.origin === 'csv' ? 'CSV' : 'Capture'} · {link.currency} · {WEALTH_ENTITY_LABELS[link.entity]} · {WEALTH_ZONE_LABELS[link.zone]}
+            </span>
+          </span>
+          <button type="button" className={ghostBtn} disabled={forget.isPending} onClick={() => forget.mutate(link.id)}>Oublier</button>
+        </div>
+      ))}
+      <ErrorBanner error={forget.error}/>
     </section>
   );
 }

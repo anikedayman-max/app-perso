@@ -89,15 +89,12 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
 export const useScope = () => useContext(ScopeCtx);
 
 export function AccountActions() {
-  const { scope } = useScope();
   return (
     <div className="flex flex-wrap gap-2">
       <Link to={`${BASE}/comptes/nouveau`} className={`${primaryBtn} grow`}>+ Ajouter un compte ou un bien</Link>
-      {scope.country === 'ma' && (
-        <Link to={`${BASE}/comptes/capture?view=ma-${scope.entity ?? 'perso'}`} className={`${ghostBtn} grow`}>
-          Importer des captures (MAD)
-        </Link>
-      )}
+      <Link to={`${BASE}/actualiser`} className={`${ghostBtn} grow`}>
+        Importer des comptes
+      </Link>
     </div>
   );
 }
