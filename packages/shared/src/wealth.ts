@@ -397,3 +397,13 @@ export function aggregatePositions(holdings: Pick<WealthHolding, 'account_id' | 
     })
     .sort((a, b) => b.value_eur - a.value_eur);
 }
+
+export const wealthImportLinks = defineTable({
+  account_id: z.uuid(),
+  origin: z.enum(['csv', 'capture']),
+  label: z.string().min(1).max(160),
+  entity: wealthEntity,
+  zone: wealthZone,
+  currency,
+});
+export type WealthImportLink = z.infer<typeof wealthImportLinks.row>;

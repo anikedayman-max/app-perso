@@ -4,7 +4,7 @@ import {
   netWorthSeries, wealthAllocation, type WealthAccount, type WealthEntity,
 } from '@perso/shared';
 import { useAccounts, useSnapshots } from './api';
-import { AccountBreakdown, subtotal } from './AccountsPage';
+import { AccountBreakdown, AccountGroup, subtotal } from './AccountsPage';
 import { HistoryChart } from './HistoryChart';
 import { amountOf, latestValues, madTotal, needsUpdate, type Latest } from './valuation';
 import {
@@ -49,6 +49,7 @@ export function OverviewPage() {
           ))}
         </div>
       )}
+      {!detail && <AccountGroup title="Détail par compte et par bien" accounts={active} latest={latest} />}
       {latest.size > 0 && <Allocation accounts={active} latest={latest} />}
       <AccountActions />
     </div>
