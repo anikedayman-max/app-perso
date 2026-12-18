@@ -1,4 +1,4 @@
-import { type WealthAccount, type WealthCategory, type WealthEntity, type WealthImportLink, type WealthScanAccount, type WealthZone } from '@perso/shared';
+import { isOtherAsset, type WealthAccount, type WealthCategory, type WealthEntity, type WealthImportLink, type WealthScanAccount, type WealthZone } from '@perso/shared';
 import { parseAmount, type Scope } from './ui';
 
 export const normalize = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr');
@@ -21,7 +21,24 @@ export type Proposal = {
 };
 
 export function candidates(accounts: WealthAccount[], row: Proposal) {
-  return accounts.filter((a) => a.source === 'manual' && !a.archived && row.entity === a.entity && row.zone === a.zone);
+  return accounts.filter((a) => a.source === 'manual' && !a.archived && (row.origin !== 'capture' || !isOtherAsset(a)) && row.entity === a.entity && row.zone === a.zone);
+}
+
+export function linkKey(row: Proposal) {
+  return JSON.stringify([row.origin, normalize(row.label), row.entity, row.zone, row.currency]);
+}
+
+/** Un libellé ambigu ne doit pas lier définitivement deux comptes à une même destination. */
+export function ambiguousLabels(rows: Proposal[]) {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const row of rows) {
+    if (row.target === 'skip' || !row.label) continue;
+    const key = linkKey(row);
+    if (seen.has(key)) repeated.add(key);
+    seen.add(key);
+  }
+  return repeated;
 }
 
 export function match(accounts: WealthAccount[], links: WealthImportLink[], row: Proposal): Proposal {
@@ -33,9 +50,9 @@ export function match(accounts: WealthAccount[], links: WealthImportLink[], row:
   const names = available.filter((a) => normalize(a.name) === normalize(row.label));
   const exact = names.filter((a) => a.currency === row.currency);
   if (exact.length === 1) return { ...row, target: exact[0]!.id, reason: 'Nom et devise reconnus' };
-  const conflict = accounts.some((a) => a.entity === row.entity && a.zone === row.zone && normalize(a.name) === normalize(row.label));
+  const conflict = !!known || accounts.some((a) => normalize(a.name) === normalize(row.label));
   return conflict
-    ? { ...row, target: '', reason: 'Vérifie le compte et sa devise' }
+    ? { ...row, target: '', reason: 'Vérifie le titulaire, la zone et la devise du compte' }
     : { ...row, target: 'new', reason: 'Création proposée' };
 }
 
@@ -47,6 +64,25 @@ export function propose(item: WealthScanAccount, entity: WealthEntity, zone: Wea
     amount: item.balance === null ? '' : String(item.balance).replace('.', ','),
     currency, accountCurrency: currency,
   };
+}
+
+/** En vue globale, une association validée est plus fiable que la devise pour situer le compte. */
+export function captureProposal(
+  item: WealthScanAccount, owner: WealthEntity, zone: WealthZone | '', source: string,
+  accounts: WealthAccount[], links: WealthImportLink[],
+): Proposal {
+  const row = propose(item, owner, zone || (item.currency === 'MAD' ? 'ma' : 'fr'), source, 'capture');
+  if (!item.currency) return { ...row, reason: 'Devise illisible, à confirmer avant de choisir le compte' };
+  if (!zone) {
+    const known = links.filter((l) => l.origin === 'capture' && l.entity === owner &&
+      l.label === normalize(item.name) && l.currency === item.currency);
+    const names = accounts.filter((a) => a.entity === owner && normalize(a.name) === normalize(item.name) &&
+      a.currency === item.currency && a.source === 'manual' && !a.archived && !isOtherAsset(a));
+    const regions = new Set((known.length ? known : names).map((a) => a.zone));
+    if (regions.size > 1) return { ...row, reason: 'Plusieurs zones possibles. Choisis la zone et le compte.' };
+    row.zone = known[0]?.zone ?? names[0]?.zone ?? row.zone;
+  }
+  return match(accounts, links, row);
 }
 
 // Un CSV de soldes, avec en-tête obligatoire pour éviter de lire un journal d'opérations.

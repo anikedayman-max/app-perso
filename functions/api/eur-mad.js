@@ -1,18 +1,27 @@
 // EUR/MAD par défaut pour les versions antérieures du hub.
 export async function onRequestGet({ request }) {
-  const currency = new URL(request.url).searchParams.get('quote') ?? 'MAD';
+  const params = new URL(request.url).searchParams;
+  const currency = params.get('quote') ?? 'MAD';
   if (!['MAD', 'USD', 'GBP', 'CHF'].includes(currency)) return Response.json({ error: 'unknown_currency' }, { status: 400 });
-  try {
-    const response = await fetch(`https://api.frankfurter.dev/v2/rate/EUR/${currency}`, {
-      signal: AbortSignal.timeout(6000),
-      cf: { cacheEverything: true, cacheTtl: 3600 },
-    });
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  const requested = params.get('day');
+  const yesterday = new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10);
+  const cutoff = requested === yesterday ? yesterday : today;
+  const url = `https://api.frankfurter.dev/v2/rate/EUR/${currency}`;
+  const signal = AbortSignal.timeout(7000);
+  async function read(path) {
+    const response = await fetch(path, { signal, cf: { cacheEverything: true, cacheTtl: 3600 } });
     if (!response.ok) throw new Error();
     const { date, base, quote, rate } = await response.json();
-    const age = Date.now() - Date.parse(date + 'T00:00:00Z');
     if (base !== 'EUR' || quote !== currency || !Number.isFinite(rate) || rate <= 0 ||
-        !Number.isFinite(age) || age < -86400000 || age > 7 * 86400000) throw new Error();
-    return Response.json({ quote, date, rate }, { headers: { 'cache-control': 'public, max-age=3600' } });
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date))) throw new Error();
+    return { quote, date, rate };
+  }
+  try {
+    let result = await read(url);
+    if (result.date > cutoff) result = await read(`${url}?date=${cutoff}`);
+    if (result.date > cutoff || Date.parse(cutoff) - Date.parse(result.date) > 6 * 86400000) throw new Error();
+    return Response.json(result, { headers: { 'cache-control': 'public, max-age=3600' } });
   } catch {
     return Response.json({ error: 'rate_unavailable' }, { status: 503, headers: { 'cache-control': 'no-store' } });
   }

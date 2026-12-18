@@ -5,7 +5,7 @@ import { fmtDay, fmtEur, fmtPct } from './ui';
 
 const ranges = [[30, '1 mois'], [90, '3 mois'], [365, '1 an'], [0, 'Tout']] as const;
 
-export function HistoryChart({ series, label }: { series: ReturnType<typeof netWorthSeries>; label: string }) {
+export function HistoryChart({ series, label, title = 'Patrimoine net' }: { title?: string; series: ReturnType<typeof netWorthSeries>; label: string }) {
   const [range, setRange] = useState(90);
   const [cursor, setCursor] = useState<number | null>(null);
   const last = series.at(-1);
@@ -26,7 +26,7 @@ export function HistoryChart({ series, label }: { series: ReturnType<typeof netW
   return (
     <section className="rounded-3xl bg-[#142443] p-5 text-white shadow-sm sm:p-6">
       <div className="flex flex-wrap justify-between gap-1 text-xs text-blue-100">
-        <h2 className="font-semibold">Patrimoine net</h2><span>{label}</span>
+        <h2 className="font-semibold">{title}</h2><span className="break-words min-w-0">{label}</span>
       </div>
       <p className="mt-1 text-[clamp(1.5rem,7.5vw,2.4rem)] font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere]">
         {last ? fmtEur(last.total, true) : '—'}
@@ -53,7 +53,7 @@ export function HistoryChart({ series, label }: { series: ReturnType<typeof netW
             <circle cx={x(selected.day)} cy={y(selected.total)} r="3.5" fill="white"/>
           </svg>
           <input type="range" min="0" max={points.length - 1} value={cursor ?? points.length - 1}
-            onChange={(e) => setCursor(Number(e.target.value))} aria-label="Parcourir les valeurs du patrimoine"
+            onChange={(e) => setCursor(Number(e.target.value))} aria-label={`Parcourir les valeurs · ${label}`}
             aria-valuetext={`${fmtDay(selected.day)} · ${fmtEur(selected.total, true)}`} className="h-6 w-full accent-sky-200"/>
           <div className="flex flex-wrap justify-between gap-1 text-xs text-blue-100">
             <span>{fmtDay(selected.day)}</span><span>{fmtEur(selected.total, true)}</span>

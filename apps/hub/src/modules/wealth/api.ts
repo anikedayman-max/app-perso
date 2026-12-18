@@ -254,11 +254,11 @@ export function useQuotes(currencies: string[]) {
     retry: false,
     refetchOnWindowFocus: false,
     queryFn: async () => {
-      const response = await fetch(`/api/eur-mad?quote=${currency}`, { signal: AbortSignal.timeout(9000) });
+      const response = await fetch(`/api/eur-mad?quote=${currency}&day=${today()}`, { signal: AbortSignal.timeout(9000) });
       if (!response.ok) throw new Error('Taux indisponible');
       const { quote, date, rate } = await response.json() as { quote: string; date: string; rate: number };
       if (quote !== currency || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(rate) || rate <= 0 ||
-          !(Math.abs(Date.now() - Date.parse(date)) <= 7 * 86400000)) throw new Error('Taux indisponible');
+          date > today() || !(Date.parse(today()) - Date.parse(date) <= 6 * 86400000)) throw new Error('Taux indisponible');
       return { date, rate: String(Number(rate.toFixed(6))).replace('.', ',') };
     },
   })) });
@@ -302,6 +302,8 @@ export function useForgetLink() {
 export function useSaveBalances() {
   const invalidate = useInvalidate();
   return useMutation({
+    // Une transaction unique, même si la capture contient plusieurs banques.
+    retry: false,
     mutationFn: async (entries: Balance[]) => {
       const { error } = await supabase.rpc('wealth_apply_import', { entries });
       if (error) throw new Error(error.message);
