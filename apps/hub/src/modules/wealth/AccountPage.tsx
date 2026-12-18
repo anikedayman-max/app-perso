@@ -15,6 +15,7 @@ import {
   type WealthSnapshot,
   type WealthZone,
 } from '@perso/shared';
+import { useRate } from './rate';
 import { today, useAccounts, useDeleteAccount, useDeleteSnapshot, useHoldings, useSaveSnapshot, useSnapshots, useUpdateAccount } from './api';
 import { BASE, CATEGORY_STYLE, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE, card, dangerBtn, field, fmtDay, fmtEur, fmtMoney, fmtNum, fmtPct, ghostBtn, parseAmount, parseRate, primaryBtn, round2, useScope } from './ui';
 
@@ -68,7 +69,7 @@ function SnapshotForm({ accountId, currency, history }: { accountId: string; cur
   const last = history.find((s) => s.value_eur !== 0 && s.value !== 0);
   const [day, setDay] = useState(today());
   const [amount, setAmount] = useState('');
-  const [rate, setRate] = useState(foreign && last ? String(Math.round((last.value / last.value_eur) * 10000) / 10000).replace('.', ',') : '');
+  const { text: rate, setManual: setRate, hint } = useRate(currency === 'MAD' && day === today(), foreign && currency !== 'MAD' && last ? String(Math.round((last.value / last.value_eur) * 10000) / 10000).replace('.', ',') : '');
   const value = parseAmount(amount);
   const fx = foreign ? parseRate(rate) : 1;
   const valueEur = value !== null && fx ? round2(value / fx) : null;
@@ -84,7 +85,7 @@ function SnapshotForm({ accountId, currency, history }: { accountId: string; cur
     <form onSubmit={submit} className={`${card} space-y-3 p-5`}>
       <h2 className="text-sm font-semibold">Saisir une valeur</h2>
       <div className="grid grid-cols-[10rem_1fr] gap-2">
-        <input type="date" className={field} value={day} max={today()} onChange={(e) => setDay(e.target.value)} aria-label="Date" />
+        <input type="date" className={field} value={day} max={today()} onChange={(e) => { setDay(e.target.value); setRate(null); }} aria-label="Date" />
         <input className={`${field} tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`Montant ${currency}`} aria-label={`Montant en ${currency}`} />
       </div>
       {foreign && (
@@ -94,6 +95,7 @@ function SnapshotForm({ accountId, currency, history }: { accountId: string; cur
           <span className="shrink-0 text-neutral-500">{currency}</span>
         </label>
       )}
+      {hint}
       {foreign && valueEur !== null && <p className="text-xs text-neutral-500">soit {fmtEur(valueEur, true)}</p>}
       {existing && <p className="text-xs text-neutral-500">Remplace la valeur du {fmtDay(day)} ({fmtEur(existing.value_eur, true)}).</p>}
       <ErrorBanner error={save.error} />

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { latestByAccount, wealthAccounts, wealthGoals, wealthHoldings, wealthScanResponse, wealthSnapshots, zonedToday, type WealthCategory, type WealthEntity, type WealthScanResponse, type WealthSnapshot, type WealthZone } from '@perso/shared';
+import { latestByAccount, wealthAccounts, wealthGoals, wealthHoldings, wealthScanResponse, wealthSnapshots, zonedToday, type WealthAccount, type WealthCategory, type WealthEntity, type WealthScanResponse, type WealthSnapshot, type WealthZone } from '@perso/shared';
 import { supabase } from '../../lib/supabase';
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -32,9 +32,16 @@ export function useSnapshots() {
   return useQuery({
     queryKey: keys.snapshots,
     queryFn: async () => {
-      const { data, error } = await supabase.from('wealth_snapshots').select('*').order('as_of');
-      if (error) throw error;
-      return wealthSnapshots.row.array().parse(data);
+      // Supabase limite la taille de chaque page. Garder les relevés récents même après plusieurs années.
+      const rows: WealthSnapshot[] = [];
+      const size = 500;
+      for (let offset = 0; ; offset += size) {
+        const { data, error } = await supabase.from('wealth_snapshots').select('*')
+          .order('as_of', { ascending: false }).order('id').range(offset, offset + size - 1);
+        if (error) throw error;
+        rows.push(...wealthSnapshots.row.array().parse(data));
+        if (data.length < size) return rows;
+      }
     },
   });
 }
@@ -232,5 +239,47 @@ export function useScanCapture() {
       if (res.ok) return wealthScanResponse.parse(body);
       throw new Error(SCAN_ERRORS[body.error ?? ''] ?? `Lecture impossible (${res.status})`);
     },
+  });
+}
+
+export function useMadRate(enabled: boolean) {
+  return useQuery({
+    queryKey: ['eur-mad', today()],
+    enabled,
+    staleTime: 3600000,
+    retry: false,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const response = await fetch('/api/eur-mad', { signal: AbortSignal.timeout(9000) });
+      if (!response.ok) throw new Error('Taux indisponible');
+      const { date, rate } = await response.json() as { date: string; rate: number };
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(rate) || rate <= 0 ||
+          !(Math.abs(Date.now() - Date.parse(date)) <= 7 * 86400000)) throw new Error('Taux indisponible');
+      return { date, rate: String(Number(rate.toFixed(6))).replace('.', ',') };
+    },
+  });
+}
+
+export type Balance = Pick<WealthSnapshot, 'account_id' | 'as_of' | 'value' | 'value_eur'>;
+export type NewBank = Pick<WealthAccount, 'id' | 'entity' | 'name' | 'category'>;
+
+export function useSaveBalances() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async ({ balances, create }: { balances: Balance[]; create: NewBank[] }) => {
+      // IDs stables pour que la reprise d'un import interrompu ne duplique pas les comptes.
+      if (create.length) {
+        const { error } = await supabase.from('wealth_accounts').upsert(
+          create.map((a) => ({ ...a, currency: 'MAD', zone: 'ma', source: 'manual' })),
+          { onConflict: 'id', ignoreDuplicates: true },
+        );
+        if (error) throw error;
+      }
+      const { error } = await supabase.from('wealth_snapshots').upsert(balances, { onConflict: 'account_id,as_of' });
+      if (error) throw new Error(create.length
+        ? 'Comptes créés, soldes non enregistrés. Réessaie sans quitter la page.'
+        : error.message);
+    },
+    onSuccess: invalidate,
   });
 }

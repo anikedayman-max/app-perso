@@ -1,15 +1,15 @@
 import { Link } from 'react-router';
 import {
   WEALTH_CATEGORY_LABELS, WEALTH_ENTITIES, WEALTH_ENTITY_LABELS, WEALTH_SOURCE_LABELS, WEALTH_ZONE_LABELS,
-  accountKind, isOtherAsset, latestByAccount, type WealthAccount,
+  accountKind, isOtherAsset, type WealthAccount,
 } from '@perso/shared';
 import { useAccounts, useSnapshots } from './api';
 import {
   AccountActions, BASE, COUNTRIES, EmptyState, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE,
-  card, fmtDay, fmtEur, matchesScope, scopeLabel, useScope,
+  card, fmtDay, fmtEur, fmtMoney, matchesScope, scopeLabel, useScope,
 } from './ui';
 
-type Latest = ReturnType<typeof latestByAccount>;
+import { amountOf, latestValues, needsUpdate, type Latest } from './valuation';
 
 export function AccountsPage() {
   const accounts = useAccounts();
@@ -19,7 +19,7 @@ export function AccountsPage() {
   if (accounts.error) return <ErrorBanner error={accounts.error} />;
   if (snapshots.error) return <ErrorBanner error={snapshots.error} />;
 
-  const latest = latestByAccount(snapshots.data);
+  const latest = latestValues(snapshots.data);
   const selected = accounts.data.filter((a) => matchesScope(a, scope));
   const active = selected.filter((a) => !a.archived);
   const archived = selected.filter((a) => a.archived);
@@ -68,7 +68,7 @@ export function AccountsPage() {
 
 export function subtotal(accounts: WealthAccount[], latest: Latest) {
   if (!accounts.some((a) => latest.has(a.id))) return '—';
-  return fmtEur(accounts.reduce((sum, a) => sum + (latest.get(a.id)?.value_eur ?? 0), 0), true);
+  return fmtEur(amountOf(accounts, latest), true);
 }
 
 export function AccountBreakdown({ accounts, latest }: { accounts: WealthAccount[]; latest: Latest }) {
@@ -104,7 +104,9 @@ function AccountGroup({ title, accounts, latest }: { title: string; accounts: We
                 </span>
                 <span className="text-right text-sm tabular-nums">
                   {last ? fmtEur(last.value_eur, true) : '—'}
-                  <span className="block text-xs text-neutral-500 dark:text-neutral-400">{last ? fmtDay(last.as_of) : 'Sans relevé'}</span>
+                  {last && a.currency !== 'EUR' && <span className="block text-xs">{fmtMoney(last.value, a.currency)}</span>}
+                  <span className={`block text-xs ${needsUpdate(a, last) ? 'text-amber-700 dark:text-amber-400' : 'text-neutral-500 dark:text-neutral-400'}`}>
+                    {last && needsUpdate(a, last) && 'À revoir · '}{last ? fmtDay(last.as_of) : 'Sans relevé'}</span>
                 </span>
                 <span aria-hidden className="text-neutral-400">›</span>
               </Link>
