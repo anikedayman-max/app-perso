@@ -12,10 +12,10 @@ import { BASE, ScopeProvider, ScopeSwitch } from './ui';
 // Chemins absolus : sous une route "patrimoine/*", un lien relatif se résout
 // depuis l'URL courante (splat) et l'onglet actif serait faux.
 const tabs = [
-  { to: BASE, label: 'Vue', icon: '💰', end: true },
-  { to: `${BASE}/positions`, label: 'Positions', icon: '📊', end: true },
-  { to: `${BASE}/comptes`, label: 'Comptes', icon: '🏦', end: true },
-  { to: `${BASE}/objectifs`, label: 'Objectifs', icon: '🎯', end: true },
+  { to: BASE, label: 'Synthèse' },
+  { to: `${BASE}/comptes`, label: 'Comptes' },
+  { to: `${BASE}/positions`, label: 'Positions' },
+  { to: `${BASE}/objectifs`, label: 'Objectifs' },
 ];
 
 /**
@@ -32,26 +32,25 @@ export default function WealthModule() {
     <ScopeProvider>
       <div className="mx-auto max-w-2xl space-y-4">
         {showTabs && (
-          <nav className="sticky top-[calc(3rem+env(safe-area-inset-top))] z-[5] -mx-4 space-y-2 bg-neutral-50/90 px-4 py-2 backdrop-blur dark:bg-neutral-950/90">
-            {pathname.replace(/\/$/, '') !== BASE && <ScopeSwitch />}
-            <div className="flex rounded-2xl bg-neutral-200/60 p-1 text-sm dark:bg-neutral-800/60">
+          <div className="space-y-2">
+            <ScopeSwitch goals={pathname.replace(/\/$/, '') === `${BASE}/objectifs`} />
+            <nav aria-label="Patrimoine" className="flex border-b border-neutral-200 dark:border-neutral-800">
               {tabs.map((t) => (
                 <NavLink
                   key={t.to}
                   to={t.to}
-                  end={t.end}
+                  end
                   className={({ isActive }) =>
-                    `flex flex-1 items-center justify-center gap-1 rounded-xl py-2 text-xs sm:text-sm transition ${
-                      isActive ? 'bg-white font-semibold shadow-sm dark:bg-neutral-900' : 'text-neutral-500'
+                    `flex flex-1 items-center justify-center border-b-2 py-3 text-xs font-medium transition sm:text-sm ${
+                      isActive ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300' : 'border-transparent text-neutral-600 dark:text-neutral-400'
                     }`
                   }
                 >
-                  <span>{t.icon}</span>
                   {t.label}
                 </NavLink>
               ))}
-            </div>
-          </nav>
+            </nav>
+          </div>
         )}
         <Routes>
           <Route index element={<OverviewPage />} />

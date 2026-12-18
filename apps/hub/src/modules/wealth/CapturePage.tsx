@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { WEALTH_VIEW_LABELS, latestByAccount, viewParts, wealthView, type WealthCategory, type WealthScanAccount, type WealthView } from '@perso/shared';
+import { WEALTH_VIEW_LABELS, latestByAccount, viewOf, viewParts, wealthView, type WealthCategory, type WealthScanAccount, type WealthView } from '@perso/shared';
 import { today, useAccounts, useCreateAccount, useSaveSnapshot, useScanCapture, useSnapshots } from './api';
 import { toJpegBase64 } from './image';
 import { BASE, ErrorBanner, Skeleton, VIEW_STYLE, card, field, fmtEur, fmtMoney, ghostBtn, parseAmount, parseRate, primaryBtn, round2 } from './ui';
@@ -8,7 +8,7 @@ import { BASE, ErrorBanner, Skeleton, VIEW_STYLE, card, field, fmtEur, fmtMoney,
 const MA_VIEWS: WealthView[] = ['ma-perso', 'ma-pro'];
 const chip = (on: boolean) => `flex-1 rounded-2xl px-3 py-2 text-sm ${on ? 'bg-indigo-600 text-white dark:bg-indigo-400 dark:text-indigo-950' : 'bg-neutral-100 dark:bg-neutral-800'}`;
 
-/** Un compte marocain créé depuis une capture : titres -> compte-titres, tout le reste -> compte courant (la catégorie « autre » sortirait le compte des vues). */
+/** Les captures de soldes marocains alimentent les comptes bancaires et les titres. */
 const categoryOf = (kind: 'courant' | 'titres'): WealthCategory => (kind === 'titres' ? 'cto' : 'cash');
 
 interface Row {
@@ -47,8 +47,8 @@ export function CapturePage() {
 
   const { entity } = viewParts(view);
   const candidates = useMemo(
-    () => (accounts.data ?? []).filter((a) => !a.archived && a.source === 'manual' && a.zone === 'ma' && a.entity === entity && a.currency === 'MAD'),
-    [accounts.data, entity],
+    () => (accounts.data ?? []).filter((a) => !a.archived && a.source === 'manual' && viewOf(a) === view && a.currency === 'MAD'),
+    [accounts.data, view],
   );
   // Dernier taux utilisé pour un compte en dirhams : 1 EUR = value / value_eur MAD.
   const lastRate = useMemo(() => {
@@ -147,7 +147,7 @@ export function CapturePage() {
         <h1 className="text-lg font-semibold">Importer une capture</h1>
         <div className="flex gap-2" role="radiogroup" aria-label="Vue de destination">
           {MA_VIEWS.map((v) => (
-            <button key={v} type="button" role="radio" aria-checked={view === v} className={chip(view === v)} onClick={() => { setView(v); setRows(null); }}>
+            <button key={v} type="button" role="radio" aria-checked={view === v} disabled={scan.isPending || saving} className={chip(view === v)} onClick={() => { setView(v); setRows(null); }}>
               {VIEW_STYLE[v].flag} {VIEW_STYLE[v].short}
             </button>
           ))}

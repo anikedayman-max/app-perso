@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { WEALTH_ENTITY_LABELS, WEALTH_VIEWS, parseScope, type WealthCategory, type WealthEntity, type WealthScope, type WealthView, type WealthZone } from '@perso/shared';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { WEALTH_ENTITIES, WEALTH_ENTITY_LABELS, WEALTH_ZONE_LABELS, viewParts, wealthCountry, wealthView, type WealthAccount, type WealthCategory, type WealthEntity, type WealthView, type WealthZone } from '@perso/shared';
 
 // Composants propres au module (CLAUDE.md §10.5 : on ne dépend pas des autres
 // modules). Accent indigo, pour distinguer Patrimoine des autres modules.
@@ -45,32 +46,61 @@ export const MANUAL_CURRENCIES = ['EUR', 'MAD', 'USD', 'GBP', 'CHF'] as const;
 
 // ------------------------------------------------------- périmètre perso/pro
 
-export type Scope = WealthScope;
+export const COUNTRIES = ['fr', 'ma'] as const;
+export type Country = (typeof COUNTRIES)[number];
+export type Scope = { entity: WealthEntity | null; country: Country | null };
+export function matchesScope(account: WealthAccount, { entity, country }: Scope) {
+  if (entity && account.entity !== entity) return false;
+  return !country || wealthCountry(account.zone) === country;
+}
+
+export function scopeLabel({ entity, country }: Scope) {
+  return [entity ? WEALTH_ENTITY_LABELS[entity] : 'Perso + Pro', country ? WEALTH_ZONE_LABELS[country] : 'Toutes zones'].join(' · ');
+}
+
 const SCOPE_KEY = 'wealth:scope';
-const ScopeCtx = createContext<{ scope: Scope; setScope: (s: Scope) => void }>({ scope: 'all', setScope: () => {} });
+const all: Scope = { entity: null, country: null };
+const ScopeCtx = createContext<{ scope: Scope; setScope: (s: Scope) => void }>({ scope: all, setScope: () => {} });
 
 function readScope(): Scope {
   try {
-    return parseScope(localStorage.getItem(SCOPE_KEY));
+    const saved = localStorage.getItem(SCOPE_KEY);
+    const view = wealthView.safeParse(saved);
+    if (view.success) return viewParts(view.data);
+    if (saved === 'all-perso' || saved === 'all-pro') return { entity: saved === 'all-pro' ? 'pro' : 'perso', country: null };
+    if (saved === 'fr-all' || saved === 'ma-all') return { entity: null, country: saved === 'ma-all' ? 'ma' : 'fr' };
   } catch {
-    return 'all';
+    // Le filtre reste disponible en mémoire si le stockage est bloqué.
   }
+  return all;
 }
 
-/** Filtre Tout / France Perso / France Pro / Maroc Perso / Maroc Pro partagé par les écrans du module (mémorisé sur l'appareil). */
 export function ScopeProvider({ children }: { children: ReactNode }) {
-  const [scope, set] = useState<Scope>(readScope);
-  const setScope = (s: Scope) => {
-    set(s);
+  const [scope, setScope] = useState<Scope>(readScope);
+  useEffect(() => {
     try {
-      localStorage.setItem(SCOPE_KEY, s);
+      localStorage.setItem(SCOPE_KEY, `${scope.country ?? 'all'}-${scope.entity ?? 'all'}`);
     } catch {
-      /* stockage indisponible : le filtre vaut pour la session */
+      // Stockage indisponible.
     }
-  };
+  }, [scope]);
   return <ScopeCtx.Provider value={{ scope, setScope }}>{children}</ScopeCtx.Provider>;
 }
 export const useScope = () => useContext(ScopeCtx);
+
+export function AccountActions() {
+  const { scope } = useScope();
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Link to={`${BASE}/comptes/nouveau`} className={`${primaryBtn} grow`}>+ Ajouter un compte ou un bien</Link>
+      {scope.country === 'ma' && (
+        <Link to={`${BASE}/comptes/capture?view=ma-${scope.entity ?? 'perso'}`} className={`${ghostBtn} grow`}>
+          Importer une capture (MAD)
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export const VIEW_STYLE: Record<WealthView, { flag: string; short: string; bar: string }> = {
   'fr-perso': { flag: '🇫🇷', short: 'Perso', bar: 'bg-indigo-500' },
@@ -79,26 +109,52 @@ export const VIEW_STYLE: Record<WealthView, { flag: string; short: string; bar: 
   'ma-pro': { flag: '🇲🇦', short: 'Pro', bar: 'bg-amber-500' },
 };
 
-export function ScopeSwitch() {
+export function ScopeSwitch({ goals }: { goals: boolean }) {
   const { scope, setScope } = useScope();
-  const opts: { v: Scope; label: string }[] = [
-    { v: 'all', label: 'Tout' },
-    ...WEALTH_VIEWS.map((v) => ({ v: v as Scope, label: `${VIEW_STYLE[v].flag} ${VIEW_STYLE[v].short}` })),
-  ];
   return (
-    <div className="flex rounded-2xl bg-neutral-200/60 p-1 text-sm dark:bg-neutral-800/60" role="radiogroup" aria-label="Périmètre">
-      {opts.map((o) => (
-        <button
-          key={o.v}
-          type="button"
-          role="radio"
-          aria-checked={scope === o.v}
-          onClick={() => setScope(o.v)}
-          className={`flex-1 whitespace-nowrap rounded-xl px-1 py-1.5 transition ${scope === o.v ? 'bg-white font-semibold shadow-sm dark:bg-neutral-900' : 'text-neutral-500'}`}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div className="space-y-2">
+      <div role="group" aria-label="Titulaire" className="flex rounded-2xl bg-neutral-200/70 p-1 dark:bg-neutral-800">
+        {[null, ...WEALTH_ENTITIES].map((entity) => (
+          <button
+            key={entity ?? 'all'}
+            type="button"
+            aria-pressed={scope.entity === entity}
+            onClick={() => setScope({ ...scope, entity })}
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition ${
+              scope.entity === entity ? 'bg-white shadow-sm dark:bg-neutral-950' : 'text-neutral-600 dark:text-neutral-400'
+            }`}
+          >
+            {entity && <span className={`h-2 w-2 rounded-full ${ENTITY_STYLE[entity].bar}`} />}
+            {entity ? WEALTH_ENTITY_LABELS[entity] : 'Ensemble'}
+          </button>
+        ))}
+      </div>
+      {goals ? (
+        <p className="py-2 text-center text-xs text-neutral-500">Objectifs et simulations toutes zones confondues</p>
+      ) : (
+        <div role="group" aria-label="Zone" className="flex gap-1">
+          {[null, ...COUNTRIES].map((country) => (
+            <button
+              key={country ?? 'all'}
+              type="button"
+              aria-pressed={scope.country === country}
+              onClick={() => setScope({ ...scope, country })}
+              className={`flex-1 rounded-full py-2.5 text-xs font-medium sm:text-sm ${
+                scope.country === country
+                  ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200'
+                  : 'text-neutral-600 dark:text-neutral-300'
+              }`}
+            >
+              {country ? `${ZONE_STYLE[country].icon} ${WEALTH_ZONE_LABELS[country]}` : 'Toutes zones'}
+            </button>
+          ))}
+        </div>
+      )}
+      {!goals && scope.country === 'fr' && (
+        <p className="text-center text-xs text-neutral-500 dark:text-neutral-400">
+          La zone France inclut les comptes et biens classés « International ».
+        </p>
+      )}
     </div>
   );
 }

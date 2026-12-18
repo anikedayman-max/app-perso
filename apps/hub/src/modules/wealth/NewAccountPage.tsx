@@ -7,6 +7,7 @@ import {
   WEALTH_ENTITY_LABELS,
   WEALTH_ZONES,
   WEALTH_ZONE_LABELS,
+  wealthCountry,
   viewParts,
   wealthView,
   type WealthCategory,
@@ -22,17 +23,17 @@ const chip = (on: boolean) => `rounded-2xl px-3 py-2 text-left text-sm ${on ? 'b
 export function NewAccountPage() {
   const navigate = useNavigate();
   const create = useCreateAccount();
-  const { scope } = useScope();
+  const { scope, setScope } = useScope();
   const [params] = useSearchParams();
   // Vue d'origine (?view=) ou, à défaut, filtre en cours : préremplit perso / pro et la zone.
-  const origin = wealthView.safeParse(params.get('view') ?? scope);
-  const from = origin.success ? viewParts(origin.data) : null;
+  const origin = wealthView.safeParse(params.get('view'));
+  const from = origin.success ? viewParts(origin.data) : scope;
   const [name, setName] = useState('');
   const [institution, setInstitution] = useState('');
-  const [entity, setEntity] = useState<WealthEntity>(from?.entity ?? 'perso');
-  const [zone, setZone] = useState<WealthZone>(from?.country === 'ma' ? 'ma' : 'fr');
+  const [entity, setEntity] = useState<WealthEntity>(from.entity ?? 'perso');
+  const [zone, setZone] = useState<WealthZone>(from.country ?? 'fr');
   const [category, setCategory] = useState<WealthCategory>('cash');
-  const [currency, setCurrency] = useState<string>(from?.country === 'ma' ? 'MAD' : 'EUR');
+  const [currency, setCurrency] = useState<string>(from.country === 'ma' ? 'MAD' : 'EUR');
   const [amount, setAmount] = useState('');
   const [rate, setRate] = useState('');
 
@@ -62,13 +63,21 @@ export function NewAccountPage() {
         currency,
         first: value !== null && valueEur !== null ? { as_of: today(), value, value_eur: valueEur } : null,
       },
-      { onSuccess: (id) => navigate(`${BASE}/comptes/${id}`, { replace: true }) },
+      {
+        onSuccess: (id) => {
+          setScope({
+            entity: from.entity ? entity : null,
+            country: from.country ? wealthCountry(zone) : null,
+          });
+          navigate(`${BASE}/comptes/${id}`, { replace: true });
+        },
+      },
     );
   }
 
   return (
     <form onSubmit={submit} className={`${card} space-y-4 p-5`}>
-      <h1 className="text-lg font-semibold">Nouveau compte</h1>
+      <h1 className="text-lg font-semibold">Ajouter un compte ou un bien</h1>
       <label className="block space-y-1 text-sm">
         <span className="text-neutral-500">Nom</span>
         <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Compte courant" maxLength={80} autoFocus />
@@ -92,6 +101,7 @@ export function NewAccountPage() {
 
       <fieldset className="space-y-1 text-sm">
         <legend className="text-neutral-500">Zone</legend>
+        {zone === 'intl' && <p className="text-xs">International est inclus dans la zone France.</p>}
         <div className="grid grid-cols-3 gap-2 pt-1">
           {WEALTH_ZONES.map((z) => (
             <button key={z} type="button" aria-pressed={zone === z} onClick={() => pickZone(z)} className={chip(zone === z)}>
@@ -144,7 +154,7 @@ export function NewAccountPage() {
           Annuler
         </button>
         <button type="submit" className={`${primaryBtn} flex-1`} disabled={!valid || create.isPending}>
-          Créer le compte
+          Enregistrer
         </button>
       </div>
     </form>
