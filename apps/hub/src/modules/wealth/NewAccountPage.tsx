@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   WEALTH_CATEGORIES,
   WEALTH_CATEGORY_LABELS,
@@ -15,7 +15,7 @@ import {
   type WealthZone,
 } from '@perso/shared';
 import { useRate } from './rate';
-import { today, useCreateAccount } from './api';
+import { useCreateAccount } from './api';
 import { BASE, CATEGORY_STYLE, ENTITY_STYLE, ErrorBanner, MANUAL_CURRENCIES, ZONE_STYLE, card, field, fmtEur, ghostBtn, parseAmount, parseRate, primaryBtn, round2, useScope } from './ui';
 
 const chip = (on: boolean) => `rounded-2xl px-3 py-2 text-left text-sm ${on ? 'bg-indigo-600 text-white dark:bg-indigo-400 dark:text-indigo-950' : 'bg-neutral-100 dark:bg-neutral-800'}`;
@@ -35,8 +35,9 @@ export function NewAccountPage() {
   const [zone, setZone] = useState<WealthZone>(from.country ?? 'fr');
   const [category, setCategory] = useState<WealthCategory>('cash');
   const [currency, setCurrency] = useState<string>(from.country === 'ma' ? 'MAD' : 'EUR');
+  const [currencyPicked, setCurrencyPicked] = useState(false);
   const [amount, setAmount] = useState('');
-  const { text: rate, setManual: setRate, hint } = useRate(currency === 'MAD');
+  const { text: rate, setManual: setRate, hint } = useRate(currency);
 
   const value = amount.trim() === '' ? null : parseAmount(amount);
   const amountOk = amount.trim() === '' || value !== null;
@@ -47,6 +48,7 @@ export function NewAccountPage() {
 
   function pickZone(z: WealthZone) {
     setZone(z);
+    if (currencyPicked || amount.trim()) return;
     setRate(null);
     // Un compte marocain est en dirhams par défaut, les autres en euros.
     setCurrency(z === 'ma' ? 'MAD' : 'EUR');
@@ -63,7 +65,7 @@ export function NewAccountPage() {
         entity,
         zone,
         currency,
-        first: value !== null && valueEur !== null ? { as_of: today(), value, value_eur: valueEur } : null,
+        first: value !== null && valueEur !== null && fx ? { value, value_eur: valueEur, rate: fx } : null,
       },
       {
         onSuccess: (id) => {
@@ -80,6 +82,9 @@ export function NewAccountPage() {
   return (
     <form onSubmit={submit} className={`${card} space-y-4 p-5`}>
       <h1 className="text-lg font-semibold">Ajouter un compte ou un bien</h1>
+      <Link to={`${BASE}/actualiser`} className="block rounded-2xl bg-indigo-50 p-4 text-sm font-medium text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
+        Importer automatiquement depuis une capture ou un CSV →
+      </Link>
       <label className="block space-y-1 text-sm">
         <span className="text-neutral-500">Nom</span>
         <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Compte courant" maxLength={80} autoFocus />
@@ -131,7 +136,7 @@ export function NewAccountPage() {
         </label>
         <label className="block space-y-1 text-sm">
           <span className="text-neutral-500">Devise</span>
-          <select className={`${field} text-lg`} value={currency} onChange={(e) => { setCurrency(e.target.value); setRate(null); }}>
+          <select className={`${field} text-lg`} value={currency} onChange={(e) => { setCurrency(e.target.value); setCurrencyPicked(true); setRate(null); }}>
             {MANUAL_CURRENCIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -149,7 +154,7 @@ export function NewAccountPage() {
           {valueEur !== null && <span className="text-xs text-neutral-500">soit {fmtEur(valueEur, true)}</span>}
         </label>
       )}
-      <p className="text-xs text-neutral-400">La devise ne se change plus après la création.</p>
+      <p className="text-xs text-neutral-400">Les relevés restent dans la devise du compte. Tu pourras importer des montants dans une autre devise avec conversion.</p>
 
       <ErrorBanner error={create.error} />
       <div className="flex gap-2">

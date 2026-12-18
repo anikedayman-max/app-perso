@@ -86,15 +86,12 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
 export const useScope = () => useContext(ScopeCtx);
 
 export function AccountActions() {
-  const { scope } = useScope();
   return (
     <div className="flex flex-wrap gap-2">
       <Link to={`${BASE}/comptes/nouveau`} className={`${primaryBtn} grow`}>+ Ajouter un compte ou un bien</Link>
-      {scope.country === 'ma' && (
-        <Link to={`${BASE}/comptes/capture?view=ma-${scope.entity ?? 'perso'}`} className={`${ghostBtn} grow`}>
-          Importer des captures (MAD)
-        </Link>
-      )}
+      <Link to={`${BASE}/actualiser`} className={`${ghostBtn} grow`}>
+        Importer une capture ou un CSV
+      </Link>
     </div>
   );
 }
@@ -170,6 +167,8 @@ export const fmtPct = (n: number, sign = false) =>
   new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 1, signDisplay: sign ? 'exceptZero' : 'auto' }).format(n);
 
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const savedAt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+export const fmtSavedAt = (timestamp: string) => savedAt.format(new Date(timestamp));
 export const fmtDay = (d: string) => dayFmt.format(new Date(`${d}T12:00:00Z`));
 
 /** "12 345,67" ou "12345.67" -> nombre ; vide ou invalide -> null. */

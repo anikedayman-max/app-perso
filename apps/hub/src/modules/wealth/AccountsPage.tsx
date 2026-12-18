@@ -6,7 +6,7 @@ import {
 import { useAccounts, useSnapshots } from './api';
 import {
   AccountActions, BASE, COUNTRIES, EmptyState, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE,
-  card, fmtDay, fmtEur, fmtMoney, matchesScope, scopeLabel, useScope,
+  card, fmtSavedAt, fmtDay, fmtEur, fmtMoney, matchesScope, scopeLabel, useScope,
 } from './ui';
 
 import { amountOf, latestValues, needsUpdate, type Latest } from './valuation';
@@ -81,34 +81,37 @@ export function AccountBreakdown({ accounts, latest }: { accounts: WealthAccount
   );
 }
 
-function AccountGroup({ title, accounts, latest }: { title: string; accounts: WealthAccount[]; latest: Latest }) {
+export function AccountGroup({ title, accounts, latest }: { title: string; accounts: WealthAccount[]; latest: Latest }) {
   if (!accounts.length) return null;
   return (
-    <section className={`${card} overflow-hidden`}>
-      <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-2 text-sm font-semibold">
+    <section className="space-y-2">
+      <header className="flex items-center justify-between gap-2 px-1 pt-2 text-sm font-semibold">
         <h3>{title}</h3>
         <span className="tabular-nums">{subtotal(accounts, latest)}</span>
       </header>
-      <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
+      <ul className="space-y-2">
         {accounts.map((a) => {
           const last = latest.get(a.id);
           return (
-            <li key={a.id}>
-              <Link to={`${BASE}/comptes/${a.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-neutral-50 dark:active:bg-neutral-800/50">
+            <li key={a.id} className={`${card} overflow-hidden`}>
+              <Link to={`${BASE}/comptes/${a.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 active:bg-neutral-50 dark:active:bg-neutral-800/50">
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  <span className="block truncate text-sm font-medium">{a.name}</span>
+                  <span className="block text-sm font-semibold">{a.name}</span>
                   <span className="block text-xs text-neutral-500 dark:text-neutral-400">
-                    {a.zone === 'intl' ? `${WEALTH_ZONE_LABELS[a.zone]} · ` : ''}
+                    {WEALTH_ENTITY_LABELS[a.entity]} · {WEALTH_ZONE_LABELS[a.zone]} ·{' '}
                     {WEALTH_CATEGORY_LABELS[a.category]} · {a.institution ?? WEALTH_SOURCE_LABELS[a.source]}
                   </span>
                 </span>
-                <span className="text-right text-sm tabular-nums">
+                <span className="text-right text-sm font-semibold tabular-nums">
                   {last ? fmtEur(last.value_eur, true) : '—'}
                   {last && a.currency !== 'EUR' && <span className="block text-xs">{fmtMoney(last.value, a.currency)}</span>}
                   <span className={`block text-xs ${needsUpdate(a, last) ? 'text-amber-700 dark:text-amber-400' : 'text-neutral-500 dark:text-neutral-400'}`}>
                     {last && needsUpdate(a, last) && 'À revoir · '}{last ? fmtDay(last.as_of) : 'Sans relevé'}</span>
                 </span>
-                <span aria-hidden className="text-neutral-400">›</span>
+                <span className="col-span-2 flex flex-wrap items-center justify-between gap-1 border-t border-neutral-100 pt-2 text-xs dark:border-neutral-800">
+                  {last && <span className="text-emerald-700 dark:text-emerald-300">Enregistré le {fmtSavedAt(last.updated_at)}</span>}
+                  <span className="ml-auto font-medium text-indigo-700 dark:text-indigo-300">Voir le compte →</span>
+                </span>
               </Link>
             </li>
           );
