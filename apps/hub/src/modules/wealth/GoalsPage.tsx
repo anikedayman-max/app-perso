@@ -9,7 +9,6 @@ import {
   monthsBetween,
   projectWealth,
   requiredMonthly,
-  scopeEntity,
   type WealthCategory,
   type WealthEntity,
   type WealthGoal,
@@ -22,7 +21,7 @@ export function GoalsPage() {
   const accounts = useAccounts();
   const snapshots = useSnapshots();
   const goals = useGoals();
-  const { scope } = useScope();
+  const { scope: { entity } } = useScope();
   if (accounts.isPending || snapshots.isPending || goals.isPending) return <Skeleton className="h-96" />;
   if (accounts.error) return <ErrorBanner error={accounts.error} />;
   if (snapshots.error) return <ErrorBanner error={snapshots.error} />;
@@ -34,9 +33,7 @@ export function GoalsPage() {
     active
       .filter((a) => (category === null || a.category === category) && (entity === null || a.entity === entity))
       .reduce((s, a) => s + (latest.get(a.id)?.value_eur ?? 0), 0);
-  const entityScope = scopeEntity(scope);
-  // Un objectif perso n'apparaît pas dans la vue Pro, et inversement ; un objectif global est toujours visible.
-  const visible = goals.data.filter((g) => entityScope === null || g.entity === null || g.entity === entityScope);
+  const visible = goals.data.filter((g) => entity === null || g.entity === entity);
 
   return (
     <div className="space-y-4">
@@ -44,7 +41,7 @@ export function GoalsPage() {
         <GoalCard key={g.id} goal={g} current={valueOf(g.scope, g.entity)} />
       ))}
       <GoalForm key={goals.data.length} />
-      <Simulator key={scope} netWorth={valueOf(null, entityScope)} />
+      <Simulator key={entity ?? 'all'} netWorth={valueOf(null, entity)} />
     </div>
   );
 }
@@ -63,7 +60,7 @@ function GoalCard({ goal, current }: { goal: WealthGoal; current: number }) {
           <h2 className="font-semibold">{goal.name}</h2>
           <p className="text-xs text-neutral-500">
             {goal.scope ? WEALTH_CATEGORY_LABELS[goal.scope] : 'Patrimoine net'}
-            {goal.entity && ` ${WEALTH_ENTITY_LABELS[goal.entity].toLowerCase()}`} · {fmtEur(goal.target_eur)} au {fmtDay(goal.target_date)}
+            {' · '}{goal.entity ? WEALTH_ENTITY_LABELS[goal.entity] : 'Perso + Pro'} · {fmtEur(goal.target_eur)} au {fmtDay(goal.target_date)}
           </p>
         </div>
         <span className="text-lg font-bold tabular-nums">{fmtPct(progress)}</span>
@@ -97,6 +94,7 @@ function GoalCard({ goal, current }: { goal: WealthGoal; current: number }) {
 }
 
 function GoalForm({ goal, onDone }: { goal?: WealthGoal; onDone?: () => void }) {
+  const { scope: selected } = useScope();
   const save = useSaveGoal();
   const [open, setOpen] = useState(!!goal);
   const [name, setName] = useState(goal?.name ?? '');
@@ -111,7 +109,7 @@ function GoalForm({ goal, onDone }: { goal?: WealthGoal; onDone?: () => void }) 
 
   if (!open) {
     return (
-      <button type="button" className={`${primaryBtn} w-full`} onClick={() => setOpen(true)}>
+      <button type="button" className={`${primaryBtn} w-full`} onClick={() => { setEntity(selected.entity ?? ''); setOpen(true); }}>
         + Nouvel objectif
       </button>
     );

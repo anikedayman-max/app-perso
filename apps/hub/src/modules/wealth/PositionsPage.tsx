@@ -1,13 +1,13 @@
-import { aggregatePositions, inScope } from '@perso/shared';
+import { WEALTH_ENTITY_LABELS, WEALTH_ZONE_LABELS, aggregatePositions, wealthCountry } from '@perso/shared';
 import { useAccounts, useLatestHoldings, useSnapshots } from './api';
-import { EmptyState, ErrorBanner, Skeleton, card, fmtEur, fmtMoney, fmtNum, fmtPct, useScope } from './ui';
+import { EmptyState, ErrorBanner, Skeleton, card, fmtEur, fmtMoney, fmtNum, fmtPct, matchesScope, scopeLabel, useScope } from './ui';
 
 /** Positions additionnées : un même titre détenu sur plusieurs comptes = une ligne. */
 export function PositionsPage() {
   const accounts = useAccounts();
   const snapshots = useSnapshots();
   const { scope } = useScope();
-  const active = (accounts.data ?? []).filter((a) => !a.archived && inScope(a, scope));
+  const active = (accounts.data ?? []).filter((a) => !a.archived && matchesScope(a, scope));
   const holdings = useLatestHoldings(
     active.map((a) => a.id),
     snapshots.data,
@@ -20,19 +20,21 @@ export function PositionsPage() {
   const positions = aggregatePositions(holdings.data);
   if (positions.length === 0) {
     return (
-      <EmptyState icon="📊" title="Aucune position">
+      <EmptyState icon="📊" title={`Aucune position · ${scopeLabel(scope)}`}>
         Les lignes de titres arrivent avec l’agent planifié (Interactive Brokers). Les comptes saisis à la main n’ont qu’une valeur globale.
       </EmptyState>
     );
   }
-  const name = new Map(active.map((a) => [a.id, a.name]));
+  const accountsById = new Map(active.map((a) => [a.id, a]));
   const total = positions.reduce((s, p) => s + p.value_eur, 0);
 
   return (
     <section className={`${card} overflow-hidden`}>
       <header className="flex items-baseline justify-between px-5 pt-4 pb-2">
-        <h2 className="text-sm font-semibold">{positions.length} positions</h2>
-        <span className="text-sm font-medium tabular-nums">{fmtEur(total)}</span>
+        <h2 className="text-sm font-semibold">{positions.length} position{positions.length > 1 && 's'}
+          <span className="block text-xs font-normal text-neutral-500">{scopeLabel(scope)}</span>
+        </h2>
+        <span className="text-sm font-medium tabular-nums">{fmtEur(total, true)}</span>
       </header>
       <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
         {positions.map((p) => {
@@ -48,14 +50,22 @@ export function PositionsPage() {
                   {fmtNum(p.quantity)}
                   {p.price !== null && p.currency && ` × ${fmtMoney(p.price, p.currency)}`}
                   {p.avg_cost !== null && p.currency && ` · PRU ${fmtMoney(p.avg_cost, p.currency)}`}
-                  {p.account_ids.length > 1 && ` · ${p.account_ids.map((id) => name.get(id) ?? '?').join(', ')}`}
                 </span>
+                {p.account_ids.map((id) => {
+                  const account = accountsById.get(id);
+                  if (!account) return null;
+                  return (
+                    <span key={id} className="block truncate text-xs text-neutral-500 dark:text-neutral-400">
+                      {WEALTH_ENTITY_LABELS[account.entity]} · {WEALTH_ZONE_LABELS[wealthCountry(account.zone)]} · {account.name}
+                    </span>
+                  );
+                })}
                 <span className="mt-1 block h-1 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
                   <span className="block h-full bg-indigo-500" style={{ width: `${p.weight * 100}%` }} />
                 </span>
               </span>
               <span className="text-right tabular-nums">
-                <span className="block">{fmtEur(p.value_eur)}</span>
+                <span className="block">{fmtEur(p.value_eur, true)}</span>
                 <span className="block text-xs text-neutral-500">
                   {fmtPct(p.weight)}
                   {pnl !== null && <span className={pnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}> {fmtPct(pnl, true)}</span>}

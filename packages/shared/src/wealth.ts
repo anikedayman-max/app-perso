@@ -199,9 +199,8 @@ export function wealthBreakdown<A extends { id: string }, K extends string>(acco
 // ------------------------------------------------------------------- vues
 
 /**
- * Quatre vues : entité (perso | pro) × pays. France = zones fr et intl (les
- * comptes IBKR sont classés intl mais relèvent d'entités françaises) ;
- * Maroc = zone ma. Les « autres patrimoines » n'appartiennent à aucune vue.
+ * Quatre destinations bancaires : entité (perso | pro) × pays.
+ * Le filtre du patrimoine inclut aussi les biens non bancaires.
  */
 export const WEALTH_VIEWS = ['fr-perso', 'fr-pro', 'ma-perso', 'ma-pro'] as const;
 export const wealthView = z.enum(WEALTH_VIEWS);
@@ -225,10 +224,15 @@ export function isOtherAsset(a: Pick<WealthAccount, 'category'>): boolean {
   return OTHER_ASSET_CATEGORIES.includes(a.category);
 }
 
-/** Vue d'un compte, ou null pour un « autre patrimoine ». */
+/** Rattachement commun aux comptes et aux biens, y compris IBKR (intl). */
+export function wealthCountry(zone: WealthZone): 'fr' | 'ma' {
+  return zone === 'ma' ? 'ma' : 'fr';
+}
+
+/** Vue bancaire d'un compte, ou null pour un bien non bancaire. */
 export function viewOf(a: Pick<WealthAccount, 'entity' | 'zone' | 'category'>): WealthView | null {
   if (isOtherAsset(a)) return null;
-  return `${a.zone === 'ma' ? 'ma' : 'fr'}-${a.entity}`;
+  return `${wealthCountry(a.zone)}-${a.entity}`;
 }
 
 /** Comptes courants, comptes titres, ou autre (pour regrouper le détail d'une vue). */
@@ -260,7 +264,7 @@ export function viewSummary<A extends Pick<WealthAccount, 'id' | 'entity' | 'zon
   return out;
 }
 
-/** Filtre des écrans Positions / Comptes / Objectifs : tout, ou l'une des 4 vues. */
+/** Filtre historique des vues bancaires. */
 export type WealthScope = 'all' | WealthView;
 
 /** Valeur mémorisée -> filtre ; toute valeur inconnue (dont l'ancien perso / pro) vaut all. */

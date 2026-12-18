@@ -2,6 +2,14 @@
 
 Date : 2026-11-11 · Module : `apps/hub/src/modules/wealth`, `workers/wealth`, `packages/shared/src/wealth.ts`
 
+> **Mise à jour du 18 décembre 2026**
+>
+> La navigation et le calcul des sous-totaux décrits ci-dessous sont remplacés par deux filtres indépendants. On choisit d’abord Ensemble, Perso ou Pro, puis Toutes zones, France ou Maroc. Synthèse, Comptes et Positions partagent ce choix. Les objectifs restent définis par titulaire, toutes zones confondues.
+>
+> Chaque compte ou bien actif appartient à une seule zone de synthèse. France regroupe France et International, Maroc regroupe les lignes marocaines. Les biens immobiliers, la crypto, l’or, le matériel et les autres biens sont inclus dans leur zone et leur titulaire. La somme des deux pays rejoint donc le total du titulaire. Les lignes sans relevé restent visibles et la synthèse signale le total incomplet.
+>
+> La fonction `wealthCountry` définit le rattachement géographique. La fonction `viewOf` reste réservée aux vues bancaires pour le rapprochement des captures en MAD. Les anciennes adresses `/patrimoine/vue/:view` ouvrent la synthèse avec les deux filtres correspondants.
+
 ## 1. Objectif
 
 Aujourd'hui le module sépare le patrimoine par un filtre Tout / Perso / Pro. On veut :

@@ -1,9 +1,16 @@
 import { Link } from 'react-router';
-import { WEALTH_CATEGORIES, WEALTH_CATEGORY_LABELS, WEALTH_SOURCE_LABELS, inScope, latestByAccount } from '@perso/shared';
+import {
+  WEALTH_CATEGORY_LABELS, WEALTH_ENTITIES, WEALTH_ENTITY_LABELS, WEALTH_SOURCE_LABELS, WEALTH_ZONE_LABELS,
+  accountKind, isOtherAsset, latestByAccount, type WealthAccount,
+} from '@perso/shared';
 import { useAccounts, useSnapshots } from './api';
-import { BASE, CATEGORY_STYLE, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE, card, fmtDay, fmtEur, primaryBtn, useScope } from './ui';
+import {
+  AccountActions, BASE, COUNTRIES, EmptyState, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE,
+  card, fmtDay, fmtEur, matchesScope, scopeLabel, useScope,
+} from './ui';
 
-/** Comptes groupés par catégorie, avec leur dernière valeur. */
+type Latest = ReturnType<typeof latestByAccount>;
+
 export function AccountsPage() {
   const accounts = useAccounts();
   const snapshots = useSnapshots();
@@ -13,49 +20,31 @@ export function AccountsPage() {
   if (snapshots.error) return <ErrorBanner error={snapshots.error} />;
 
   const latest = latestByAccount(snapshots.data);
-  const active = accounts.data.filter((a) => !a.archived && inScope(a, scope));
-  const archived = accounts.data.filter((a) => a.archived && inScope(a, scope));
+  const selected = accounts.data.filter((a) => matchesScope(a, scope));
+  const active = selected.filter((a) => !a.archived);
+  const archived = selected.filter((a) => a.archived);
 
   return (
     <div className="space-y-4">
-      <Link to={`${BASE}/comptes/nouveau`} className={`${primaryBtn} w-full`}>
-        + Nouveau compte
-      </Link>
-      {WEALTH_CATEGORIES.map((c) => {
-        const list = active.filter((a) => a.category === c);
+      <AccountActions />
+      {!active.length && <EmptyState icon="🏦" title="Aucun compte actif">{scopeLabel(scope)}</EmptyState>}
+      {WEALTH_ENTITIES.map((entity) => {
+        const list = active.filter((a) => a.entity === entity);
         if (!list.length) return null;
-        const sum = list.reduce((s, a) => s + (latest.get(a.id)?.value_eur ?? 0), 0);
         return (
-          <section key={c} className={`${card} overflow-hidden`}>
-            <header className="flex items-center justify-between px-5 pt-4 pb-2">
-              <h2 className="text-sm font-semibold">
-                {CATEGORY_STYLE[c].icon} {WEALTH_CATEGORY_LABELS[c]}
-              </h2>
-              <span className="text-sm font-medium tabular-nums">{fmtEur(sum)}</span>
-            </header>
-            <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
-              {list.map((a) => {
-                const l = latest.get(a.id);
-                return (
-                  <li key={a.id}>
-                    <Link to={`${BASE}/comptes/${a.id}`} className="flex items-center gap-3 px-5 py-3 active:bg-neutral-50 dark:active:bg-neutral-800/50">
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 text-sm font-medium">
-                          <span className="truncate">{a.name}</span>
-                          {scope === 'all' && <EntityPill entity={a.entity} />}
-                        </span>
-                        <span className="block truncate text-xs text-neutral-500">
-                          {ZONE_STYLE[a.zone].icon} {a.institution ?? WEALTH_SOURCE_LABELS[a.source]}
-                          {l && ` · ${fmtDay(l.as_of)}`}
-                        </span>
-                      </span>
-                      <span className="text-sm tabular-nums">{l ? fmtEur(l.value_eur) : '—'}</span>
-                      <span className="text-neutral-300">›</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+          <section key={entity} className="space-y-3">
+            <h2 className="flex items-center justify-between px-1 text-lg font-semibold">
+              {WEALTH_ENTITY_LABELS[entity]}
+              <span className="tabular-nums">{subtotal(list, latest)}</span>
+            </h2>
+            {scope.country ? <AccountBreakdown accounts={list} latest={latest} /> : (
+              <>
+                {COUNTRIES.map((country) => (
+                  <AccountGroup key={country} title={`${ZONE_STYLE[country].icon} ${WEALTH_ZONE_LABELS[country]}`}
+                    accounts={list.filter((a) => matchesScope(a, { entity, country }))} latest={latest} />
+                ))}
+              </>
+            )}
           </section>
         );
       })}
@@ -65,8 +54,8 @@ export function AccountsPage() {
           <ul className="mt-2 space-y-1">
             {archived.map((a) => (
               <li key={a.id}>
-                <Link to={`${BASE}/comptes/${a.id}`} className="text-indigo-600 dark:text-indigo-400">
-                  {a.name}
+                <Link to={`${BASE}/comptes/${a.id}`} className="flex items-center gap-2 py-2">
+                  <EntityPill entity={a.entity} /> {ZONE_STYLE[a.zone].icon} {a.name}
                 </Link>
               </li>
             ))}
@@ -74,5 +63,55 @@ export function AccountsPage() {
         </details>
       )}
     </div>
+  );
+}
+
+export function subtotal(accounts: WealthAccount[], latest: Latest) {
+  if (!accounts.some((a) => latest.has(a.id))) return '—';
+  return fmtEur(accounts.reduce((sum, a) => sum + (latest.get(a.id)?.value_eur ?? 0), 0), true);
+}
+
+export function AccountBreakdown({ accounts, latest }: { accounts: WealthAccount[]; latest: Latest }) {
+  return (
+    <>
+      <AccountGroup title="Comptes courants et livrets" accounts={accounts.filter((a) => accountKind(a.category) === 'courant')} latest={latest} />
+      <AccountGroup title="Titres et assurance-vie" accounts={accounts.filter((a) => accountKind(a.category) === 'titres')} latest={latest} />
+      <AccountGroup title="Autres biens et placements" accounts={accounts.filter(isOtherAsset)} latest={latest} />
+    </>
+  );
+}
+
+function AccountGroup({ title, accounts, latest }: { title: string; accounts: WealthAccount[]; latest: Latest }) {
+  if (!accounts.length) return null;
+  return (
+    <section className={`${card} overflow-hidden`}>
+      <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-2 text-sm font-semibold">
+        <h3>{title}</h3>
+        <span className="tabular-nums">{subtotal(accounts, latest)}</span>
+      </header>
+      <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
+        {accounts.map((a) => {
+          const last = latest.get(a.id);
+          return (
+            <li key={a.id}>
+              <Link to={`${BASE}/comptes/${a.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-neutral-50 dark:active:bg-neutral-800/50">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <span className="block truncate text-sm font-medium">{a.name}</span>
+                  <span className="block text-xs text-neutral-500 dark:text-neutral-400">
+                    {a.zone === 'intl' ? `${WEALTH_ZONE_LABELS[a.zone]} · ` : ''}
+                    {WEALTH_CATEGORY_LABELS[a.category]} · {a.institution ?? WEALTH_SOURCE_LABELS[a.source]}
+                  </span>
+                </span>
+                <span className="text-right text-sm tabular-nums">
+                  {last ? fmtEur(last.value_eur, true) : '—'}
+                  <span className="block text-xs text-neutral-500 dark:text-neutral-400">{last ? fmtDay(last.as_of) : 'Sans relevé'}</span>
+                </span>
+                <span aria-hidden className="text-neutral-400">›</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

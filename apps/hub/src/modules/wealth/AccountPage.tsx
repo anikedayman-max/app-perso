@@ -8,6 +8,7 @@ import {
   WEALTH_SOURCE_LABELS,
   WEALTH_ZONES,
   WEALTH_ZONE_LABELS,
+  wealthCountry,
   type WealthAccount,
   type WealthCategory,
   type WealthEntity,
@@ -15,7 +16,7 @@ import {
   type WealthZone,
 } from '@perso/shared';
 import { today, useAccounts, useDeleteAccount, useDeleteSnapshot, useHoldings, useSaveSnapshot, useSnapshots, useUpdateAccount } from './api';
-import { BASE, CATEGORY_STYLE, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE, card, dangerBtn, field, fmtDay, fmtEur, fmtMoney, fmtNum, fmtPct, ghostBtn, parseAmount, parseRate, primaryBtn, round2 } from './ui';
+import { BASE, CATEGORY_STYLE, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE, card, dangerBtn, field, fmtDay, fmtEur, fmtMoney, fmtNum, fmtPct, ghostBtn, parseAmount, parseRate, primaryBtn, round2, useScope } from './ui';
 
 /** Détail d'un compte : valeur, historique, lignes (IBKR), saisie (manuel). */
 export function AccountPage() {
@@ -38,7 +39,8 @@ export function AccountPage() {
       <section className={`${card} p-5`}>
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-neutral-500">
           <EntityPill entity={account.entity} />
-          {ZONE_STYLE[account.zone].icon} {CATEGORY_STYLE[account.category].icon} {WEALTH_CATEGORY_LABELS[account.category]} · {account.institution ?? WEALTH_SOURCE_LABELS[account.source]}
+          {ZONE_STYLE[account.zone].icon} {account.zone === 'intl' ? 'International (France)' : WEALTH_ZONE_LABELS[account.zone]}
+          · {CATEGORY_STYLE[account.category].icon} {WEALTH_CATEGORY_LABELS[account.category]} · {account.institution ?? WEALTH_SOURCE_LABELS[account.source]}
         </p>
         <h1 className="mt-1 text-xl font-semibold">{account.name}</h1>
         <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{history[0] ? fmtEur(history[0].value_eur, true) : '—'}</p>
@@ -180,6 +182,7 @@ function History({ history, editable, currency }: { history: WealthSnapshot[]; e
 
 function Settings({ account }: { account: WealthAccount }) {
   const navigate = useNavigate();
+  const { scope, setScope } = useScope();
   const update = useUpdateAccount();
   const remove = useDeleteAccount();
   const [confirm, setConfirm] = useState(false);
@@ -210,7 +213,12 @@ function Settings({ account }: { account: WealthAccount }) {
       <select
         className={`${field} w-auto flex-1`}
         value={account.entity}
-        onChange={(e) => update.mutate({ id: account.id, entity: e.target.value as WealthEntity })}
+        onChange={(e) => {
+          const entity = e.target.value as WealthEntity;
+          update.mutate({ id: account.id, entity }, {
+            onSuccess: () => { if (scope.entity) setScope({ ...scope, entity }); },
+          });
+        }}
         disabled={update.isPending}
         aria-label="Perso ou pro"
       >
@@ -223,7 +231,12 @@ function Settings({ account }: { account: WealthAccount }) {
       <select
         className={`${field} w-auto flex-1`}
         value={account.zone}
-        onChange={(e) => update.mutate({ id: account.id, zone: e.target.value as WealthZone })}
+        onChange={(e) => {
+          const zone = e.target.value as WealthZone;
+          update.mutate({ id: account.id, zone }, {
+            onSuccess: () => { if (scope.country) setScope({ ...scope, country: wealthCountry(zone) }); },
+          });
+        }}
         disabled={update.isPending}
         aria-label="Zone"
       >
