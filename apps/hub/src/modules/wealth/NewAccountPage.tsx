@@ -36,10 +36,13 @@ export function NewAccountPage() {
   const [category, setCategory] = useState<WealthCategory>('cash');
   const [currency, setCurrency] = useState<string>(from.country === 'ma' ? 'MAD' : 'EUR');
   const [currencyPicked, setCurrencyPicked] = useState(false);
+  const [debt, setDebt] = useState(false);
   const [amount, setAmount] = useState('');
   const { text: rate, setManual: setRate, hint } = useRate(currency);
 
-  const value = amount.trim() === '' ? null : parseAmount(amount);
+  const entered = parseAmount(amount);
+  const value = debt && entered !== null ? -Math.abs(entered) : entered;
+  const cashDebt = debt || (value !== null && value < 0);
   const amountOk = amount.trim() === '' || value !== null;
   const fx = currency === 'EUR' ? 1 : parseRate(rate);
   const needsRate = value !== null && currency !== 'EUR';
@@ -61,7 +64,7 @@ export function NewAccountPage() {
       {
         name: name.trim(),
         institution: institution.trim() || null,
-        category,
+        category: cashDebt ? 'cash' : category,
         entity,
         zone,
         currency,
@@ -122,7 +125,7 @@ export function NewAccountPage() {
         <legend className="text-neutral-500">Catégorie</legend>
         <div className="grid grid-cols-2 gap-2 pt-1">
           {WEALTH_CATEGORIES.map((c) => (
-            <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={chip(category === c)}>
+            <button key={c} type="button" disabled={cashDebt} aria-pressed={(cashDebt ? 'cash' : category) === c} onClick={() => setCategory(c)} className={chip((cashDebt ? 'cash' : category) === c)}>
               {CATEGORY_STYLE[c].icon} {WEALTH_CATEGORY_LABELS[c]}
             </button>
           ))}
@@ -145,13 +148,18 @@ export function NewAccountPage() {
           </select>
         </label>
       </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" className="size-5 accent-indigo-600" checked={debt} onChange={(e) => setDebt(e.target.checked)}/>
+        Dette ou découvert
+      </label>
+      {cashDebt && <p className="text-sm text-amber-700 dark:text-amber-300">Compte courant · solde négatif déduit du patrimoine.</p>}
       {!amountOk && <p className="text-xs text-red-600 dark:text-red-400">Montant invalide (2 décimales max)</p>}
       {needsRate && (
         <label className="block space-y-1 text-sm">
           <span className="text-neutral-500">Taux : 1 EUR = combien de {currency} ?</span>
           <input className={`${field} tabular-nums`} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="ex. 10,85" />
           {hint}
-          {valueEur !== null && <span className="text-xs text-neutral-500">soit {fmtEur(valueEur, true)}</span>}
+          {zone !== 'ma' && valueEur !== null && <span className="text-xs text-neutral-500">soit {fmtEur(valueEur, true)}</span>}
         </label>
       )}
       <p className="text-xs text-neutral-400">Les relevés restent dans la devise du compte. Tu pourras importer des montants dans une autre devise avec conversion.</p>

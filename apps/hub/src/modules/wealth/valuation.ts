@@ -1,7 +1,7 @@
 import { addDays, type WealthAccount, type WealthSnapshot } from '@perso/shared';
 import { today } from './api';
 
-export type Latest = Map<string, WealthSnapshot>;
+export type Latest = Map<string, WealthSnapshot & { amount?: number }>;
 
 export function latestValues(snapshots: WealthSnapshot[]): Latest {
   const values: Latest = new Map();
@@ -18,7 +18,7 @@ export function needsUpdate(a: WealthAccount, last?: WealthSnapshot) {
 }
 
 export function amountOf(accounts: WealthAccount[], latest: Latest) {
-  return accounts.reduce((sum, a) => sum + Math.round((latest.get(a.id)?.value_eur ?? 0) * 100), 0) / 100;
+  return accounts.reduce((sum, a) => sum + Math.round((latest.get(a.id)?.amount ?? latest.get(a.id)?.value_eur ?? 0) * 100), 0) / 100;
 }
 
 export function madTotal(accounts: WealthAccount[], latest: Latest) {

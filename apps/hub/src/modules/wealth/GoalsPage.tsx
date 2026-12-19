@@ -1,3 +1,4 @@
+import { useDisplay } from './display';
 import { useState, type FormEvent } from 'react';
 import {
   WEALTH_CATEGORIES,
@@ -14,10 +15,11 @@ import {
   type WealthGoal,
 } from '@perso/shared';
 import { today, useAccounts, useDeleteGoal, useGoals, useSaveGoal, useSnapshots } from './api';
-import { ErrorBanner, Skeleton, card, field, fmtDay, fmtEur, fmtPct, ghostBtn, parseAmount, primaryBtn, useScope } from './ui';
+import { ErrorBanner, Skeleton, card, field, fmtDay, fmtMoney, round2, fmtPct, ghostBtn, parseAmount, primaryBtn, useScope } from './ui';
 
 /** Objectifs (montant cible à une date) et simulateur de patrimoine futur. */
 export function GoalsPage() {
+  const unit = useDisplay();
   const accounts = useAccounts();
   const snapshots = useSnapshots();
   const goals = useGoals();
@@ -27,26 +29,30 @@ export function GoalsPage() {
   if (snapshots.error) return <ErrorBanner error={snapshots.error} />;
   if (goals.error) return <ErrorBanner error={goals.error} />;
 
+  if (!unit.rate) return <p>Le taux EUR/MAD est nécessaire pour afficher les objectifs globaux en dirhams.</p>;
   const active = accounts.data.filter((a) => !a.archived);
   const latest = latestByAccount(snapshots.data.filter((s) => active.some((a) => a.id === s.account_id)));
   const valueOf = (category: WealthCategory | null, entity: WealthEntity | null) =>
     active
-      .filter((a) => (category === null || a.category === category) && (entity === null || a.entity === entity))
+      .filter((a) => (category === null || ((latest.get(a.id)?.value_eur ?? 0) < 0 ? 'cash' : a.category) === category) && (entity === null || a.entity === entity))
       .reduce((s, a) => s + (latest.get(a.id)?.value_eur ?? 0), 0);
   const visible = goals.data.filter((g) => entity === null || g.entity === entity);
 
   return (
     <div className="space-y-4">
+      {unit.mad && <p className="text-xs">Objectifs globaux convertis en MAD au cours du {unit.date && fmtDay(unit.date)}.</p>}
       {visible.map((g) => (
-        <GoalCard key={g.id} goal={g} current={valueOf(g.scope, g.entity)} />
+        <GoalCard key={g.id+unit.code} goal={g} current={valueOf(g.scope, g.entity)} />
       ))}
-      <GoalForm key={goals.data.length} />
-      <Simulator key={entity ?? 'all'} netWorth={valueOf(null, entity)} />
+      <GoalForm key={unit.code+goals.data.length} />
+      <Simulator key={unit.code+entity} netWorth={valueOf(null, entity) * unit.rate} />
     </div>
   );
 }
 
 function GoalCard({ goal, current }: { goal: WealthGoal; current: number }) {
+  const unit = useDisplay();
+  const money = (n: number) => unit.money(n * unit.rate!);
   const del = useDeleteGoal();
   const [editing, setEditing] = useState(false);
   if (editing) return <GoalForm goal={goal} onDone={() => setEditing(false)} />;
@@ -60,7 +66,7 @@ function GoalCard({ goal, current }: { goal: WealthGoal; current: number }) {
           <h2 className="font-semibold">{goal.name}</h2>
           <p className="text-xs text-neutral-500">
             {goal.scope ? WEALTH_CATEGORY_LABELS[goal.scope] : 'Patrimoine net'}
-            {' · '}{goal.entity ? WEALTH_ENTITY_LABELS[goal.entity] : 'Perso + Pro'} · {fmtEur(goal.target_eur)} au {fmtDay(goal.target_date)}
+            {' · '}{goal.entity ? WEALTH_ENTITY_LABELS[goal.entity] : 'Perso + Pro'} · {money(goal.target_eur)} au {fmtDay(goal.target_date)}
           </p>
         </div>
         <span className="text-lg font-bold tabular-nums">{fmtPct(progress)}</span>
@@ -75,7 +81,7 @@ function GoalCard({ goal, current }: { goal: WealthGoal; current: number }) {
           <span className="text-red-600 dark:text-red-400">Échéance passée, objectif non atteint.</span>
         ) : (
           <>
-            Il reste {fmtEur(goal.target_eur - current)} : <strong className="tabular-nums">{fmtEur(monthly)}/mois</strong> pendant {months} mois
+            Il reste {money(goal.target_eur - current)} : <strong className="tabular-nums">{money(monthly)}/mois</strong> pendant {months} mois
             {goal.expected_return !== 0 && ` (rendement supposé ${fmtPct(goal.expected_return)}/an)`}.
           </>
         )}
@@ -94,18 +100,19 @@ function GoalCard({ goal, current }: { goal: WealthGoal; current: number }) {
 }
 
 function GoalForm({ goal, onDone }: { goal?: WealthGoal; onDone?: () => void }) {
+  const unit = useDisplay();
   const { scope: selected } = useScope();
   const save = useSaveGoal();
   const [open, setOpen] = useState(!!goal);
   const [name, setName] = useState(goal?.name ?? '');
-  const [amount, setAmount] = useState(goal ? String(goal.target_eur) : '');
+  const [amount, setAmount] = useState(goal ? String(round2(goal.target_eur * unit.rate!)) : '');
   const [date, setDate] = useState(goal?.target_date ?? addDays(today(), 365 * 5));
   const [scope, setScope] = useState<WealthCategory | ''>(goal?.scope ?? '');
   const [entity, setEntity] = useState<WealthEntity | ''>(goal?.entity ?? '');
   const [rate, setRate] = useState(goal ? String(goal.expected_return * 100).replace('.', ',') : '0');
   const target = parseAmount(amount);
   const r = parseAmount(rate);
-  const valid = name.trim() && target !== null && target > 0 && date > today() && r !== null && r >= -50 && r <= 50;
+  const valid = name.trim() && target !== null && unit.rate && round2(target / unit.rate) > 0 && date > today() && r !== null && r >= -50 && r <= 50;
 
   if (!open) {
     return (
@@ -119,7 +126,7 @@ function GoalForm({ goal, onDone }: { goal?: WealthGoal; onDone?: () => void }) 
     e.preventDefault();
     if (!valid) return;
     save.mutate(
-      { id: goal?.id, name: name.trim(), target_eur: target!, target_date: date, scope: scope || null, entity: entity || null, expected_return: r! / 100 },
+      { id: goal?.id, name: name.trim(), target_eur: round2(target! / unit.rate!), target_date: date, scope: scope || null, entity: entity || null, expected_return: r! / 100 },
       { onSuccess: () => (onDone ? onDone() : setOpen(false)) },
     );
   }
@@ -129,7 +136,7 @@ function GoalForm({ goal, onDone }: { goal?: WealthGoal; onDone?: () => void }) 
       <h2 className="text-sm font-semibold">{goal ? 'Modifier l’objectif' : 'Nouvel objectif'}</h2>
       <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Apport appartement" maxLength={80} aria-label="Nom" />
       <div className="grid grid-cols-[1fr_10rem] gap-2">
-        <input className={`${field} tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant cible €" aria-label="Montant cible en euros" />
+        <input className={`${field} tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`Montant cible ${unit.code}`} aria-label={`Montant cible en ${unit.code}`} />
         <input type="date" className={field} value={date} min={addDays(today(), 1)} onChange={(e) => setDate(e.target.value)} aria-label="Échéance" />
       </div>
       <select className={field} value={entity} onChange={(e) => setEntity(e.target.value as WealthEntity | '')} aria-label="Perso, pro ou tout">
@@ -175,6 +182,7 @@ const SCENARIOS = [
 
 /** Projection du patrimoine : rien n'est enregistré, tout est calculé ici. */
 function Simulator({ netWorth }: { netWorth: number }) {
+  const { code } = useDisplay();
   const [start, setStart] = useState(String(Math.round(netWorth)));
   const [monthly, setMonthly] = useState('500');
   const [rate, setRate] = useState('5');
@@ -197,7 +205,7 @@ function Simulator({ netWorth }: { netWorth: number }) {
       <h2 className="text-sm font-semibold">Simulateur de patrimoine</h2>
       <div className="grid grid-cols-3 gap-2 text-xs">
         <label className="space-y-1">
-          <span className="text-neutral-500">Départ (€)</span>
+          <span className="text-neutral-500">Départ ({code})</span>
           <input className={`${field} tabular-nums`} inputMode="decimal" value={start} onChange={(e) => setStart(e.target.value)} />
         </label>
         <label className="space-y-1">
@@ -231,12 +239,12 @@ function Simulator({ netWorth }: { netWorth: number }) {
             <span className="text-neutral-500">
               {s.label} ({fmtPct(r + s.delta)})
             </span>
-            <span className="font-medium">{fmtEur(s.points.at(-1)!.value)}</span>
+            <span className="font-medium">{fmtMoney(s.points.at(-1)!.value,code)}</span>
           </li>
         ))}
         <li className="flex justify-between border-t border-neutral-100 pt-1 text-xs text-neutral-500 tabular-nums dark:border-neutral-800">
           <span>Total versé (pointillés)</span>
-          <span>{fmtEur(invested)}</span>
+          <span>{fmtMoney(invested,code)}</span>
         </li>
       </ul>
       <p className="text-xs text-neutral-400">Hypothèses constantes, avant impôts et inflation. Une projection, pas une prévision.</p>

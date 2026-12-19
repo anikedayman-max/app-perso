@@ -15,6 +15,8 @@ import {
   type WealthSnapshot,
   type WealthZone,
 } from '@perso/shared';
+import { localStocks } from './localStocks';
+import { cashCategory, useDisplay } from './display';
 import { HistoryChart } from './HistoryChart';
 import { useRate } from './rate';
 import { today, useAccounts, useDeleteAccount, useDeleteSnapshot, useForgetLink, useImportLinks, useHoldings, useSaveSnapshot, useSnapshots, useUpdateAccount } from './api';
@@ -24,6 +26,7 @@ import { BASE, CATEGORY_STYLE, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE, ca
 export function AccountPage() {
   const { id = '' } = useParams();
   const accounts = useAccounts();
+  const unit = useDisplay(accounts.data?.find((a) => a.id === id)?.zone === 'ma');
   const snapshots = useSnapshots();
   if (accounts.isPending || snapshots.isPending) return <Skeleton className="h-96" />;
   if (accounts.error) return <ErrorBanner error={accounts.error} />;
@@ -31,6 +34,8 @@ export function AccountPage() {
   const account = accounts.data.find((a) => a.id === id);
   if (!account) return <Navigate to={`${BASE}/comptes`} replace />;
   const history = snapshots.data.filter((s) => s.account_id === id).sort((a, b) => b.as_of.localeCompare(a.as_of));
+  const category = cashCategory(account, history[0]?.value).category;
+  const converted = unit.project([account],history);
   const manual = account.source === 'manual';
 
   return (
@@ -42,14 +47,14 @@ export function AccountPage() {
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-neutral-500">
           <EntityPill entity={account.entity} />
           {ZONE_STYLE[account.zone].icon} {account.zone === 'intl' ? 'International (France)' : WEALTH_ZONE_LABELS[account.zone]}
-          · {CATEGORY_STYLE[account.category].icon} {WEALTH_CATEGORY_LABELS[account.category]} · {account.institution ?? WEALTH_SOURCE_LABELS[account.source]}
+          · {CATEGORY_STYLE[category].icon} {history[0] && history[0].value < 0 ? 'Compte courant · dette' : WEALTH_CATEGORY_LABELS[category]} · {account.institution ?? WEALTH_SOURCE_LABELS[account.source]}
         </p>
         <h1 className="mt-1 break-words text-xl font-semibold">{account.name}</h1>
-        <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{history[0] ? fmtEur(history[0].value_eur, true) : '—'}</p>
+        <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{history[0] ? unit.money(unit.value(account.currency,history[0])) : '—'}</p>
         {history[0] && (
           <p className="text-xs text-neutral-400">
             au {fmtDay(history[0].as_of)}
-            {account.currency !== 'EUR' && ` · ${fmtMoney(history[0].value, account.currency)}`}
+            {!unit.mad && account.currency !== 'EUR' && ` · ${fmtMoney(history[0].value, account.currency)}`}
           </p>
         )}
         {history[0] && <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">
@@ -58,23 +63,27 @@ export function AccountPage() {
         {!manual && <p className="mt-2 text-xs text-neutral-500">Relevé automatique ({WEALTH_SOURCE_LABELS[account.source]}), lecture seule ici.</p>}
       </section>
 
-      {history.length > 1 && <HistoryChart key={account.id} series={netWorthSeries(history)} label={account.name} title="Évolution du compte" />}
-      {manual && <SnapshotForm key={account.id} accountId={account.id} currency={account.currency} history={history} />}
-      {!manual && <Holdings accountId={account.id} />}
-      <History history={history} editable={manual} currency={account.currency} />
+      {unit.mad && account.currency !== 'MAD' && <p className="text-xs">{unit.date ? `Historique converti en MAD au taux du ${fmtDay(unit.date)}` : 'Taux indisponible pour la conversion en MAD.'}</p>}
+      {converted.length > 1 && <HistoryChart currency={unit.code} key={account.id} series={netWorthSeries(converted)} label={account.name} title="Évolution du compte" />}
+      {manual && <SnapshotForm unit={unit} key={account.id} accountId={account.id} currency={account.currency} history={history} />}
+      {manual && history[0] && <HoldingList rows={localStocks(history[0])} unit={unit}/>}
+      {!manual && <Holdings accountId={account.id} unit={unit} />}
+      <History unit={unit} history={history} editable={manual} currency={account.currency} />
       {manual && <ImportLinks id={account.id} />}
       <Settings account={account} />
     </div>
   );
 }
 
-function SnapshotForm({ accountId, currency, history }: { accountId: string; currency: string; history: WealthSnapshot[] }) {
+function SnapshotForm({ unit, accountId, currency, history }: { unit: ReturnType<typeof useDisplay>; accountId: string; currency: string; history: WealthSnapshot[] }) {
   const save = useSaveSnapshot();
   const foreign = currency !== 'EUR';
   const [day, setDay] = useState(today());
   const [amount, setAmount] = useState('');
   const { text: rate, setManual: setRate, hint } = useRate(currency, day === today());
-  const value = parseAmount(amount);
+  const [debt, setDebt] = useState((history[0]?.value ?? 0) < 0);
+  const entered = parseAmount(amount);
+  const value = debt && entered !== null ? -Math.abs(entered) : entered;
   const fx = foreign ? parseRate(rate) : 1;
   const valueEur = value !== null && fx ? round2(value / fx) : null;
   const valid = valueEur !== null && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= today();
@@ -92,6 +101,10 @@ function SnapshotForm({ accountId, currency, history }: { accountId: string; cur
         <input type="date" className={field} value={day} max={today()} onChange={(e) => { setDay(e.target.value); setRate(null); }} aria-label="Date" />
         <input className={`${field} tabular-nums`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`Montant ${currency}`} aria-label={`Montant en ${currency}`} />
       </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" className="size-5 accent-indigo-600" checked={debt} onChange={(e) => setDebt(e.target.checked)}/>
+        Dette · déduire ce montant du cash
+      </label>
       {foreign && (
         <label className="flex items-center gap-2 text-sm">
           <span className="shrink-0 text-neutral-500">1 EUR =</span>
@@ -100,8 +113,8 @@ function SnapshotForm({ accountId, currency, history }: { accountId: string; cur
         </label>
       )}
       {hint}
-      {foreign && valueEur !== null && <p className="text-xs text-neutral-500">soit {fmtEur(valueEur, true)}</p>}
-      {existing && <p className="text-xs text-neutral-500">Remplace la valeur du {fmtDay(day)} ({fmtEur(existing.value_eur, true)}).</p>}
+      {foreign && !unit.mad && valueEur !== null && <p className="text-xs text-neutral-500">soit {fmtEur(valueEur, true)}</p>}
+      {existing && <p className="text-xs text-neutral-500">Remplace la valeur du {fmtDay(day)} ({unit.money(unit.value(currency, existing))}).</p>}
       {save.isSuccess && !amount && day === save.variables.as_of && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">Relevé enregistré.</p>}
       <ErrorBanner error={save.error} />
       <button type="submit" className={`${primaryBtn} w-full`} disabled={!valid || save.isPending}>
@@ -111,33 +124,37 @@ function SnapshotForm({ accountId, currency, history }: { accountId: string; cur
   );
 }
 
-function Holdings({ accountId }: { accountId: string }) {
+function Holdings({ accountId, unit }: { accountId: string; unit: ReturnType<typeof useDisplay> }) {
   const holdings = useHoldings(accountId);
   if (holdings.isPending) return <Skeleton className="h-40" />;
   if (holdings.error) return <ErrorBanner error={holdings.error} />;
-  if (holdings.data.length === 0) return null;
-  const total = holdings.data.reduce((s, h) => s + h.value_eur, 0);
+  return <HoldingList rows={holdings.data} unit={unit}/>;
+}
+
+function HoldingList({rows, unit}: { rows: ReturnType<typeof localStocks>; unit: ReturnType<typeof useDisplay> }) {
+  if (rows.length === 0) return null;
+  const total = rows.reduce((s,h) => s + (unit.holding(h) ?? 0),0);
   return (
     <section className={`${card} overflow-hidden`}>
       <h2 className="px-5 pt-4 pb-2 text-sm font-semibold">
-        Lignes <span className="font-normal text-neutral-500">· {fmtDay(holdings.data[0]!.as_of)}</span>
+        Lignes <span className="font-normal text-neutral-500">· {fmtDay(rows[0]!.as_of)}</span>
       </h2>
       <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
-        {holdings.data.map((h) => {
+        {rows.map((h) => {
           const pnl = h.avg_cost ? h.price / h.avg_cost - 1 : null;
           return (
             <li key={h.id} className="flex items-center gap-3 px-5 py-3 text-sm">
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{h.symbol}</span>
                 <span className="block truncate text-xs text-neutral-500">
-                  {fmtNum(h.quantity)} × {fmtMoney(h.price, h.currency)}
-                  {h.avg_cost !== null && ` · PRU ${fmtMoney(h.avg_cost, h.currency)}`}
+                  {fmtNum(h.quantity)} × {unit.mad && h.currency !== 'MAD' ? unit.money(h.quantity && unit.holding(h) != null ? unit.holding(h)! / h.quantity : null) : fmtMoney(h.price,h.currency)}
+                  {(!unit.mad || h.currency === 'MAD') && h.avg_cost !== null && ` · PRU ${fmtMoney(h.avg_cost, h.currency)}`}
                 </span>
               </span>
               <span className="text-right tabular-nums">
-                <span className="block">{fmtEur(h.value_eur)}</span>
+                <span className="block">{unit.money(unit.holding(h))}</span>
                 <span className="block text-xs text-neutral-500">
-                  {total > 0 && fmtPct(h.value_eur / total)}
+                  {total > 0 && fmtPct((unit.holding(h) ?? 0) / total)}
                   {pnl !== null && (
                     <span className={pnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}> {fmtPct(pnl, true)}</span>
                   )}
@@ -151,7 +168,7 @@ function Holdings({ accountId }: { accountId: string }) {
   );
 }
 
-function History({ history, editable, currency }: { history: WealthSnapshot[]; editable: boolean; currency: string }) {
+function History({ unit, history, editable, currency }: { unit: ReturnType<typeof useDisplay>; history: WealthSnapshot[]; editable: boolean; currency: string }) {
   const del = useDeleteSnapshot();
   if (history.length === 0) return null;
   return (
@@ -160,18 +177,21 @@ function History({ history, editable, currency }: { history: WealthSnapshot[]; e
       <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
         {history.slice(0, 60).map((s, i) => {
           const prev = history[i + 1];
+          const amount = unit.value(currency, s);
+          const before = prev ? unit.value(currency, prev) : null;
+          const delta = before !== null && amount !== null ? round2(amount - before) : null;
           return (
             <li key={s.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
               <span className="flex-1 text-neutral-500">{fmtDay(s.as_of)}</span>
-              {prev && (
-                <span className={`text-xs tabular-nums ${s.value_eur >= prev.value_eur ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
-                  {s.value_eur - prev.value_eur > 0 ? '+' : ''}
-                  {fmtEur(s.value_eur - prev.value_eur)}
+              {delta !== null && (
+                <span className={`text-xs tabular-nums ${delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                  {delta > 0 ? '+' : ''}
+                  {unit.money(delta)}
                 </span>
               )}
               <span className="w-32 text-right tabular-nums">
-                {fmtEur(s.value_eur, true)}
-                {currency !== 'EUR' && <span className="block text-xs text-neutral-500">{fmtMoney(s.value, currency)}</span>}
+                {unit.money(amount)}
+                {!unit.mad && currency !== 'EUR' && <span className="block text-xs text-neutral-500">{fmtMoney(s.value, currency)}</span>}
               </span>
               {editable && (
                 <button type="button" className="text-neutral-400" onClick={() => del.mutate(s.id)} aria-label={`Supprimer la valeur du ${fmtDay(s.as_of)}`}>

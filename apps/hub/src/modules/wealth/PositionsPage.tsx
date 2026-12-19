@@ -1,9 +1,12 @@
+import { Link } from 'react-router';
+import { useDisplay } from './display';
 import { WEALTH_ENTITY_LABELS, WEALTH_ZONE_LABELS, aggregatePositions, wealthCountry } from '@perso/shared';
 import { useAccounts, useLatestHoldings, useSnapshots } from './api';
-import { EmptyState, ErrorBanner, Skeleton, card, fmtEur, fmtMoney, fmtNum, fmtPct, matchesScope, scopeLabel, useScope } from './ui';
+import { EmptyState, ErrorBanner, Skeleton, BASE, card, fmtMoney, fmtNum, fmtPct, matchesScope, scopeLabel, useScope } from './ui';
 
 /** Positions additionnées : un même titre détenu sur plusieurs comptes = une ligne. */
 export function PositionsPage() {
+  const unit = useDisplay();
   const accounts = useAccounts();
   const snapshots = useSnapshots();
   const { scope } = useScope();
@@ -17,24 +20,35 @@ export function PositionsPage() {
   if (snapshots.error) return <ErrorBanner error={snapshots.error} />;
   if (holdings.error) return <ErrorBanner error={holdings.error} />;
 
-  const positions = aggregatePositions(holdings.data);
-  if (positions.length === 0) {
-    return (
-      <EmptyState icon="📊" title={`Aucune position · ${scopeLabel(scope)}`}>
-        Les lignes de titres arrivent avec l’agent planifié (Interactive Brokers). Les comptes saisis à la main n’ont qu’une valeur globale.
-      </EmptyState>
-    );
-  }
+  const projected = holdings.data.flatMap((h) => {
+    const amount = unit.holding(h);
+    if (amount === null) return [];
+    if (!unit.mad) return [h];
+    const factor = h.currency === 'MAD' ? 1 : h.price && h.quantity ? amount / (h.price * h.quantity) : null;
+    return [{ ...h, amount, currency: 'MAD', price: factor === null ? 0 : h.price * factor,
+      avg_cost: factor === null || h.avg_cost === null ? null : h.avg_cost * factor }];
+  });
+  const positions = aggregatePositions(projected);
+  const action = scope.country !== 'fr' && <Link to={`${BASE}/titres`} className="block rounded-2xl bg-indigo-600 px-4 py-3 text-center text-sm font-semibold text-white">
+    Importer des actions · Wafabourse
+  </Link>;
+  const missing = projected.length !== holdings.data.length && <p>Le taux MAD manque pour certaines lignes. Total partiel.</p>;
+  if (positions.length === 0) return <div className="space-y-3">{action}{missing}
+    <EmptyState icon="📊" title={`Aucune position · ${scopeLabel(scope)}`}>
+      Les positions synchronisées et les actions importées sur cet appareil apparaissent ici.
+    </EmptyState>
+  </div>;
   const accountsById = new Map(active.map((a) => [a.id, a]));
-  const total = positions.reduce((s, p) => s + p.value_eur, 0);
+  const total = positions.reduce((s, p) => s + p.amount, 0);
 
   return (
+    <div className="space-y-3">{action}{missing}
     <section className={`${card} overflow-hidden`}>
       <header className="flex items-baseline justify-between px-5 pt-4 pb-2">
         <h2 className="text-sm font-semibold">{positions.length} position{positions.length > 1 && 's'}
           <span className="block text-xs font-normal text-neutral-500">{scopeLabel(scope)}</span>
         </h2>
-        <span className="text-sm font-medium tabular-nums">{fmtEur(total, true)}</span>
+        <span className="text-sm font-medium tabular-nums">{unit.money(total)}</span>
       </header>
       <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
         {positions.map((p) => {
@@ -65,7 +79,7 @@ export function PositionsPage() {
                 </span>
               </span>
               <span className="text-right tabular-nums">
-                <span className="block">{fmtEur(p.value_eur, true)}</span>
+                <span className="block">{unit.money(p.amount)}</span>
                 <span className="block text-xs text-neutral-500">
                   {fmtPct(p.weight)}
                   {pnl !== null && <span className={pnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}> {fmtPct(pnl, true)}</span>}
@@ -75,6 +89,6 @@ export function PositionsPage() {
           );
         })}
       </ul>
-    </section>
+    </section></div>
   );
 }

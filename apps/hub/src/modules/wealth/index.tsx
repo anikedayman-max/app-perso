@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
+import { AnalysisPage } from './AnalysisPage';
 import { AccountPage } from './AccountPage';
 import { AccountsPage } from './AccountsPage';
 import { CapturePage } from './CapturePage';
@@ -7,6 +8,7 @@ import { GoalsPage } from './GoalsPage';
 import { NewAccountPage } from './NewAccountPage';
 import { OverviewPage } from './OverviewPage';
 import { PositionsPage } from './PositionsPage';
+import { StockPage } from './StockPage';
 import { ViewPage } from './ViewPage';
 import { BASE, ScopeProvider, ScopeSwitch } from './ui';
 
@@ -16,6 +18,7 @@ const tabs = [
   { to: BASE, label: 'Synthèse' },
   { to: `${BASE}/comptes`, label: 'Comptes' },
   { to: `${BASE}/positions`, label: 'Positions' },
+  { to: `${BASE}/analyses`, label: 'Analyses' },
   { to: `${BASE}/objectifs`, label: 'Objectifs' },
 ];
 
@@ -50,20 +53,20 @@ export default function WealthModule() {
           {showTabs && !hidden && <NavLink className="rounded-xl bg-[#243967] px-4 py-3 text-sm font-semibold text-white" to={`${BASE}/actualiser`}>Mettre à jour</NavLink>}
         </div>
         {hidden && <div className="rounded-3xl bg-[#142443] p-8 text-center text-white">
-          <p>Patrimoine confidentiel</p><p className="mt-4 text-3xl tracking-widest">••• ••• €</p>
+          <p>Patrimoine confidentiel</p><p className="mt-4 text-3xl tracking-widest">••• •••</p>
         </div>}
         <div hidden={hidden} className="space-y-4">
           {showTabs && (
             <div className="space-y-2">
               <ScopeSwitch goals={pathname.replace(/\/$/, '') === `${BASE}/objectifs`} />
-              <nav aria-label="Patrimoine" className="flex border-b border-neutral-200 dark:border-neutral-800">
+              <nav aria-label="Patrimoine" className="flex gap-1 overflow-x-auto border-b border-neutral-200 dark:border-neutral-800">
                 {tabs.map((t) => (
                   <NavLink
                     key={t.to}
                     to={t.to}
                     end
                     className={({ isActive }) =>
-                      `flex flex-1 items-center justify-center border-b-2 py-3 text-xs font-medium transition sm:text-sm ${
+                      `flex flex-1 items-center justify-center border-b-2 px-1 py-3 text-xs font-medium transition sm:text-sm ${
                         isActive ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300' : 'border-transparent text-neutral-600 dark:text-neutral-400'
                       }`
                     }
@@ -77,7 +80,9 @@ export default function WealthModule() {
           <Routes>
             <Route index element={<OverviewPage />} />
             <Route path="vue/:view" element={<ViewPage />} />
+            <Route path="titres" element={<StockPage />} />
             <Route path="positions" element={<PositionsPage />} />
+            <Route path="analyses" element={<AnalysisPage />} />
             <Route path="objectifs" element={<GoalsPage />} />
             <Route path="comptes" element={<AccountsPage />} />
             <Route path="comptes/nouveau" element={<NewAccountPage />} />
