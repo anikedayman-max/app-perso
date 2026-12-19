@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { WEALTH_ENTITY_LABELS, WEALTH_ZONE_LABELS, type WealthAccount } from '@perso/shared';
+import type { useDisplay } from './display';
 import type { Balance } from './api';
 import type { Latest } from './valuation';
 import { BASE, card, fmtDay, fmtEur, fmtMoney, fmtSavedAt, ghostBtn } from './ui';
@@ -9,7 +10,8 @@ export type ReceiptLine = Pick<Balance, 'account_id' | 'as_of' | 'value' | 'valu
 };
 
 /** Affiche uniquement les relevés acceptés par le serveur. Une relecture lente ne doit pas provoquer un second envoi. */
-export function ImportReceipt({ saved, accounts, latest, refresh }: {
+export function ImportReceipt({ unit, saved, accounts, latest, refresh }: {
+  unit: ReturnType<typeof useDisplay>;
   saved: ReceiptLine[];
   accounts: WealthAccount[];
   latest: Latest;
@@ -31,11 +33,11 @@ export function ImportReceipt({ saved, accounts, latest, refresh }: {
         <div key={row.account_id} className="border-t border-neutral-200 pt-3 dark:border-neutral-700">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <strong className="min-w-0 break-words">{account?.name ?? row.name}</strong>
-            <span className="font-semibold tabular-nums">{fmtMoney(snapshot?.value ?? row.value, row.currency)}</span>
+            <span className="font-semibold tabular-nums">{unit.mad ? unit.money(unit.value(row.currency, snapshot ?? row)) : fmtMoney(snapshot?.value ?? row.value, row.currency)}</span>
           </div>
           <div className="flex flex-wrap justify-between gap-1 text-xs text-neutral-500 dark:text-neutral-400">
             <span>{WEALTH_ENTITY_LABELS[row.entity]} · {WEALTH_ZONE_LABELS[row.zone]}</span>
-            {row.currency !== 'EUR' && <span>{fmtEur(snapshot?.value_eur ?? row.value_eur, true)}</span>}
+            {!unit.mad && row.currency !== 'EUR' && <span>{fmtEur(snapshot?.value_eur ?? row.value_eur, true)}</span>}
           </div>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
             {snapshot ? <span className="text-xs text-emerald-700 dark:text-emerald-300">Enregistré le {fmtSavedAt(snapshot.updated_at)}</span>

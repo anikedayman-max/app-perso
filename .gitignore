@@ -19,3 +19,6 @@ apps/hub/src/modules/certs/generated/
 
 # Données personnelles locales : jamais commitées
 PatrimoineV/
+
+# Données OCR générées au démarrage du hub
+/apps/hub/public/ocr/

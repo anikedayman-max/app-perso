@@ -150,13 +150,13 @@ export function latestByAccount(snapshots: Pick<WealthSnapshot, 'account_id' | '
  * de la dernière valeur connue de chaque compte (report de la précédente).
  * `accountIds` : comptes à inclure (ex. non archivés).
  */
-export function netWorthSeries(snapshots: Pick<WealthSnapshot, 'account_id' | 'as_of' | 'value_eur'>[], accountIds?: Set<string>) {
+export function netWorthSeries(snapshots: (Pick<WealthSnapshot, 'account_id' | 'as_of' | 'value_eur'> & { amount?: number })[], accountIds?: Set<string>) {
   const rows = snapshots.filter((s) => !accountIds || accountIds.has(s.account_id)).sort((a, b) => a.as_of.localeCompare(b.as_of));
   const current = new Map<string, number>();
   const series: { day: string; total: number }[] = [];
   for (let i = 0; i < rows.length; i++) {
     const s = rows[i]!;
-    current.set(s.account_id, s.value_eur);
+    current.set(s.account_id, s.amount ?? s.value_eur);
     if (rows[i + 1]?.as_of === s.as_of) continue;
     let total = 0;
     for (const v of current.values()) total += v;
@@ -166,10 +166,10 @@ export function netWorthSeries(snapshots: Pick<WealthSnapshot, 'account_id' | 'a
 }
 
 /** Répartition par catégorie (valeurs positives = actifs ; une dette est négative). */
-export function wealthAllocation(accounts: Pick<WealthAccount, 'id' | 'category'>[], latest: Map<string, { value_eur: number }>) {
+export function wealthAllocation(accounts: Pick<WealthAccount, 'id' | 'category'>[], latest: Map<string, { value_eur: number; amount?: number }>) {
   const byCat = new Map<WealthCategory, number>();
   for (const a of accounts) {
-    const v = latest.get(a.id)?.value_eur;
+    const v = latest.get(a.id)?.amount ?? latest.get(a.id)?.value_eur;
     if (v === undefined) continue;
     byCat.set(a.category, (byCat.get(a.category) ?? 0) + v);
   }
@@ -370,15 +370,16 @@ export function projectWealth(pv: number, monthly: number, annualRate: number, y
  * Additionne les lignes d'un même symbole détenues sur plusieurs comptes.
  * PRU moyen pondéré seulement si toutes les lignes ont un PRU dans la même devise.
  */
-export function aggregatePositions(holdings: Pick<WealthHolding, 'account_id' | 'symbol' | 'name' | 'asset_class' | 'currency' | 'quantity' | 'avg_cost' | 'price' | 'value_eur'>[]) {
+export function aggregatePositions(holdings: (Pick<WealthHolding, 'account_id' | 'symbol' | 'name' | 'asset_class' | 'currency' | 'quantity' | 'avg_cost' | 'price' | 'value_eur'> & { amount?: number })[]) {
   const by = new Map<string, typeof holdings>();
   for (const h of holdings) by.set(h.symbol, [...(by.get(h.symbol) ?? []), h]);
-  const total = holdings.reduce((s, h) => s + h.value_eur, 0);
+  const total = holdings.reduce((s, h) => s + (h.amount ?? h.value_eur), 0);
   return [...by.entries()]
     .map(([symbol, list]) => {
       const first = list[0]!;
       const quantity = list.reduce((s, h) => s + h.quantity, 0);
       const value_eur = cents(list.reduce((s, h) => s + h.value_eur, 0));
+      const amount = cents(list.reduce((s,h) => s + (h.amount ?? h.value_eur),0));
       const sameCcy = list.every((h) => h.currency === first.currency);
       const withCost = sameCcy && list.every((h) => h.avg_cost !== null);
       const avg_cost = withCost && quantity !== 0 ? list.reduce((s, h) => s + h.avg_cost! * h.quantity, 0) / quantity : null;
@@ -391,11 +392,12 @@ export function aggregatePositions(holdings: Pick<WealthHolding, 'account_id' | 
         avg_cost,
         price: sameCcy ? first.price : null,
         value_eur,
-        weight: total > 0 ? value_eur / total : 0,
+        amount,
+        weight: total > 0 ? amount / total : 0,
         account_ids: [...new Set(list.map((h) => h.account_id))],
       };
     })
-    .sort((a, b) => b.value_eur - a.value_eur);
+    .sort((a, b) => b.amount - a.amount);
 }
 
 export const wealthImportLinks = defineTable({

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { addDays, type netWorthSeries } from '@perso/shared';
 import { today } from './api';
-import { fmtDay, fmtEur, fmtPct } from './ui';
+import { fmtDay, fmtMoney, fmtPct } from './ui';
 
 const ranges = [[30, '1 mois'], [90, '3 mois'], [365, '1 an'], [0, 'Tout']] as const;
 
-export function HistoryChart({ series, label, title = 'Patrimoine net' }: { title?: string; series: ReturnType<typeof netWorthSeries>; label: string }) {
+export function HistoryChart({ series, label, currency = 'EUR', title = 'Patrimoine net' }: { currency?: string; title?: string; series: ReturnType<typeof netWorthSeries>; label: string }) {
+  const money = (n: number) => fmtMoney(n, currency);
   const [range, setRange] = useState(90);
   const [cursor, setCursor] = useState<number | null>(null);
   const last = series.at(-1);
@@ -29,12 +30,12 @@ export function HistoryChart({ series, label, title = 'Patrimoine net' }: { titl
         <h2 className="font-semibold">{title}</h2><span className="break-words min-w-0">{label}</span>
       </div>
       <p className="mt-1 text-[clamp(1.5rem,7.5vw,2.4rem)] font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere]">
-        {last ? fmtEur(last.total, true) : '—'}
+        {last ? money(last.total) : '—'}
       </p>
       {first && points.length > 1 ? (
         <p className="text-sm">
           <span className={delta < 0 ? 'text-orange-200' : 'text-teal-200'}>
-            {delta > 0 ? '+' : ''}{fmtEur(delta, true)}
+            {delta > 0 ? '+' : ''}{money(delta)}
             {first.total > 0 && ` (${fmtPct(delta / first.total, true)})`}
           </span>
           <span className="text-blue-100"> depuis le {fmtDay(first.day)}</span>
@@ -54,9 +55,9 @@ export function HistoryChart({ series, label, title = 'Patrimoine net' }: { titl
           </svg>
           <input type="range" min="0" max={points.length - 1} value={cursor ?? points.length - 1}
             onChange={(e) => setCursor(Number(e.target.value))} aria-label={`Parcourir les valeurs · ${label}`}
-            aria-valuetext={`${fmtDay(selected.day)} · ${fmtEur(selected.total, true)}`} className="h-6 w-full accent-sky-200"/>
+            aria-valuetext={`${fmtDay(selected.day)} · ${money(selected.total)}`} className="h-6 w-full accent-sky-200"/>
           <div className="flex flex-wrap justify-between gap-1 text-xs text-blue-100">
-            <span>{fmtDay(selected.day)}</span><span>{fmtEur(selected.total, true)}</span>
+            <span>{fmtDay(selected.day)}</span><span>{money(selected.total)}</span>
           </div>
         </div>
       )}

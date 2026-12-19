@@ -1,5 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { latestByAccount, wealthAccounts, wealthGoals, wealthHoldings, wealthImportLinks, wealthScanResponse, wealthSnapshots, zonedToday, type WealthAccount, type WealthCategory, type WealthEntity, type WealthScanResponse, type WealthSnapshot, type WealthZone } from '@perso/shared';
+import { localStocks } from './localStocks';
 import { supabase } from '../../lib/supabase';
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -81,7 +82,8 @@ export function useLatestHoldings(accountIds: string[], snapshots: WealthSnapsho
   const latest = latestByAccount((snapshots ?? []).filter((s) => accountIds.includes(s.account_id)));
   const pairs = [...latest.entries()].map(([id, l]) => `${id}@${l.as_of}`).sort();
   return useQuery({
-    queryKey: keys.positions(pairs.join(',')),
+    queryKey: keys.positions(pairs.join(',') + '|' + snapshots?.[0]?.user_id),
+    refetchOnMount: 'always',
     enabled: snapshots !== undefined,
     queryFn: async () => {
       if (!pairs.length) return [];
@@ -90,7 +92,10 @@ export function useLatestHoldings(accountIds: string[], snapshots: WealthSnapsho
       const { data, error } = await supabase.from('wealth_holdings').select('*').in('account_id', ids).in('as_of', dates);
       if (error) throw error;
       const want = new Set(pairs);
-      return wealthHoldings.row.array().parse(data).filter((h) => want.has(`${h.account_id}@${h.as_of}`));
+      const synced = wealthHoldings.row.array().parse(data).filter((h) => want.has(`${h.account_id}@${h.as_of}`));
+      const remote = new Set(synced.map((h) => h.account_id));
+      const local = (snapshots ?? []).filter((s) => !remote.has(s.account_id) && want.has(`${s.account_id}@${s.as_of}`)).flatMap(localStocks);
+      return [...synced, ...local];
     },
   });
 }

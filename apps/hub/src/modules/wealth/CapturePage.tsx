@@ -4,6 +4,7 @@ import {
   WEALTH_CATEGORIES, WEALTH_CATEGORY_LABELS, WEALTH_ENTITIES, WEALTH_ZONES, WEALTH_ENTITY_LABELS, WEALTH_SOURCE_LABELS, WEALTH_ZONE_LABELS, isOtherAsset, viewParts, wealthView,
   type WealthAccount, type WealthEntity, type WealthCategory, type WealthZone,
 } from '@perso/shared';
+import { useDisplay } from './display';
 import { useOnline } from '../../lib/useOnline';
 import { today, useAccounts, useImportLinks, useSaveBalances, useScanCapture, useSnapshots, type Balance } from './api';
 import { toJpegBase64 } from './image';
@@ -12,7 +13,7 @@ import { ImportReceipt, type ReceiptLine } from './ImportReceipt';
 import { useRates } from './rate';
 import { amountOf, latestValues, needsUpdate, type Latest } from './valuation';
 import {
-  BASE, EntityPill, ErrorBanner, Skeleton, card, field, fmtDay, fmtEur, fmtMoney, ghostBtn, matchesScope, MANUAL_CURRENCIES,
+  BASE, EntityPill, ErrorBanner, Skeleton, card, field, fmtDay, fmtMoney, ghostBtn, matchesScope, MANUAL_CURRENCIES,
   parseAmount, primaryBtn, round2, scopeLabel, useScope, type Scope,
 } from './ui';
 
@@ -36,6 +37,8 @@ export function CapturePage() {
 
 function Editor({ accounts, latest, scope, refresh }: { accounts: WealthAccount[]; latest: Latest; scope: Scope; refresh: () => void }) {
   const { setScope } = useScope();
+  const unit = useDisplay(scope.country === 'ma');
+  const projected = latestValues(unit.project(accounts, [...latest.values()]));
   const [entered, setEntered] = useState<Record<string, string>>({});
   const [inputCodes, setInputCodes] = useState<Record<string, string>>({});
   const [imports, setImports] = useState<Proposal[]>([]);
@@ -116,7 +119,7 @@ function Editor({ accounts, latest, scope, refresh }: { accounts: WealthAccount[
   const warnings: string[] = [];
   const used = new Set<string>();
   const receipts: ReceiptLine[] = [];
-  const changes: { label: string; before?: number; after: number; native: string }[] = [];
+  const changes: { label: string; before?: number | null; after: number | null; native: string }[] = [];
   type Destination = Pick<WealthAccount, 'id' | 'name' | 'entity' | 'zone' | 'currency'>;
   const created: Destination[] = [];
   function add(a: Destination, input: string, text: string, row?: Proposal) {
@@ -137,12 +140,12 @@ function Editor({ accounts, latest, scope, refresh }: { accounts: WealthAccount[
     if (last && last.value !== value && Math.abs(value - last.value) > Math.abs(last.value) * .25)
       warnings.push(`${label} · Variation supérieure à 25 % ou passage depuis zéro.`);
     const native = input !== currency ? `${fmtMoney(amount,input)} → ${fmtMoney(value,currency)}` : fmtMoney(value,currency);
-    changes.push({ label, before: last?.value_eur, after: eur, native });
+    changes.push({ label, before: last && unit.value(currency,last), after: unit.value(currency,{ value, value_eur: eur }), native });
     receipts.push({ account_id: id, name: a.name, currency, entity, zone, as_of: date, value, value_eur: eur });
     balances.push({
       account_id:id, as_of:date, value, value_eur:eur, amount, entity, zone, currency,
       input_currency:input, input_rate:src, account_rate:dst,
-      ...(row?.target === 'new' ? { create_name:a.name, category:row.category } : {}),
+      ...(row?.target === 'new' ? { create_name:a.name, category:value < 0 ? 'cash' : row.category } : {}),
       ...(row?.remember && row.label && !repeated.has(linkKey(row)) ? { origin:row.origin, label:normalize(row.label) } : {}),
     });
   }
@@ -166,7 +169,8 @@ function Editor({ accounts, latest, scope, refresh }: { accounts: WealthAccount[
       add(a,row.currency,row.amount,row);
     }
   }
-  const impact = round2(changes.reduce((s,c) => s + c.after - (c.before ?? 0), 0));
+  const converted = projected.size === latest.size && !changes.some((c) => c.after === null);
+  const impact = round2(changes.reduce((s,c) => s + (c.after ?? 0) - (c.before ?? 0), 0));
   const pending = imports.filter((r) => r.target !== 'skip').length;
   const valid = !busy && online && !issues.size && balances.length > 0;
   function addMissing() {
@@ -200,8 +204,11 @@ function Editor({ accounts, latest, scope, refresh }: { accounts: WealthAccount[
         <p className="mt-1 text-sm text-blue-100">{scopeLabel(scope)} · {fmtDay(date)}</p>
         <p className="mt-3 text-sm">Vérifie chaque compte, puis appuie sur « Enregistrer ». La lecture seule ne modifie aucun solde.</p>
       </section>
+      {scope.country !== 'fr' && <Link to={`${BASE}/titres`} className={`${card} block p-4 text-sm font-semibold text-indigo-700 dark:text-indigo-300`}>
+        Importer des actions Wafabourse · Maroc →
+      </Link>}
       {saved.length > 0 && <div ref={result} tabIndex={-1} className="scroll-mt-24 outline-none">
-        <ImportReceipt saved={saved} accounts={accounts} latest={latest} refresh={refresh}/>
+        <ImportReceipt unit={unit} saved={saved} accounts={accounts} latest={latest} refresh={refresh}/>
       </div>}
       <fieldset disabled={busy} className="min-w-0 space-y-4">
         <section className={`${card} space-y-3 p-4 text-sm`}>
@@ -252,6 +259,11 @@ function Editor({ accounts, latest, scope, refresh }: { accounts: WealthAccount[
                   value={r.amount} placeholder="Solde à compléter" onChange={(e) => patch(r.id, { amount:e.target.value })} />
                 <CurrencySelect label="Devise du relevé" code={r.currency} onPick={(currency) => patch(r.id,{currency})}/>
               </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" className="size-5 accent-indigo-600" checked={(parseAmount(r.amount) ?? 0) < 0}
+                  disabled={!parseAmount(r.amount)} onChange={(e) => patch(r.id, { amount: (e.target.checked ? '-' : '') + r.amount.replace(/^-/,'') })}/>
+                Dette · compte courant
+              </label>
               <p className="text-xs text-indigo-700 dark:text-indigo-300">{r.reason}</p>
               <span className="block font-medium">Compte de destination</span>
               <select className={field} aria-label={`Compte pour ${r.label}`} value={r.target} onChange={(e) => patch(r.id, { target:e.target.value })}>
@@ -264,7 +276,7 @@ function Editor({ accounts, latest, scope, refresh }: { accounts: WealthAccount[
                 <span className="block text-xs">Nom, catégorie et devise du nouveau compte</span>
                 <input className={field} maxLength={80} aria-label="Nom à créer" value={r.name} onChange={(e) => patch(r.id,{ name:e.target.value })}/>
                 <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
-                  <select className={field} aria-label="Catégorie" value={r.category} onChange={(e) => patch(r.id,{ category:e.target.value as WealthCategory })}>
+                  <select className={field} aria-label="Catégorie" disabled={(parseAmount(r.amount) ?? 0) < 0} value={(parseAmount(r.amount) ?? 0) < 0 ? 'cash' : r.category} onChange={(e) => patch(r.id,{ category:e.target.value as WealthCategory })}>
                     {WEALTH_CATEGORIES.filter((category) => r.origin === 'csv' || !isOtherAsset({ category })).map((c) => <option key={c} value={c}>{WEALTH_CATEGORY_LABELS[c]}</option>)}
                   </select>
                   <CurrencySelect label="Devise du compte créé" code={r.accountCurrency} onPick={(accountCurrency) => patch(r.id,{accountCurrency})}/>
@@ -292,7 +304,7 @@ function Editor({ accounts, latest, scope, refresh }: { accounts: WealthAccount[
                 <span className="min-w-0 flex-1">
                   <span className="block break-words font-medium">{a.name} <EntityPill entity={a.entity}/></span>
                   <span className="block text-xs text-neutral-500 dark:text-neutral-400">{WEALTH_ZONE_LABELS[a.zone]} · {last ? fmtDay(last.as_of) : 'Sans relevé'}</span>
-                  {last && <span className="block text-xs tabular-nums">{fmtMoney(last.value, a.currency)}</span>}
+                  {last && <span className="block text-xs tabular-nums">{unit.money(unit.value(a.currency,last))}</span>}
                   {needsUpdate(a,last) && <span className="block text-xs text-amber-700 dark:text-amber-300">À actualiser</span>}
                 </span>
                 <span className="w-2/5 space-y-1">
@@ -306,7 +318,7 @@ function Editor({ accounts, latest, scope, refresh }: { accounts: WealthAccount[
           })}
         </details>}
         {rates.codes.length > 0 && <section className={`${card} space-y-3 p-4 text-sm`}>
-          <h2 className="font-semibold">Conversion en euros</h2>
+          <h2 className="font-semibold">Taux de change</h2>
           {rates.codes.map((c) => (
             <div key={c}>
               <label className="flex items-center gap-2">
@@ -324,16 +336,17 @@ function Editor({ accounts, latest, scope, refresh }: { accounts: WealthAccount[
           <h2 className="font-semibold">Avant validation · {fmtDay(date)}</h2>
           {changes.map((c,i) => <div key={i}>
             <p className="break-words">{c.label}</p>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">{c.native}</p>
-            <p className="tabular-nums">{c.before == null ? 'Sans relevé' : fmtEur(c.before,true)} → <strong>{fmtEur(c.after,true)}</strong></p>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">{unit.mad ? null : c.native}</p>
+            <p className="tabular-nums">{c.before == null ? 'Sans relevé' : unit.money(c.before)} → <strong>{unit.money(c.after)}</strong></p>
           </div>)}
           {[...issues, ...warnings].map((m,i) => <p key={i} className="text-amber-800 dark:text-amber-300">{m}</p>)}
           {!issues.size && balances.length > 0 && <div className="rounded-2xl bg-[#142443] p-4 text-white">
             <p>Valeur de la sélection après validation</p>
             {accounts.some((a) => !latest.has(a.id) && !used.has(a.id)) && <p className="text-xs text-amber-200">Total partiel, certains comptes restent sans valeur.</p>}
-            <p className="text-2xl font-semibold tabular-nums">{fmtEur(amountOf(accounts,latest)+impact,true)}</p>
-            <p>{impact > 0 && '+'}{fmtEur(impact,true)} · {balances.length} relevé{balances.length > 1 && 's'}</p>
+            <p className="text-2xl font-semibold tabular-nums">{unit.money(converted ? amountOf(accounts,projected)+impact : null)}</p>
+            <p>{impact > 0 && '+'}{unit.money(converted ? impact : null)} · {balances.length} relevé{balances.length > 1 && 's'}</p>
           </div>}
+          {!converted && <p>Taux indisponible pour le total en MAD.</p>}
           {!online && <p>Reconnecte-toi pour enregistrer.</p>}
           {save.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800 dark:bg-red-950 dark:text-red-200">
             Enregistrement non confirmé. {save.error.message} Les saisies sont conservées.
@@ -349,7 +362,7 @@ function Editor({ accounts, latest, scope, refresh }: { accounts: WealthAccount[
           const last = latest.get(a.id);
           return <Link key={a.id} to={`${BASE}/comptes/${a.id}`} className="block border-t border-neutral-200 pt-3 dark:border-neutral-700">
             <strong>{a.name}</strong> <EntityPill entity={a.entity}/>
-            <span className="block text-xs">{WEALTH_SOURCE_LABELS[a.source]} · {last ? fmtEur(last.value_eur,true) : 'Sans relevé'}</span>
+            <span className="block text-xs">{WEALTH_SOURCE_LABELS[a.source]} · {last ? unit.money(unit.value(a.currency,last)) : 'Sans relevé'}</span>
             {last && <span className="block text-xs">Solde du {fmtDay(last.as_of)} · reçu le {new Date(last.updated_at).toLocaleString('fr-FR')}</span>}
             {needsUpdate(a,last) && <span className="text-xs text-amber-700 dark:text-amber-300">Synchronisation à vérifier</span>}
           </Link>;

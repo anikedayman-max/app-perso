@@ -1,3 +1,4 @@
+import { cashCategory, useDisplay } from './display';
 import { Link } from 'react-router';
 import {
   WEALTH_CATEGORY_LABELS, WEALTH_ENTITIES, WEALTH_ENTITY_LABELS, WEALTH_SOURCE_LABELS, WEALTH_ZONE_LABELS,
@@ -6,7 +7,7 @@ import {
 import { useAccounts, useSnapshots } from './api';
 import {
   AccountActions, BASE, COUNTRIES, EmptyState, EntityPill, ErrorBanner, Skeleton, ZONE_STYLE,
-  card, fmtSavedAt, fmtDay, fmtEur, fmtMoney, matchesScope, scopeLabel, useScope,
+  card, fmtSavedAt, fmtDay, fmtMoney, matchesScope, scopeLabel, useScope,
 } from './ui';
 
 import { amountOf, latestValues, needsUpdate, type Latest } from './valuation';
@@ -15,18 +16,20 @@ export function AccountsPage() {
   const accounts = useAccounts();
   const snapshots = useSnapshots();
   const { scope } = useScope();
+  const unit = useDisplay();
   if (accounts.isPending || snapshots.isPending) return <Skeleton className="h-96" />;
   if (accounts.error) return <ErrorBanner error={accounts.error} />;
   if (snapshots.error) return <ErrorBanner error={snapshots.error} />;
 
-  const latest = latestValues(snapshots.data);
+  const latest = latestValues(unit.project(accounts.data, snapshots.data));
   const selected = accounts.data.filter((a) => matchesScope(a, scope));
-  const active = selected.filter((a) => !a.archived);
+  const active = selected.filter((a) => !a.archived).map((a) => cashCategory(a, latest.get(a.id)?.value));
   const archived = selected.filter((a) => a.archived);
 
   return (
     <div className="space-y-4">
       <AccountActions />
+      {unit.mad && active.some((a) => a.currency !== 'MAD') && <p className="text-xs">{unit.date ? `Devises converties en MAD au cours du ${fmtDay(unit.date)}.` : 'Taux indisponible. Les montants hors MAD sont exclus des totaux.'}</p>}
       {!active.length && <EmptyState icon="🏦" title="Aucun compte actif">{scopeLabel(scope)}</EmptyState>}
       {WEALTH_ENTITIES.map((entity) => {
         const list = active.filter((a) => a.entity === entity);
@@ -35,7 +38,7 @@ export function AccountsPage() {
           <section key={entity} className="space-y-3">
             <h2 className="flex items-center justify-between px-1 text-lg font-semibold">
               {WEALTH_ENTITY_LABELS[entity]}
-              <span className="tabular-nums">{subtotal(list, latest)}</span>
+              <span className="tabular-nums">{subtotal(list, latest, unit.code)}</span>
             </h2>
             {scope.country ? <AccountBreakdown accounts={list} latest={latest} /> : (
               <>
@@ -66,9 +69,9 @@ export function AccountsPage() {
   );
 }
 
-export function subtotal(accounts: WealthAccount[], latest: Latest) {
+export function subtotal(accounts: WealthAccount[], latest: Latest, code: string) {
   if (!accounts.some((a) => latest.has(a.id))) return '—';
-  return fmtEur(amountOf(accounts, latest), true);
+  return fmtMoney(amountOf(accounts, latest), code);
 }
 
 export function AccountBreakdown({ accounts, latest }: { accounts: WealthAccount[]; latest: Latest }) {
@@ -82,12 +85,13 @@ export function AccountBreakdown({ accounts, latest }: { accounts: WealthAccount
 }
 
 export function AccountGroup({ title, accounts, latest }: { title: string; accounts: WealthAccount[]; latest: Latest }) {
+  const unit = useDisplay();
   if (!accounts.length) return null;
   return (
     <section className="space-y-2">
       <header className="flex items-center justify-between gap-2 px-1 pt-2 text-sm font-semibold">
         <h3>{title}</h3>
-        <span className="tabular-nums">{subtotal(accounts, latest)}</span>
+        <span className="tabular-nums">{subtotal(accounts, latest, unit.code)}</span>
       </header>
       <ul className="space-y-2">
         {accounts.map((a) => {
@@ -99,12 +103,12 @@ export function AccountGroup({ title, accounts, latest }: { title: string; accou
                   <span className="block text-sm font-semibold">{a.name}</span>
                   <span className="block text-xs text-neutral-500 dark:text-neutral-400">
                     {WEALTH_ENTITY_LABELS[a.entity]} · {WEALTH_ZONE_LABELS[a.zone]} ·{' '}
-                    {WEALTH_CATEGORY_LABELS[a.category]} · {a.institution ?? WEALTH_SOURCE_LABELS[a.source]}
+                    {last && last.value < 0 ? 'Compte courant · dette' : WEALTH_CATEGORY_LABELS[a.category]} · {a.institution ?? WEALTH_SOURCE_LABELS[a.source]}
                   </span>
                 </span>
                 <span className="text-right text-sm font-semibold tabular-nums">
-                  {last ? fmtEur(last.value_eur, true) : '—'}
-                  {last && a.currency !== 'EUR' && <span className="block text-xs">{fmtMoney(last.value, a.currency)}</span>}
+                  {last ? unit.money(last.amount ?? last.value_eur) : '—'}
+                  {last && !unit.mad && a.currency !== 'EUR' && <span className="block text-xs">{fmtMoney(last.value, a.currency)}</span>}
                   <span className={`block text-xs ${needsUpdate(a, last) ? 'text-amber-700 dark:text-amber-400' : 'text-neutral-500 dark:text-neutral-400'}`}>
                     {last && needsUpdate(a, last) && 'À revoir · '}{last ? fmtDay(last.as_of) : 'Sans relevé'}</span>
                 </span>

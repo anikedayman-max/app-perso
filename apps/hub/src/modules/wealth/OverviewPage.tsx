@@ -1,3 +1,4 @@
+import { cashCategory, useDisplay } from './display';
 import { Link } from 'react-router';
 import {
   WEALTH_CATEGORY_LABELS, WEALTH_ENTITIES, WEALTH_ENTITY_LABELS, WEALTH_ZONE_LABELS,
@@ -9,30 +10,32 @@ import { HistoryChart } from './HistoryChart';
 import { amountOf, latestValues, madTotal, needsUpdate, type Latest } from './valuation';
 import {
   AccountActions, BASE, CATEGORY_STYLE, COUNTRIES, ENTITY_STYLE, EmptyState, ErrorBanner, Skeleton, ZONE_STYLE,
-  card, fmtEur, fmtMoney, fmtPct, matchesScope, scopeLabel, useScope, type Scope,
+  card, fmtDay, fmtMoney, fmtPct, matchesScope, scopeLabel, useScope, type Scope,
 } from './ui';
 
 export function OverviewPage() {
   const accounts = useAccounts();
   const snapshots = useSnapshots();
   const { scope } = useScope();
+  const unit = useDisplay();
   if (accounts.isPending || snapshots.isPending) return <Skeleton className="h-96" />;
   if (accounts.error) return <ErrorBanner error={accounts.error} />;
   if (snapshots.error) return <ErrorBanner error={snapshots.error} />;
 
-  const active = accounts.data.filter((a) => !a.archived && matchesScope(a, scope));
-  if (!active.length) return <EmptyState icon="🏦" title="Aucun compte actif" action={<AccountActions />}>{scopeLabel(scope)}</EmptyState>;
+  const selected = accounts.data.filter((a) => !a.archived && matchesScope(a, scope));
+  if (!selected.length) return <EmptyState icon="🏦" title="Aucun compte actif" action={<AccountActions />}>{scopeLabel(scope)}</EmptyState>;
 
-  const ids = new Set(active.map((a) => a.id));
-  const snaps = snapshots.data.filter((s) => ids.has(s.account_id));
+  const snaps = unit.project(selected, snapshots.data);
   const latest = latestValues(snaps);
+  const active = selected.map((a) => cashCategory(a, latest.get(a.id)?.value));
   const missing = active.length - latest.size;
   const due = active.filter((a) => needsUpdate(a, latest.get(a.id))).length;
   const detail = scope.entity && scope.country;
   const total = amountOf(active, latest);
   return (
     <div className="space-y-4">
-      <HistoryChart key={scopeLabel(scope)} label={scopeLabel(scope)} series={netWorthSeries(snaps)} />
+      <HistoryChart currency={unit.code} key={scopeLabel(scope)} label={scopeLabel(scope)} series={netWorthSeries(snaps)} />
+      {unit.mad && active.some((a) => a.currency !== 'MAD') && <p className="text-xs text-neutral-500">{unit.date ? `Comptes en devises convertis au cours du ${fmtDay(unit.date)}, y compris dans l’historique.` : 'Taux indisponible. Total partiel limité aux comptes en MAD.'}</p>}
       <Link to={`${BASE}/actualiser`} className={`flex items-center justify-between gap-2 rounded-2xl p-4 text-sm font-medium ${
         due ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-200'
       }`}>
@@ -58,6 +61,7 @@ export function OverviewPage() {
 
 function OwnerSummary({ entity, accounts, latest, total }: { entity: WealthEntity; accounts: WealthAccount[]; latest: Latest; total: number }) {
   const { scope, setScope } = useScope();
+  const unit = useDisplay();
   const label = WEALTH_ENTITY_LABELS[entity];
   function show(country: Scope['country']) {
     setScope({ entity, country });
@@ -72,7 +76,7 @@ function OwnerSummary({ entity, accounts, latest, total }: { entity: WealthEntit
             <span className="flex items-center gap-2">
               <span className={`h-2.5 w-2.5 rounded-full ${ENTITY_STYLE[entity].bar}`} />{label}
             </span>
-            <span className="tracking-tight tabular-nums">{subtotal(accounts, latest)} ›</span>
+            <span className="tracking-tight tabular-nums">{subtotal(accounts, latest, unit.code)} ›</span>
           </button>
           {share !== null && share >= 0 && share <= 1 && accounts.some((a) => latest.has(a.id)) && (
             <div className="mb-1 flex items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400">
@@ -95,7 +99,7 @@ function OwnerSummary({ entity, accounts, latest, total }: { entity: WealthEntit
                 {list.some((a) => a.zone === 'intl') ? 'International inclus' : list.length ? `${list.length} élément${list.length > 1 ? 's' : ''}` : 'Aucun élément'}
               </span>
             </span>
-            <span className="text-right font-medium tabular-nums">{subtotal(list, latest)} ›
+            <span className="text-right font-medium tabular-nums">{subtotal(list, latest, unit.code)} ›
               {mad !== null && <span className="block text-xs text-neutral-500 dark:text-neutral-400">dont {fmtMoney(mad, 'MAD')}</span>}
             </span>
           </button>
@@ -108,6 +112,7 @@ function OwnerSummary({ entity, accounts, latest, total }: { entity: WealthEntit
 const fmtWidth = (n: number) => `${n * 100}%`;
 
 function Allocation({ accounts, latest }: { accounts: WealthAccount[]; latest: Latest }) {
+  const unit = useDisplay();
   const rows = wealthAllocation(accounts, latest);
   let offset = 0;
   const buckets = [
@@ -134,7 +139,7 @@ function Allocation({ accounts, latest }: { accounts: WealthAccount[]; latest: L
           {buckets.map(({ label, categories }) => {
             const items = accounts.filter((a) => categories.includes(a.category));
             return items.length > 0 && <p key={label} className="flex flex-wrap justify-between gap-1">
-              <span>{label}</span><strong className="tabular-nums">{subtotal(items, latest)}</strong>
+              <span>{label}</span><strong className="tabular-nums">{subtotal(items, latest, unit.code)}</strong>
             </p>;
           })}
         </div>
@@ -145,7 +150,7 @@ function Allocation({ accounts, latest }: { accounts: WealthAccount[]; latest: L
             <span className={`h-2.5 w-2.5 rounded-full ${CATEGORY_STYLE[r.category].bar}`} />
             <span>{WEALTH_CATEGORY_LABELS[r.category]}</span>
             <span className="ml-auto text-xs text-neutral-500 dark:text-neutral-400">{r.pct > 0 && fmtPct(r.pct)}</span>
-            <span className="font-medium tabular-nums">{fmtEur(r.value, true)}</span>
+            <span className="font-medium tabular-nums">{unit.money(r.value)}</span>
           </li>
         ))}
       </ul>
