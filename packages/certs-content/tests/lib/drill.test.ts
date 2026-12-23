@@ -22,6 +22,11 @@ const base = {
 };
 
 describe("pickDrillQuestions", () => {
+  it("draws mixed quizzes from the whole bank, including mastered topics", () => {
+    const picked = pickDrillQuestions({ ...base, mode: { kind: "mixed" }, masteryBySkill: new Map([["D1.1.1", 100]]) });
+    expect(picked.map((q) => q.id).sort()).toEqual(["a1", "a2", "b1", "c1", "c2"]);
+  });
+
   it("filters by skill", () => {
     const ids = pickDrillQuestions({ ...base, mode: { kind: "skill", skillId: "D1.1.1" } }).map(
       (x) => x.id,

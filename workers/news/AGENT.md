@@ -1,18 +1,25 @@
 # Agent quotidien « veille IA » (module Veille IA)
 
 > Deux producteurs possibles pour le digest du jour, le premier arrivé gagne :
-> - **cron** (05:37 UTC, `src/cron.ts`) : lit les premiers 10 Ko de chaque flux
->   RSS/Atom du profil et confie sélection et rédaction à Haiku. Actif dès que
->   le secret `ANTHROPIC_API_KEY` existe (`wrangler secret put ANTHROPIC_API_KEY`).
->   Coût : ~20-30k jetons d'entrée par jour. Les pages HTML sont ignorées.
+> - **cron** (chaque heure, à partir de 7 h Europe/Paris, `src/cron.ts`) :
+>   lit au plus 64 Ko de chacun des dix premiers flux RSS/Atom du profil.
+>   Sans API, publie des extraits clairement identifiés. Si le secret
+>   `ANTHROPIC_API_KEY` existe, tente une synthèse Haiku, avec repli sur
+>   les extraits en cas d'erreur. Les pages HTML restent réservées à l'agent.
 > - **agent planifié** (ci-dessous) : abonnement, lit aussi les pages HTML et
 >   ouvre chaque article, donc des résumés plus riches.
 
 Tâche planifiée Claude (abonnement, aucun crédit API) qui prépare le digest
 d'actualités IA chaque matin. Elle passe uniquement par ce worker
 (CLAUDE.md §2) : lecture du profil de veille, dépôt du digest validé.
-Le worker ne parse aucun flux : la lecture des sources et la rédaction sont
-faites par l'agent, ce qui laisse le worker loin des 10 ms de CPU (§8).
+La lecture des pages et la rédaction de cette tâche sont faites par l'agent.
+Le cron autonome utilise un parseur RSS/Atom borné et ne charge pas les articles.
+La publication du bulletin et de ses articles est transactionnelle : un échec
+ne laisse pas un bulletin incomplet. Un rejeu conserve le premier bulletin
+complet du jour ; il ne remplace pas son résumé et préserve les états lu/favori.
+
+La migration isolée `sql/20261111190000_news_reliability.sql` doit être appliquée avant
+de déployer cette version du worker. Voir [README.md](README.md).
 
 ## Mise en service
 

@@ -1,4 +1,5 @@
 import type { Question } from "./content/schema.ts";
+import { weightedSample, type Rng } from "./selection.ts";
 import { examScore, scoreQuestion } from "./scoring.ts";
 
 type Renderable = Question & { type: "single" | "multi" };
@@ -21,6 +22,12 @@ const isRenderable = (q: Question): q is Renderable => q.type === "single" || q.
 
 export function pickExamQuestions(questions: Question[], limit: number): Renderable[] {
   return questions.filter(isRenderable).slice(0, limit);
+}
+
+/** Shuffle only at the start of a mock exam. The build and saved drafts keep their order. */
+export function drawMockExam(questions: Question[], limit: number, rng: Rng): Renderable[] {
+  const pool = questions.filter(isRenderable).map((question) => ({ question, weight: 1 }));
+  return weightedSample(pool, limit, rng).map(({ question }) => question);
 }
 
 /** Strips everything that would reveal the answer: correct flags, per-option `why`, explanation. */

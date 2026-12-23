@@ -2,6 +2,7 @@ import { assertEnv, createAdminClient, isAgentRequest, runJob } from '@perso/wor
 import { REQUIRED, type Env } from './env';
 import { agentContext, agentPutDigest } from './agent';
 import { cronDigest } from './cron';
+import { isMorningReady } from './schedule';
 
 const json = (body: unknown, status: number) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -13,6 +14,7 @@ export default {
    */
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/refresh') return refresh(request, env);
     if (!url.pathname.startsWith('/agent/')) return json({ error: 'not_found' }, 404);
     if (!(await isAgentRequest(request, env.AGENT_TOKEN_SHA256))) return json({ error: 'unauthorized' }, 401);
     assertEnv(env, REQUIRED);
@@ -37,7 +39,33 @@ export default {
   async scheduled(controller, env) {
     await runJob('news:cron', controller, async () => {
       assertEnv(env, REQUIRED);
+      if (!isMorningReady(env.TIMEZONE)) return;
       await cronDigest(env, createAdminClient(env));
     });
   },
 } satisfies ExportedHandler<Env>;
+
+async function refresh(request: Request, env: Env): Promise<Response> {
+  const origin = request.headers.get('origin');
+  const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+  const headers: Record<string, string> = { 'content-type': 'application/json', vary: 'origin', 'cache-control': 'no-store' };
+  if (origin && !allowed.includes(origin)) return new Response(JSON.stringify({ error: 'forbidden_origin' }), { status: 403, headers });
+  if (origin) headers['access-control-allow-origin'] = origin;
+  headers['access-control-allow-methods'] = 'POST, OPTIONS';
+  headers['access-control-allow-headers'] = 'authorization, content-type';
+  const respond = (body: unknown, status: number) => new Response(JSON.stringify(body), { status, headers });
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+  if (request.method !== 'POST') return respond({ error: 'method_not_allowed' }, 405);
+  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  if (!token) return respond({ error: 'unauthorized' }, 401);
+  try {
+    assertEnv(env, REQUIRED);
+    const db = createAdminClient(env);
+    const { data, error } = await db.auth.getUser(token);
+    if (error || data.user?.id !== env.OWNER_USER_ID) return respond({ error: 'unauthorized' }, 401);
+    return respond(await cronDigest(env, db), 200);
+  } catch {
+    console.error(JSON.stringify({ job: 'news:refresh', event: 'failed' }));
+    return respond({ error: 'refresh_failed' }, 502);
+  }
+}

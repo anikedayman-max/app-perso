@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { applyReview, isDue, pick, pickSession, SESSION_CARD_LIMIT, type ContentMode, type DeckCard, type Rating } from '@perso/certs-content';
 import { saveCardState } from './api';
-import { useDeck } from './content';
+import { useDeck, useLesson } from './content';
 import type { Study } from './study';
-import { Bilingual, BASE, card, fmtClock, link, Loading, muted, PageTitle, primaryBtn, Segmented, softBtn } from './ui';
+import { Bilingual, BASE, card, fmtClock, input, link, Loading, muted, Notice, PageTitle, primaryBtn, Segmented, softBtn } from './ui';
 import { RecapDiagram } from './visuals/RecapDiagram';
 
 const SESSION_SECONDS = 600;
@@ -24,14 +24,92 @@ const KIND: Record<DeckCard['kind'], string> = {
 
 export function FlashcardsPage({ study }: { study: Study }) {
   const [params, setParams] = useSearchParams();
+  const format = params.get('format');
+  const view = format === 'revision' || format === 'visuel' ? format : 'fiches';
+  const lessonId = params.get('lecon');
+  const lessons = study.index?.lessons ?? [];
+  const current = lessons.find((l) => l.id === lessonId);
+  const selected = current ?? (view === 'fiches' ? lessons[0] : undefined);
+
+  return (
+    <div className="space-y-4">
+      <PageTitle title="Cartes">
+        {view === 'fiches' ? 'Une fiche par leçon, avec les idées clés et les pièges à éviter.' : 'Retourne chaque carte et indique ce que tu as retenu pour planifier la prochaine révision.'}
+      </PageTitle>
+      <Segmented
+        label="Type de cartes"
+        value={view}
+        onChange={(format) => setParams((p) => { p.set('format', format); return p; })}
+        options={[
+          { value: 'fiches', label: 'Fiches' },
+          { value: 'revision', label: 'Révision' },
+          { value: 'visuel', label: 'Visuels' },
+        ]}
+      />
+      <select className={input} aria-label="Leçon à réviser" value={selected?.id ?? ''}
+        onChange={(e) => setParams((p) => {
+          if (e.target.value) p.set('lecon', e.target.value);
+          else p.delete('lecon');
+          return p;
+        })}>
+        {view !== 'fiches' && <option value="">Toutes les leçons</option>}
+        {lessons.map((l, i) => <option key={l.id} value={l.id}>{i + 1}. {pick(l.title, 'fr')}</option>)}
+      </select>
+      {view === 'fiches' ? (
+        selected ? <SummaryCard study={study} lessonId={selected.id} /> : <Notice>Aucune fiche disponible.</Notice>
+      ) : (
+        <ReviewCards study={study} lessonId={current?.id} visualOnly={view === 'visuel'} />
+      )}
+    </div>
+  );
+}
+
+function SummaryCard({ study, lessonId }: { study: Study; lessonId: string }) {
+  const { data, isPending } = useLesson(study.certId, lessonId);
+  if (isPending) return <Loading />;
+  if (!data || !study.index) return <Notice tone="error">Impossible de charger cette fiche.</Notice>;
+  const { lessons } = study.index;
+  const pos = lessons.findIndex((l) => l.id === lessonId);
+  const skill = lessons[pos]?.practiceSkill;
+  const mode = study.settings.contentMode;
+  const prev = lessons[pos - 1];
+  const next = lessons[pos + 1];
+  return (
+    <>
+      <article key={lessonId} className={`${card} space-y-4 p-5`}>
+        <div aria-live="polite">
+          <p className="text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300">Fiche {pos + 1} / {lessons.length}</p>
+          <h3 className="mt-1 text-lg font-bold leading-tight"><Bilingual value={data.title} mode={mode} /></h3>
+        </div>
+        <ul className="list-disc space-y-3 pl-5 text-sm leading-relaxed marker:text-violet-500">
+          {data.tldr.fr.map((fr, i) => <li key={i}><Bilingual value={{ fr, en: data.tldr.en[i] ?? fr }} mode={mode} /></li>)}
+        </ul>
+        {data.examTraps.length > 0 && (
+          <details className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+            <summary className="cursor-pointer font-semibold">Pièges d’examen ({data.examTraps.length})</summary>
+            {data.examTraps.map((trap, i) => <p key={i} className="mt-3"><Bilingual value={trap} mode={mode} /></p>)}
+          </details>
+        )}
+        <div className={`flex flex-wrap gap-4 text-sm ${link}`}>
+          <Link to={`${BASE}/lecons/${lessonId}`}>Leçon détaillée</Link>
+          <Link to={`?format=revision&lecon=${lessonId}`}>Réviser cette fiche</Link>
+          {skill && <Link to={`${BASE}/entrainement?mode=skill:${skill}`}>Quiz du sujet</Link>}
+        </div>
+      </article>
+      <nav className="flex justify-between gap-2" aria-label="Parcourir les fiches">
+        {prev && <Link className={softBtn} to={`?lecon=${prev.id}`}>‹ Précédente</Link>}
+        {next && <Link className={`${primaryBtn} ml-auto`} to={`?lecon=${next.id}`}>Fiche suivante ›</Link>}
+      </nav>
+    </>
+  );
+}
+
+function ReviewCards({ study, lessonId, visualOnly }: { study: Study; lessonId?: string; visualOnly: boolean }) {
   const deck = useDeck(study.certId);
   const [run, setRun] = useState(0);
   if (study.isPending || deck.isPending) return <Loading />;
-  if (!study.index || !deck.data) return null;
-
-  const lessonId = params.get('lecon');
-  const lesson = lessonId ? study.index.lessons.find((l) => l.id === lessonId) : undefined;
-  const visualOnly = params.get('format') === 'visuel';
+  if (!study.index || !deck.data) return <Notice tone="error">Impossible de charger les cartes.</Notice>;
+  const lesson = study.index.lessons.find((l) => l.id === lessonId);
   const selected = deck.data.filter((c) => (!lesson || c.lessonId === lesson.id) && (!visualOnly || c.kind === 'visual'));
   const now = Date.now();
   const session = pickSession({ deck: selected, states: study.cardStates, now });
@@ -44,34 +122,12 @@ export function FlashcardsPage({ study }: { study: Study }) {
 
   return (
     <div className="space-y-4">
-      <PageTitle
-        title="Cartes"
-        eyebrow={lesson ? pick(lesson.title, 'fr') : undefined}
-        back={lesson ? { to: `${BASE}/lecons/${lesson.id}`, label: 'Retour à la leçon' } : undefined}
-      >
-        Répétition espacée (SM-2) : chaque carte revient juste avant que tu l'oublies.
-      </PageTitle>
-      <Segmented<'all' | 'visual'>
-        label="Type de cartes"
-        value={visualOnly ? 'visual' : 'all'}
-        onChange={(v) =>
-          setParams((p) => {
-            if (v === 'visual') p.set('format', 'visuel');
-            else p.delete('format');
-            return p;
-          })
-        }
-        options={[
-          { value: 'all', label: 'Toutes' },
-          { value: 'visual', label: 'Récaps visuels' },
-        ]}
-      />
       <p className={`rounded-2xl bg-neutral-100 px-4 py-3 text-sm dark:bg-neutral-800/60 ${muted}`}>
         {due} due(s), {fresh} nouvelle(s) sur {selected.length} cartes. Session de 10 min, {SESSION_CARD_LIMIT} cartes au plus.
       </p>
       {session.length === 0 ? (
         <div className={`${card} space-y-3 p-5`}>
-          <p>Rien à réviser pour l'instant. Reviens plus tard ou passe aux questions.</p>
+          <p>{selected.length ? 'Aucune carte prévue pour le moment. Tu peux toujours relire les fiches.' : 'Aucune carte de ce type pour cette sélection.'}</p>
           <Link to={nextHref} className={primaryBtn}>
             🎯 S'entraîner
           </Link>
@@ -133,6 +189,7 @@ function FlashcardSession({
   useEffect(() => {
     if (finished) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest('button, a, select, input, textarea')) return;
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       if (!revealed && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();

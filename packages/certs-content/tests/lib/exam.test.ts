@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { examDurationSeconds, gradeExam, pickExamQuestions, toExamQuestion } from "../../src/exam.ts";
+import { createRng } from "../../src/selection.ts";
+import { drawMockExam, examDurationSeconds, gradeExam, pickExamQuestions, toExamQuestion } from "../../src/exam.ts";
 import type { Question } from "../../src/content/schema.ts";
 import { option, validSingleQuestion } from "../content/builders.ts";
 
@@ -11,6 +12,17 @@ const single = (id: string, correct = "a") =>
   }) as Question & { type: "single" };
 
 describe("exam", () => {
+  it("draws distinct mock exams without changing the bank or repeating questions", () => {
+    const ids = Array.from({ length: 30 }, (_, i) => String(i));
+    const bank = ids.map((id) => single(id));
+    const draw = (seed: number) => drawMockExam(bank, 15, createRng(seed)).map((q) => q.id);
+    expect(new Set(draw(3)).size).toBe(15);
+    expect(draw(3)).not.toEqual(draw(7));
+    expect(draw(3)).toEqual(draw(3));
+    expect(drawMockExam(bank, 50, createRng(3))).toHaveLength(30);
+    expect(bank.map((q) => q.id)).toEqual(ids);
+  });
+
   it("grades answers and scores out of 1000", () => {
     const qs = [single("q1"), single("q2"), single("q3", "b"), single("q4")];
     const result = gradeExam(qs, { q1: ["a"], q2: ["b"], q3: ["b"] });

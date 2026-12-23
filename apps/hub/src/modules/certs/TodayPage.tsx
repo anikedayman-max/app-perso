@@ -20,7 +20,7 @@ export function TodayPage({ study }: { study: Study }) {
 
   const steps = [
     { icon: '📖', title: 'Apprendre', hint: 'Une leçon visuelle de 10 à 15 minutes.', to: next ? `${BASE}/lecons/${next.id}` : `${BASE}/lecons` },
-    { icon: '🃏', title: 'Réviser', hint: dueCards ? `${plural(dueCards, 'carte', 'cartes')} à revoir aujourd'hui.` : 'Aucune carte due pour l’instant.', to: `${BASE}/cartes` },
+    { icon: '🃏', title: 'Réviser', hint: dueCards ? `${plural(dueCards, 'carte', 'cartes')} à revoir aujourd'hui.` : 'Aucune carte due pour l’instant.', to: `${BASE}/cartes?format=revision` },
     { icon: '🎯', title: "S'entraîner", hint: 'Questions ciblées sur tes points faibles.', to: `${BASE}/entrainement?mode=weak` },
   ];
 

@@ -48,13 +48,18 @@ export function LearnPage({ study }: { study: Study }) {
   return (
     <div className="space-y-4">
       <PageTitle title={`Leçons ${cert.code}`}>
-        Programme vérifié le {fmtDate(`${cert.blueprintVerifiedAt}T00:00:00`, { dateStyle: 'long' })}.{' '}
+        Cours détaillés, schémas et exercices pratiques. Programme vérifié le {fmtDate(`${cert.blueprintVerifiedAt}T00:00:00`, { dateStyle: 'long' })}.{' '}
         {studyGuide?.url && (
           <a href={studyGuide.url} target="_blank" rel="noreferrer" className={link}>
             Guide officiel ↗
           </a>
         )}
       </PageTitle>
+
+      <div className={`flex flex-wrap gap-x-5 gap-y-2 text-sm ${link}`}>
+        <Link to={`${BASE}/jour`}>Ma séance du jour →</Link>
+        <Link to={`${BASE}/progres`}>Mes progrès →</Link>
+      </div>
 
       <div className="space-y-2">
         <input type="search" placeholder="Rechercher une leçon, une compétence…" value={query} onChange={(e) => setQuery(e.target.value)} className={input} />
