@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
+import { summarizeFeeds } from '../src/brief';
 import { buildDigest, cronDigest, validatedSynthesis } from '../src/cron';
 import worker from '../src/index';
 import type { Env } from '../src/env';
@@ -10,6 +11,8 @@ const db = () => createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth:
 const feed = '<rss><channel><item><title>Un agent de développement</title><link>https://source.example.com/agent</link><pubDate>2026-11-11T08:00:00Z</pubDate><description>Un SDK permet de configurer les outils de cet agent.</description></item></channel></rss>';
 let unavailable = false;
 let current = false;
+let hasExcerpts = false;
+let updates: Record<string, unknown>[] = [];
 let claimed = true;
 let publishFailure = false;
 let authOwner = owner;
@@ -19,6 +22,7 @@ let states: Record<string, unknown>[] = [];
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-11-11T09:00:00Z'), toFake: ['Date'] });
+  hasExcerpts = false; updates = [];
   unavailable = false; partialFailure = false; current = false; claimed = true; publishFailure = false; authOwner = owner; published = []; states = [];
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
     const req = new Request(input, init);
@@ -44,8 +48,24 @@ beforeEach(() => {
     }
     if (req.method === 'DELETE') return Response.json([]);
     if (url.pathname.endsWith('/news_profile')) return Response.json(null);
-    if (url.pathname.endsWith('/news_digests')) return Response.json(current && url.searchParams.get('select') === 'id' ? { id: 'existing' } : null);
-    if (url.pathname.endsWith('/news_items')) return Response.json([]);
+    if (url.pathname.endsWith('/news_digests')) {
+      if (req.method === 'PATCH') {
+        expect(url.searchParams.get('model')).toBe('eq.rss:extractive');
+        expect(url.searchParams.get('id')).toBe('eq.existing');
+        updates.push(await req.json());
+        return Response.json(null);
+      }
+      return Response.json(current && url.searchParams.get('select')?.startsWith('id,') ?
+        { id: 'existing', item_count: 1, model: hasExcerpts ? 'rss:extractive' : 'agent:claude' } : null);
+    }
+    if (url.pathname.endsWith('/news_items')) {
+      if (hasExcerpts) {
+        expect(req.method).toBe('GET');
+        expect(url.searchParams.get('digest_id')).toBe('eq.existing');
+        return Response.json([{ title: 'Actualité', url: 'https://example.com/article', source: 'Source', summary: 'Publication' }]);
+      }
+      return Response.json([]);
+    }
     throw new Error(`unexpected database operation: ${req.method} ${url.pathname}`);
   });
 });
@@ -135,6 +155,27 @@ describe('relance et résumé du matin', () => {
     expect(model).toContain('@cf/');
     expect(digest.items[0]).toMatchObject({ summary: 'Les outils sont configurables.', url: 'https://source.example.com/agent', importance: 3 });
     expect(JSON.stringify(run.mock.calls)).not.toContain('source.example.com');
+  });
+
+  it('accepte une réponse Workers AI déjà décodée et complète uniquement le résumé des extraits', async () => {
+    current = true;
+    hasExcerpts = true;
+    const response = { summary: 'Le SDK apporte de nouveaux outils.', items: [{ id: 0, summary: 'Ajout d’outils.' }] };
+    const AI = { run: async () => ({ response }) } as unknown as Ai;
+    expect((await cronDigest({ ...env, AI }, db())).status).toBe('updated');
+    expect(updates).toEqual([{ summary: response.summary, model: expect.stringContaining('@cf/') }]);
+    expect(published).toEqual([]);
+    expect(states.at(-1)).toMatchObject({ run_id: null, last_error: null });
+  });
+
+  it('écarte les titres sans extrait et conserve les références après filtrage', async () => {
+    const run = vi.fn().mockResolvedValue({ response: { summary: 'Un SDK est disponible.', items: [{ id: 0, summary: 'Sortie du SDK.' }] } });
+    const AI = { run } as unknown as Ai;
+    const base = { title: 'Titre seul', url: 'https://example.org/1', summary: 'Titre seul', source: 'Source', why: '', tags: [], importance: 2 };
+    const complete = { ...base, title: 'SDK', summary: 'Release of the SDK', url: 'https://example.org/2' };
+    const digest = await summarizeFeeds(AI, '2026-11-11', [base, complete], 5);
+    expect(digest.items[0]?.url).toBe(complete.url);
+    expect(JSON.stringify(run.mock.calls)).not.toContain('Titre seul');
   });
 
   it('revient aux extraits si une référence ne correspond à aucun article', async () => {

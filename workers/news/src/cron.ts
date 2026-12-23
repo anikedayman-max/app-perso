@@ -72,9 +72,12 @@ export async function buildDigest(env: Env, db: SupabaseClient) {
 /** Shared by cron and authenticated UI. Durable lease expires after a crashed run. */
 export async function cronDigest(env: Env, db: SupabaseClient): Promise<{ status: 'current' | 'busy' | 'cooldown' | 'updated'; day: string }> {
   const day = zonedToday(env.TIMEZONE);
-  const existing = await db.from('news_digests').select('id').eq('user_id', env.OWNER_USER_ID).eq('day', day).maybeSingle();
+  const existing = await db.from('news_digests').select('id, model, item_count').eq('user_id', env.OWNER_USER_ID).eq('day', day).maybeSingle();
   if (existing.error) throw new Error('digest_read_failed');
-  if (existing.data) return { status: 'current', day };
+  const previous = existing.data;
+  if (previous && (previous.model !== 'rss:extractive' || !previous.item_count || !env.AI)) {
+    return { status: 'current', day };
+  }
   const runId = crypto.randomUUID();
   const claim = await db.rpc('news_claim_refresh', { p_user_id: env.OWNER_USER_ID, p_run_id: runId });
   if (claim.error) throw new Error('refresh_claim_failed');
@@ -85,12 +88,28 @@ export async function cronDigest(env: Env, db: SupabaseClient): Promise<{ status
   }
   let lastError: string | null = null;
   try {
+    if (previous && env.AI) {
+      // Repair only the top summary. Keep every article, favourite and read state intact.
+      const { data, error } = await db.from('news_items')
+        .select('title, url, source, published_at, summary, why, tags, importance')
+        .eq('user_id', env.OWNER_USER_ID).eq('digest_id', previous.id).order('published_at', { ascending: false });
+      if (error || !data?.length) throw new Error('digest_items_unavailable');
+      const articles = newsDigestInput.shape.items.parse(data);
+      const updated = await summarizeFeeds(env.AI, day, articles, articles.length);
+      const saved = await db.from('news_digests')
+        .update({ summary: updated.summary, model: BRIEF_MODEL })
+        .eq('user_id', env.OWNER_USER_ID).eq('id', previous.id).eq('model', 'rss:extractive');
+      if (saved.error) throw new Error('digest_summary_update_failed');
+      return { status: 'updated', day };
+    }
     const { digest, model } = await buildDigest(env, db);
     if (digest.day !== day || zonedToday(env.TIMEZONE) !== day) throw new Error('day_changed');
     const result = await persistDigest(env, db, digest, model);
     return { status: result.current ? 'current' : 'updated', day };
   } catch (error) {
-    lastError = 'La collecte a échoué. La prochaine tentative est automatique. Tu peux aussi réessayer ici.';
+    lastError = previous
+      ? 'Les extraits restent disponibles en attendant le résumé en français.'
+      : 'La collecte a échoué. La prochaine tentative est automatique. Tu peux aussi réessayer ici.';
     throw error;
   } finally {
     const { error } = await db.from('news_refresh_state').update({ run_id: null, completed_at: new Date().toISOString(), last_error: lastError }).eq('user_id', env.OWNER_USER_ID).eq('run_id', runId);
