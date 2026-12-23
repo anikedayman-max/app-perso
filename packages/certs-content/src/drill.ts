@@ -2,6 +2,7 @@ import { weightedSample, type Rng } from "./selection.ts";
 
 export type DrillQuestion = { id: string; skillIds: string[] };
 export type DrillMode =
+  | { kind: "mixed" }
   | { kind: "weak" }
   | { kind: "skill"; skillId: string }
   | { kind: "domain"; domainId: string }

@@ -269,13 +269,11 @@ export function LessonPage({ study }: { study: Study }) {
           ]}
         />
         <div className="grid gap-2 sm:grid-cols-2">
-          {meta?.hasCards && (
-            <Link to={`${BASE}/cartes?lecon=${l.id}`} className={primaryBtn}>
-              🃏 Cartes de la leçon
-            </Link>
-          )}
+          <Link to={`${BASE}/cartes?lecon=${l.id}`} className={primaryBtn}>
+            Fiche résumé
+          </Link>
           {meta?.practiceSkill && (
-            <Link to={`${BASE}/entrainement?mode=skill:${meta.practiceSkill}`} className={meta.hasCards ? softBtn : primaryBtn}>
+            <Link to={`${BASE}/entrainement?mode=skill:${meta.practiceSkill}`} className={softBtn}>
               🎯 Questions sur ce sujet
             </Link>
           )}

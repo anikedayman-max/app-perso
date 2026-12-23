@@ -3,15 +3,13 @@
   "name": "news",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true },
 
-  // Deux façons de produire le digest (pas de route front : le hub lit la base) :
-  // - cron quotidien 05:37 UTC (6 h 37 l'hiver, 7 h 37 l'été à Paris) : le
-  //   worker lit les flux RSS/Atom du profil et appelle Haiku. Ne fait rien
-  //   sans le secret ANTHROPIC_API_KEY. Budget crons : 3/5 (CLAUDE.md §8).
-  // - agent planifié Claude (abonnement) via /agent/* (voir AGENT.md).
-  // Le premier qui dépose le digest du jour gagne ; le cron n'écrase jamais.
-  "triggers": { "crons": ["37 5 * * *"] },
+  // Un seul déclencheur : 7 h Paris (hiver/été), puis reprise horaire en cas
+  // d'échec. Claude si configuré, puis Workers AI et enfin extraits RSS.
+  // POST /refresh permet le rattrapage authentifié depuis le hub.
+  "triggers": { "crons": ["0 * * * *"] },
 
   // Valeurs NON secrètes. Secrets via `wrangler secret put` :
   // SUPABASE_SECRET_KEY, ANTHROPIC_API_KEY (cron uniquement)
@@ -19,6 +17,7 @@
     "SUPABASE_URL": "https://rdjikcfidcxfumwvdvyn.supabase.co",
     "OWNER_USER_ID": "cb5820ce-bea8-4baf-8667-c5c0265ff81d",
     "TIMEZONE": "Europe/Paris",
+    "ALLOWED_ORIGINS": "https://app-perso-bii.pages.dev,http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173",
     // Jours conservés (les favoris ne sont jamais purgés).
     "RETENTION_DAYS": "90",
     // SHA-256 du jeton agt_… de l'agent. Public par construction : le jeton

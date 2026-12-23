@@ -51,6 +51,13 @@ export const newsItems = defineTable({
 });
 export type NewsItem = z.infer<typeof newsItems.row>;
 
+export const newsRefreshState = z.object({
+  started_at: isoTs,
+  completed_at: isoTs.nullable(),
+  run_id: z.uuid().nullable(),
+  last_error: z.string().nullable(),
+});
+
 // --------------------------------------------------------------- agent
 
 /** Charge utile déposée par l'agent planifié (PUT /agent/digest). */

@@ -94,7 +94,7 @@ export async function agentPutDigest(env: Env, db: SupabaseClient, body: unknown
   return persistDigest(env, db, parsed.data, 'agent:claude');
 }
 
-/** Écrit un digest validé (agent planifié ou cron). Rejouable sans effet de bord. */
+/** Publication atomique : le premier bulletin complet du jour est conservé. */
 export async function persistDigest(env: Env, db: SupabaseClient, input: NewsDigestInput, model: string) {
   const day = input.day ?? zonedToday(env.TIMEZONE);
   const profile = await loadProfile(env, db);
@@ -106,53 +106,17 @@ export async function persistDigest(env: Env, db: SupabaseClient, input: NewsDig
     .filter((it) => (seen.has(it.url) ? false : (seen.add(it.url), true)))
     .slice(0, profile.max_items);
 
-  const { data: digest, error: e1 } = await db
-    .from('news_digests')
-    .upsert(
-      { user_id: env.OWNER_USER_ID, day, summary: input.summary, item_count: items.length, model },
-      { onConflict: 'user_id,day' },
-    )
-    .select('id')
-    .single();
-  if (e1) throw new Error(`écriture news_digests: ${e1.message}`);
-
-  let inserted = 0;
-  if (items.length > 0) {
-    // ignoreDuplicates : un article déjà présenté garde son jour, son état lu
-    // et son favori. Le rejeu du même digest est donc sans effet de bord.
-    const { data: rows, error: e2 } = await db
-      .from('news_items')
-      .upsert(
-        items.map((it) => ({
-          user_id: env.OWNER_USER_ID,
-          digest_id: digest.id,
-          day,
-          title: it.title,
-          url: it.url,
-          source: it.source,
-          published_at: it.published_at ?? null,
-          summary: it.summary,
-          why: it.why,
-          tags: it.tags,
-          importance: it.importance,
-        })),
-        { onConflict: 'user_id,url', ignoreDuplicates: true },
-      )
-      .select('id');
-    if (e2) throw new Error(`écriture news_items: ${e2.message}`);
-    inserted = rows?.length ?? 0;
+  const { data, error } = await db.rpc('news_publish_digest', {
+    p_user_id: env.OWNER_USER_ID, p_day: day, p_summary: input.summary, p_model: model, p_items: items,
+  });
+  if (error) throw new Error(`publication news: ${error.message}`);
+  const result = data as { inserted: number; item_count: number; current: boolean };
+  // Retention failure must not turn a successfully committed bulletin into a failure.
+  let purged = 0;
+  try { purged = await purge(env, db, day); } catch {
+    console.error(JSON.stringify({ job: 'news:retention', event: 'failed' }));
   }
-
-  // item_count = articles réellement rattachés à ce digest (doublons exclus).
-  const { count, error: e3 } = await db
-    .from('news_items')
-    .select('id', { count: 'exact', head: true })
-    .eq('digest_id', digest.id);
-  if (e3) throw new Error(`comptage news_items: ${e3.message}`);
-  await db.from('news_digests').update({ item_count: count ?? 0 }).eq('id', digest.id);
-
-  const purged = await purge(env, db, day);
-  return { day, received: input.items.length, inserted, skipped_duplicates: items.length - inserted, item_count: count ?? 0, purged };
+  return { day, received: input.items.length, ...result, skipped_duplicates: items.length - result.inserted, purged };
 }
 
 /** Rétention (CLAUDE.md §8, 500 Mo) : les favoris restent, digest_id passe à null. */

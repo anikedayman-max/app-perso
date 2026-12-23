@@ -33,6 +33,7 @@ function parseForm(f: Form): { value?: NewsProfileInput; errors: string[] } {
       }
       return [r.data];
     });
+  if (!sources.length) errors.push('Ajoute au moins un flux RSS ou Atom.');
   if (sources.length > 25) errors.push('25 sources au maximum.');
   if (f.notes.length > 1000) errors.push('Consignes : 1000 caractères au maximum.');
 
@@ -66,7 +67,7 @@ export function SettingsPage() {
   const label = 'mb-1.5 block text-xs font-semibold uppercase tracking-wide text-neutral-500';
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-2xl space-y-4">
       {!profile.data && (
         <p className="rounded-2xl bg-neutral-100 px-4 py-3 text-sm text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
           Profil par défaut. Il est utilisé tel quel tant que tu n’enregistres rien.
@@ -91,7 +92,7 @@ export function SettingsPage() {
             autoCorrect="off"
             spellCheck={false}
           />
-          <p className="mt-1.5 text-xs text-neutral-500">Page d’actualités ou flux RSS. L’agent cherche aussi au-delà de ces sources.</p>
+          <p className="mt-1.5 text-xs text-neutral-500">La collecte automatique lit les flux RSS ou Atom parmi les dix premières sources. Les pages d’actualités sont consultées par l’agent planifié s’il est configuré.</p>
         </div>
 
         <div>
@@ -133,7 +134,7 @@ export function SettingsPage() {
           Défauts
         </button>
       </div>
-      <p className="px-1 text-xs text-neutral-500">Pris en compte au prochain digest (chaque matin vers 7 h).</p>
+      <p className="px-1 text-xs text-neutral-500">Pris en compte à la prochaine collecte. Une édition est préparée chaque jour à partir de 7 h, heure de Paris.</p>
     </div>
   );
 }

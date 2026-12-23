@@ -13,7 +13,7 @@ import {
 import { recordAttempt } from './api';
 import { useQuestions } from './content';
 import { domainWeight, type Study } from './study';
-import { Bilingual, BASE, card, link, Loading, muted, PageTitle, plural, primaryBtn, softBtn } from './ui';
+import { Bilingual, BASE, card, link, Loading, muted, Notice, PageTitle, plural, primaryBtn, softBtn } from './ui';
 
 const SESSION_SIZE = 10;
 const CONFIDENCES: { value: Confidence; label: string }[] = [
@@ -23,7 +23,7 @@ const CONFIDENCES: { value: Confidence; label: string }[] = [
 ];
 
 function parseMode(raw: string | null): DrillMode | undefined {
-  if (raw === 'weak' || raw === 'errors') return { kind: raw };
+  if (raw === 'mixed' || raw === 'weak' || raw === 'errors') return { kind: raw };
   if (raw?.startsWith('domain:')) return { kind: 'domain', domainId: raw.slice(7) };
   if (raw?.startsWith('skill:')) return { kind: 'skill', skillId: raw.slice(6) };
   return undefined;
@@ -45,7 +45,7 @@ export function DrillPage({ study }: { study: Study }) {
   const raw = params.get('mode');
   const mode = parseMode(raw);
   if (study.isPending || questions.isPending) return <Loading />;
-  if (!study.index || !questions.data) return null;
+  if (!study.index || !questions.data) return <Notice tone="error">Chargement des questions impossible.</Notice>;
   const { cert } = study.index;
   const playable = questions.data;
 
@@ -53,7 +53,7 @@ export function DrillPage({ study }: { study: Study }) {
 
   const skills = cert.domains.flatMap((d) => d.sections.flatMap((s) => s.skills));
   const subject =
-    mode.kind === 'weak'
+    mode.kind === 'mixed' ? 'Toutes les compétences' : mode.kind === 'weak'
       ? 'Points faibles'
       : mode.kind === 'errors'
         ? 'Mes erreurs'
@@ -63,7 +63,7 @@ export function DrillPage({ study }: { study: Study }) {
 
   return (
     <div className="space-y-4">
-      <PageTitle title="Entraînement" eyebrow={subject} back={{ to: `${BASE}/entrainement`, label: 'Choisir un autre entraînement' }}>
+      <PageTitle title="Quiz" eyebrow={subject} back={{ to: `${BASE}/entrainement`, label: 'Choisir un autre quiz' }}>
         Questions en anglais, comme à l'examen. Explications dans la langue du contenu.
       </PageTitle>
       <DrillRunner
@@ -103,7 +103,17 @@ function DrillMenu({ study, questions }: { study: Study; questions: PlayableQues
 
   return (
     <div className="space-y-5">
-      <PageTitle title="Entraînement">Sessions de {SESSION_SIZE} questions avec correction immédiate, option par option.</PageTitle>
+      <PageTitle title={`Quiz · ${cert.code}`}>
+        {questions.length} questions originales en anglais, à choix simple ou multiple. Chaque réponse est expliquée après validation.
+      </PageTitle>
+      {questions.length > 0 && (
+        <div className={`${card} space-y-3 p-5`}>
+          <h3 className="font-semibold">Quiz type examen</h3>
+          <p className={`text-sm ${muted}`}>Une série aléatoire sur tous les sujets disponibles, sans chronomètre.</p>
+          <Link to="?mode=mixed" className={`${primaryBtn} w-full`}>Commencer · {plural(Math.min(SESSION_SIZE, questions.length), 'question', 'questions')}</Link>
+          <Link to={`${BASE}/examen`} className={`block text-center text-sm ${link}`}>Passer un examen blanc chronométré →</Link>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Link to="?mode=weak" className={`${tile} ring-2 ring-violet-500/40`}>
           <span className="text-2xl">🎯</span>
@@ -197,7 +207,7 @@ function DrillRunner({
       <div className={`${card} space-y-3 p-5`}>
         <p>Aucune question pour ce choix pour l'instant.</p>
         <Link to={`${BASE}/entrainement`} className={link}>
-          ‹ Choisir un autre entraînement
+          ‹ Choisir un autre quiz
         </Link>
       </div>
     );
@@ -230,8 +240,8 @@ function DrillRunner({
           <button type="button" className={primaryBtn} onClick={onRestart}>
             Nouvelle session
           </button>
-          <Link to={BASE} className={softBtn}>
-            Retour à aujourd'hui
+          <Link to={`${BASE}/entrainement`} className={softBtn}>
+            Retour aux quiz
           </Link>
         </div>
       </div>
