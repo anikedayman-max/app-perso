@@ -14,7 +14,9 @@ extraits de quinze articles au maximum et en retient jusqu'à cinq. Les URL,
 les dates et les sources sont reprises des flux par le worker. Le profil
 et les favoris restent hors du message destiné à Workers AI. Si les deux
 services sont indisponibles, l'édition présente des extraits signalés comme
-tels, dans leur langue d'origine.
+tels, dans leur langue d'origine. Les déclenchements suivants peuvent compléter
+le résumé du jour à partir de ces extraits sans remplacer les articles ni
+modifier les états de lecture ou les favoris.
 L'agent planifié existant peut aussi lire les pages HTML et faire une
 recherche plus riche (voir [AGENT.md](AGENT.md)).
 
