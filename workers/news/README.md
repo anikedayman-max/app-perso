@@ -10,7 +10,8 @@ un bulletin manquant via `POST /refresh` authentifié avec la session du propri�
 Les flux sont classés selon les sujets suivis, avec une première sélection
 qui varie les sources. Le résumé est rédigé en français par Claude si une
 clé est disponible. À défaut, Workers AI reçoit seulement les titres et
-extraits de quinze articles au maximum et en retient jusqu'à cinq. Les URL,
+extraits de quinze articles au maximum et en retient jusqu'à cinq. Le résumé
+en tête d'édition reprend jusqu'à trois faits en indiquant leur source. Les URL,
 les dates et les sources sont reprises des flux par le worker. Le profil
 et les favoris restent hors du message destiné à Workers AI. Si les deux
 services sont indisponibles, l'édition présente des extraits signalés comme

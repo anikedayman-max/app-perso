@@ -3,7 +3,7 @@ import { summarize } from '@perso/workers-shared';
 import { newsDigestInput, zonedToday, type NewsDigestInput } from '@perso/shared';
 import type { Env } from './env';
 import { agentContext, normalizeNewsUrl, persistDigest } from './agent';
-import { BRIEF_MODEL, summarizeFeeds } from './brief';
+import { BRIEF_MODEL, BRIEF_VERSION, summarizeFeeds } from './brief';
 import { extractiveDigest, readFeed, selectCandidates, shortlist, type Candidate } from './feeds';
 
 const SYSTEM = `Tu rédiges en français la veille IA d'un architecte cloud / DevSecOps Azure.
@@ -61,7 +61,7 @@ export async function buildDigest(env: Env, db: SupabaseClient) {
   if (env.AI && model === 'rss:extractive' && candidates.length) {
     try {
       digest = await summarizeFeeds(env.AI, ctx.day, candidates, ctx.profile.max_items);
-      model = BRIEF_MODEL;
+      model = BRIEF_VERSION;
     } catch {
       console.warn(JSON.stringify({ job: 'news:collect', event: 'extractive_fallback' }));
     }
@@ -75,7 +75,8 @@ export async function cronDigest(env: Env, db: SupabaseClient): Promise<{ status
   const existing = await db.from('news_digests').select('id, model, item_count').eq('user_id', env.OWNER_USER_ID).eq('day', day).maybeSingle();
   if (existing.error) throw new Error('digest_read_failed');
   const previous = existing.data;
-  if (previous && (previous.model !== 'rss:extractive' || !previous.item_count || !env.AI)) {
+  const canEnrich = previous && ['rss:extractive', BRIEF_MODEL].includes(previous.model);
+  if (previous && (!canEnrich || !previous.item_count || !env.AI)) {
     return { status: 'current', day };
   }
   const runId = crypto.randomUUID();
@@ -97,8 +98,8 @@ export async function cronDigest(env: Env, db: SupabaseClient): Promise<{ status
       const articles = newsDigestInput.shape.items.parse(data);
       const updated = await summarizeFeeds(env.AI, day, articles, articles.length);
       const saved = await db.from('news_digests')
-        .update({ summary: updated.summary, model: BRIEF_MODEL })
-        .eq('user_id', env.OWNER_USER_ID).eq('id', previous.id).eq('model', 'rss:extractive');
+        .update({ summary: updated.summary, model: BRIEF_VERSION })
+        .eq('user_id', env.OWNER_USER_ID).eq('id', previous.id).eq('model', previous.model);
       if (saved.error) throw new Error('digest_summary_update_failed');
       return { status: 'updated', day };
     }
