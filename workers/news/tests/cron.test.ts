@@ -163,7 +163,7 @@ describe('relance et résumé du matin', () => {
     const response = { summary: 'Le SDK apporte de nouveaux outils.', items: [{ id: 0, summary: 'Ajout d’outils.' }] };
     const AI = { run: async () => ({ response }) } as unknown as Ai;
     expect((await cronDigest({ ...env, AI }, db())).status).toBe('updated');
-    expect(updates).toEqual([{ summary: response.summary, model: expect.stringContaining('@cf/') }]);
+    expect(updates).toEqual([{ summary: '• Source — Ajout d’outils.', model: expect.stringContaining('@cf/') }]);
     expect(published).toEqual([]);
     expect(states.at(-1)).toMatchObject({ run_id: null, last_error: null });
   });
@@ -176,6 +176,16 @@ describe('relance et résumé du matin', () => {
     const digest = await summarizeFeeds(AI, '2026-11-11', [base, complete], 5);
     expect(digest.items[0]?.url).toBe(complete.url);
     expect(JSON.stringify(run.mock.calls)).not.toContain('Titre seul');
+  });
+
+  it('résume trois faits distincts avec des sources vérifiées et sans répéter une annonce', async () => {
+    const articles = ['A', 'A', 'B', 'C', 'D', 'E'].map((source, i) => ({
+      title: 'Annonce ' + i, summary: 'Extrait ' + i, source, url: 'https://example.org/' + i, tags: [], why: '', importance: 2,
+    }));
+    const items = ['SDK publié.', 'Autre texte.', 'SDK publié !', 'Service ouvert.', 'Mise à jour.'].map((summary, id) => ({ id, summary }));
+    const AI = { run: async () => ({ response: { items } }) } as unknown as Ai;
+    const digest = await summarizeFeeds(AI, '2026-11-11', articles, 5);
+    expect(digest.summary.split('\n')).toEqual(['• A — SDK publié.', '• C — Service ouvert.', '• D — Mise à jour.']);
   });
 
   it('revient aux extraits si une référence ne correspond à aucun article', async () => {
