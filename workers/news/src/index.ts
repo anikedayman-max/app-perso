@@ -3,6 +3,7 @@ import { REQUIRED, type Env } from './env';
 import { agentContext, agentPutDigest } from './agent';
 import { cronDigest } from './cron';
 import { isMorningReady } from './schedule';
+import { weeklyDigestJob } from './weekly';
 
 const json = (body: unknown, status: number) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -15,6 +16,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/refresh') return refresh(request, env);
+    if (url.pathname === '/refresh/weekly') return refresh(request, env, true);
     if (!url.pathname.startsWith('/agent/')) return json({ error: 'not_found' }, 404);
     if (!(await isAgentRequest(request, env.AGENT_TOKEN_SHA256))) return json({ error: 'unauthorized' }, 401);
     assertEnv(env, REQUIRED);
@@ -40,12 +42,16 @@ export default {
     await runJob('news:cron', controller, async () => {
       assertEnv(env, REQUIRED);
       if (!isMorningReady(env.TIMEZONE)) return;
-      await cronDigest(env, createAdminClient(env));
+      const db = createAdminClient(env);
+      // Weekly retries must still run when today's feed collection fails.
+      const daily = await Promise.allSettled([cronDigest(env, db)]);
+      await weeklyDigestJob(env, db);
+      if (daily[0]?.status === 'rejected') throw daily[0].reason;
     });
   },
 } satisfies ExportedHandler<Env>;
 
-async function refresh(request: Request, env: Env): Promise<Response> {
+async function refresh(request: Request, env: Env, weekly = false): Promise<Response> {
   const origin = request.headers.get('origin');
   const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((v) => v.trim()).filter(Boolean);
   const headers: Record<string, string> = { 'content-type': 'application/json', vary: 'origin', 'cache-control': 'no-store' };
@@ -63,7 +69,7 @@ async function refresh(request: Request, env: Env): Promise<Response> {
     const db = createAdminClient(env);
     const { data, error } = await db.auth.getUser(token);
     if (error || data.user?.id !== env.OWNER_USER_ID) return respond({ error: 'unauthorized' }, 401);
-    return respond(await cronDigest(env, db), 200);
+    return respond(await (weekly ? weeklyDigestJob(env, db) : cronDigest(env, db)), 200);
   } catch {
     console.error(JSON.stringify({ job: 'news:refresh', event: 'failed' }));
     return respond({ error: 'refresh_failed' }, 502);

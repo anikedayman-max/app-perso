@@ -20,3 +20,4 @@ export * from './piano';
 export * from './piano-listen';
 export * from './piano-repertoire';
 export * from './piano-path';
+export * from './news-weekly';

@@ -7,6 +7,8 @@ import {
   newsProfile,
   newsRefreshState,
   zonedToday,
+  weeklyDigest,
+  lastCompleteNewsWeek,
   type NewsItem,
   type NewsProfileInput,
 } from '@perso/shared';
@@ -25,6 +27,7 @@ export const keys = {
   starred: ['news', 'items', 'starred'] as const,
   profile: ['news', 'profile'] as const,
   refresh: ['news', 'refresh-state'] as const,
+  weekly: ['news', 'weekly'] as const,
 };
 
 // --------------------------------------------------------------- lectures
@@ -121,13 +124,13 @@ export function useRefreshState() {
   });
 }
 
-export function useRefreshNews() {
+export function useRefreshNews(weekly = false) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (): Promise<{ status: 'updated' | 'current' | 'busy' | 'cooldown'; day: string }> => {
       const { data } = await supabase.auth.getSession();
       if (!data.session) throw new Error('Session expirée : reconnecte-toi pour actualiser la veille.');
-      const response = await fetch(NEWS_ENDPOINT, {
+      const response = await fetch(weekly ? `${NEWS_ENDPOINT}/weekly` : NEWS_ENDPOINT, {
         method: 'POST', headers: { authorization: `Bearer ${data.session.access_token}` }, signal: AbortSignal.timeout(120_000),
       });
       if (!response.ok) {
@@ -136,6 +139,44 @@ export function useRefreshNews() {
       return await response.json();
     },
     onSettled: () => qc.invalidateQueries({ queryKey: keys.all }),
+  });
+}
+
+export function useWeeklyDigests() {
+  return useQuery({
+    ...live, queryKey: keys.weekly,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('news_weekly_digests').select('*')
+        .not('completed_at', 'is', null).order('week_start', { ascending: false }).limit(26);
+      if (error) throw error;
+      return weeklyDigest.array().parse(data);
+    },
+  });
+}
+
+export function useWeeklyState() {
+  const { start } = lastCompleteNewsWeek();
+  return useQuery({
+    ...live, queryKey: ['news', 'weekly-state', start],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('news_weekly_digests')
+        .select('run_id,started_at,last_error,completed_at').eq('week_start', start).maybeSingle();
+      if (error) throw error;
+      return data as { run_id: string | null; started_at: string; last_error: string | null; completed_at: string | null } | null;
+    },
+  });
+}
+
+export function useSourceStatus() {
+  return useQuery({
+    ...live, queryKey: ['news', 'sources-status'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('news_source_status')
+        .select('source,status,checked_at,last_success_at,item_count').order('checked_at', { ascending: false }).limit(25);
+      if (error) throw error;
+      const rows = data as { source: string; status: 'ok' | 'unsupported' | 'error'; checked_at: string; last_success_at: string | null; item_count: number }[];
+      return rows.filter((row) => row.checked_at === rows[0]?.checked_at).sort((a, b) => a.source.localeCompare(b.source));
+    },
   });
 }
 

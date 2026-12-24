@@ -47,6 +47,9 @@ beforeEach(() => {
       states.push(await req.json()); return Response.json(null);
     }
     if (req.method === 'DELETE') return Response.json([]);
+    if (url.pathname.endsWith('/news_source_status')) return Response.json(null);
+    if (url.pathname.endsWith('/news_collected_articles')) return Response.json(null);
+    if (url.pathname.endsWith('/news_weekly_digests')) return Response.json({ completed_at: '2026-11-09T06:00:00Z' });
     if (url.pathname.endsWith('/news_profile')) return Response.json(null);
     if (url.pathname.endsWith('/news_digests')) {
       if (req.method === 'PATCH') {
