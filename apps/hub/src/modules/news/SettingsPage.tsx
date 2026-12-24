@@ -134,7 +134,7 @@ export function SettingsPage() {
           Défauts
         </button>
       </div>
-      <p className="px-1 text-xs text-neutral-500">Pris en compte à la prochaine collecte. Une édition est préparée chaque jour à partir de 7 h, heure de Paris.</p>
+      <p className="px-1 text-xs text-neutral-500">Pris en compte à la prochaine collecte. Collecte quotidienne dès 7 h et récapitulatif de la semaine précédente le lundi dès 7 h, heure de Paris.</p>
     </div>
   );
 }

@@ -51,7 +51,7 @@ export function DayPage() {
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-2"><Link to={{ pathname: `${BASE}/archives`, search }} className={dateLink}>← Archives</Link><nav className="flex items-center gap-2" aria-label="Parcourir les éditions">
       {previous ? <Link to={{ pathname: `${BASE}/jour/${previous.day}`, search }} className={dateLink} aria-label={`Édition précédente : ${fmtDay(previous.day)}`}>← Précédente</Link> : <span className="px-3 text-xs text-neutral-400">← Précédente</span>}
-      {next ? <Link to={{ pathname: `${BASE}/jour/${next.day}`, search }} className={dateLink} aria-label={`Édition suivante : ${fmtDay(next.day)}`}>Suivante →</Link> : <Link to={{ pathname: BASE, search }} className={dateLink}>Aujourd’hui →</Link>}
+      {next ? <Link to={{ pathname: `${BASE}/jour/${next.day}`, search }} className={dateLink} aria-label={`Édition suivante : ${fmtDay(next.day)}`}>Suivante →</Link> : <Link to={{ pathname: `${BASE}/quotidien`, search }} className={dateLink}>Aujourd’hui →</Link>}
     </nav></div>
     {digest.isPending ? <Skeleton h="h-64" /> : digest.error ? <ErrorBanner error={digest.error} /> : digest.data ? <DigestView digest={digest.data} /> : <p className={`${card} p-8 text-center text-sm text-neutral-500`}>Aucune édition pour ce jour. Choisis une autre date dans les archives.</p>}
     <ActivityChart selectedDay={day} />

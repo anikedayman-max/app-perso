@@ -63,3 +63,61 @@ La rétention existante de 90 jours et la conservation des favoris sont maintenu
 
 Le graphique présente le nombre d'articles par édition, sans déduire une tendance
 du secteur IA : un jour sans édition est distinct d'une édition à zéro article.
+
+## Bulletin hebdomadaire
+
+L’accueil `/veille` affiche le récapitulatif de la dernière semaine **complète**
+(lundi–dimanche, calendrier Europe/Paris). Les éditions quotidiennes restent dans
+`/veille/quotidien`. Le cron existant, sans nouveau déclencheur, collecte d’abord
+les flux puis tente le récapitulatif manquant dès le lundi à 7 h. Les jours
+suivants permettent de rattraper un échec. `POST /refresh/weekly` utilise les
+mêmes contrôles de session propriétaire et de CORS que `/refresh`.
+
+La collecte archive les extraits datés des 14 derniers jours avant la sélection
+quotidienne (300 articles maximum par passage). L’archive brute reste privée au
+worker et est purgée après 35 jours. Le récap interroge jusqu’à 500 archives et
+500 articles des éditions quotidiennes, sur la période de publication exacte ;
+les éditions quotidiennes permettent aussi d’amorcer la première semaine après
+installation. La couverture n’est pas exhaustive : les flux bornés, absences de
+collecte et extraits manquants peuvent écarter des publications.
+
+La synthèse reçoit jusqu’à 80 extraits, choisit jusqu’à huit nouveautés et peut
+regrouper plusieurs articles sur une même annonce. Titres, liens, dates et noms
+de sources sont reconstruits depuis les références validées. Les références
+inventées ou répétées invalident la réponse. La factualité du texte généré reste
+une limite du modèle : les sources sont affichées pour permettre la vérification.
+Aucun texte intégral ni contournement de paywall. Sans IA utilisable, les extraits
+originaux sont signalés et regroupés seulement lorsque leurs titres sont très
+proches et leurs numéros de version identiques.
+
+Chaque semaine publiée est conservée telle quelle, avec une réservation
+expirable et une écriture conditionnée au propriétaire de cette réservation.
+Une semaine sans articles n’est pas publiée et reste éligible à une reprise.
+L’historique conserve 26 semaines. Les favoris quotidiens restent indépendants.
+Les sources et préférences déjà enregistrées ne sont pas réinitialisées ; seuls
+les nouveaux profils par défaut couvrent aussi explicitement les médias et la
+recherche, et les consignes système ne sont plus orientées Azure uniquement.
+
+### Déployer cette évolution
+
+Après les prérequis quotidiens ci-dessus, appliquer la migration versionnée
+`supabase/migrations/20261224070000_news_weekly.sql`, puis déployer le worker et
+enfin le hub. Ne pas déployer le worker hebdomadaire avant ses tables et sa
+fonction de réservation. Vérifier l’historique des migrations avant un `db push`
+car le correctif quotidien précédent était livré séparément dans `workers/news/sql`.
+Aucun ajout de secret ni de Cron Trigger. La synthèse utilise la clé Anthropic
+existante si disponible, sinon la liaison Workers AI, sinon les extraits.
+
+Validation complémentaire : les tests `weekly.test.ts` couvrent les frontières
+Paris/UTC, le passage à l’heure d’été, le regroupement, les références sources,
+les échecs et les reprises, l’authentification et l’écriture conditionnelle.
+`apps/hub/tests/news-weekly.test.tsx` vérifie le rendu du bulletin, les liens,
+l’absence d’édition, le repli sans IA et une semaine archivée indisponible.
+
+L’état des sources est visible en bas de l’accueil hebdomadaire : flux accessible,
+page sans RSS/Atom ou échec, heure du contrôle et dernier succès conservé même
+après une panne. Seules les sources du dernier passage sont affichées.
+Le test SQL `tests/weekly-database.sql` vérifie les réservations, leur expiration,
+le délai de reprise, les droits et la RLS ainsi que la conservation du dernier
+succès. Il se lance uniquement dans une base jetable avec le schéma `auth` minimal
+et la migration hebdomadaire appliquée.

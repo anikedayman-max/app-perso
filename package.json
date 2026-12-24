@@ -10,7 +10,7 @@
     "dev": "pnpm --filter hub dev",
     "build": "pnpm --filter hub build",
     "typecheck": "pnpm -r --parallel typecheck",
-    "test:news": "pnpm --filter @perso/shared exec vitest run --root ../../workers/news && node --test apps/hub/tests/news-view.test.mjs",
+    "test:news": "pnpm --filter @perso/shared exec vitest run --root ../../workers/news && node --test apps/hub/tests/news-view.test.mjs && pnpm --filter @perso/shared exec vitest run --root ../../apps/hub tests/news-weekly.test.tsx",
     "check:secrets": "node scripts/check-secrets.mjs apps/hub",
     "seed:ciqual": "node scripts/seed-ciqual.mjs",
     "db:types":"supabase gen types typescript --linked > packages/shared/src/database.types.ts",

@@ -93,7 +93,8 @@ export const DEFAULT_NEWS_PROFILE: NewsProfileInput = {
     'Nouveaux modèles et sorties (Anthropic, OpenAI, Google, Mistral, Meta)',
     'Agents, outils et pratiques pour développeurs (Claude Code, MCP, RAG)',
     'Sécurité de l’IA : prompt injection, fuite de données, red teaming',
-    'IA dans Azure et Microsoft (Foundry, Copilot, Entra)',
+    'IA générative image, audio et vidéo',
+    'Recherche, modèles ouverts et applications concrètes',
     'Réglementation et souveraineté (AI Act, CNIL, cloud de confiance)',
   ],
   sources: [
