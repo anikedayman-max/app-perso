@@ -127,6 +127,13 @@ compilé en JSON au build du hub (`pnpm --filter hub content`) et livré avec la
 PWA : ni table de contenu, ni worker. Un autre module ne crée un package que
 pour le même motif (contenu éditorial versionné), pas pour du code.
 
+Exception actée (lecteur voiture) : `apps/hub/public/voiture/` est une page
+statique autonome (HTML et JS sans build), servie à `/voiture/`. Elle lit la
+voiture en Bluetooth, ce que Safari et la PWA iOS ne permettent pas : elle
+s'ouvre dans Bluefy, hors du hub et de sa session. Ni React, ni Supabase, ni
+donnée personnelle dedans. Elle est exclue du service worker
+(`vite.config.ts`).
+
 ---
 
 ## 5. Conventions de données
