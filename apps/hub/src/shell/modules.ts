@@ -25,4 +25,6 @@ export const modules: HubModule[] = [
   { id: 'news', label: 'Veille IA', icon: '📰', path: 'veille', Component: lazy(() => import('../modules/news')) },
   { id: 'wealth', label: 'Patrimoine', icon: '💰', path: 'patrimoine', Component: lazy(() => import('../modules/wealth')) },
   { id: 'piano', label: 'Piano', icon: '🎹', path: 'piano', Component: lazy(() => import('../modules/piano')) },
+  // Pas « voiture » : /voiture/ est la page statique du lecteur (public/voiture/).
+  { id: 'voiture', label: 'Voiture', icon: '🚗', path: 'ma-voiture', Component: lazy(() => import('../modules/voiture')) },
 ];
