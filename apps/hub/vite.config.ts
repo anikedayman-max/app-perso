@@ -42,8 +42,9 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // Coquille de l'app servie hors ligne.
           navigateFallback: '/index.html',
-          // Pages statiques hors SPA (exigée par l'écran de consentement Google)
-          navigateFallbackDenylist: [/^\/confidentialite/],
+          // Pages statiques hors SPA : confidentialité (exigée par l'écran de
+          // consentement Google) et lecteur OBD de la voiture.
+          navigateFallbackDenylist: [/^\/confidentialite/, /^\/voiture(\/|$)/],
           cleanupOutdatedCaches: true,
           // Module Certifs : leçons, cartes et questions sont des chunks JS
           // précachés (hors ligne dès la 1re visite). Au-delà de cette taille,
@@ -52,8 +53,9 @@ export default defineConfig(({ mode }) => {
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           // Mermaid (schéma détaillé des leçons, chargé à la demande) n'utilise
           // que le rendu flowchart : ses autres diagrammes et moteurs de
-          // layout (~3 Mo) ne sont pas précachés.
-          globIgnores: ['**/elk-*.js', '**/cytoscape*.js', '**/cose-bilkent-*.js', '**/katex-*.js', '**/!(flow)Diagram-*.js'],
+          // layout (~3 Mo) ne sont pas précachés. Le lecteur voiture non plus :
+          // il s'ouvre dans Bluefy, pas dans la PWA.
+          globIgnores: ['voiture/**', '**/elk-*.js', '**/cytoscape*.js', '**/cose-bilkent-*.js', '**/katex-*.js', '**/!(flow)Diagram-*.js'],
           // Données : dernière réponse PostgREST gardée en cache. En ligne,
           // le réseau gagne ; hors ligne (ou réseau > 4 s), on sert le cache.
           // Purgé à la déconnexion (src/lib/auth.ts).
