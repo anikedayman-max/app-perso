@@ -45,7 +45,7 @@ export function Layout() {
 
 function NavItem({ to, icon, label, end }: { to: string; icon: string; label: string; end?: boolean }) {
   return (
-    <li className="flex-1">
+    <li className="min-w-0 flex-1">
       <NavLink
         to={to}
         end={end}
@@ -56,8 +56,8 @@ function NavItem({ to, icon, label, end }: { to: string; icon: string; label: st
         }
       >
         <span className="text-lg leading-none">{icon}</span>
-        {/* 9 modules sur un iPhone : libellé court, jamais sur deux lignes */}
-        <span className="mt-1 w-full truncate px-0.5 text-center text-[10px] leading-tight">{label}</span>
+        {/* 10 entrées sur un iPhone : libellé court, jamais sur deux lignes */}
+        <span className="mt-1 w-full truncate text-center text-[9px] leading-tight">{label}</span>
       </NavLink>
     </li>
   );

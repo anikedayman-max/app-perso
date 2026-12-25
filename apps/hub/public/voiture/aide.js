@@ -1,6 +1,6 @@
 // Explications pour débuter en mécanique, communes au lecteur et au carnet.
 (()=>{
-const VERSION='2.1 du 25 décembre 2026';
+const VERSION='2.2 du 25 décembre 2026';
 // Mesures : [groupe, explication, repère]. Les repères sont généraux, pas des valeurs Mercedes.
 const PIDT={
 '0C':['moteur',"Nombre de tours du moteur par minute.","Ralenti chaud : environ 750 à 900, stable."],
